@@ -13,10 +13,10 @@ npx wrangler@4.176.0 dev --local --port 8790 --inspector-port 9229 --ip 127.0.0.
 TEST_BOARD_URL=http://127.0.0.1:8790/api/winter node scripts/test-board.mjs
 ```
 
-## Connect an account
+## Cloudflare account
 
-Use `wrangler whoami` to verify the account, then `wrangler d1 list`. Reuse the game's database if already provisioned. Otherwise run `wrangler d1 create rollout-daily` once. Copy `cloudflare/wrangler.toml` to `cloudflare/wrangler.remote.toml` and replace only `local-only` with that database UUID. The config has a D1 binding named DB. Its allowed app origin is the Capacitor default `https://localhost`.
+The D1 database `rollout-daily` exists. The schema was applied through the dashboard and the table and index verified on 20 December 2026. The region hint was Western Europe. The checked-in binding is its resource ID, not an API credential. No app build contains Cloudflare credentials. Local Wrangler commands use an isolated copy.
 
-Apply the schema with `wrangler d1 migrations apply rollout-daily --remote --config cloudflare/wrangler.remote.toml`. This is independent of deploying the Worker. Keep all API tokens out of the game, repo and client builds.
+Before any future remote migration use `wrangler whoami` and `wrangler d1 list` to confirm the account and UUID match this game. The initial migration is idempotent because D1's SQL console does not populate Wrangler's migration ledger. To record migrations use `wrangler d1 migrations apply rollout-daily --remote --config cloudflare/wrangler.toml` after reviewing the SQL. The binding is DB and the allowed app origin is the Capacitor default `https://localhost`.
 
 For a separate authorized deployment, test limits, CORS, latency, replay CPU time, costs, privacy contact and data retention first. The endpoint must be HTTPS. Rebuild the app with `ROLLOUT_BOARD_URL=https://YOUR-WORKER/api/winter npm run cap:sync` after the service is live. Without an endpoint the Android app stays in personal-best mode. The in-app check is not server authentication. Someone can automate play or use multiple keys. Do not award anything of real-world value based on these rankings.

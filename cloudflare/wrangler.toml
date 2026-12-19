@@ -12,7 +12,7 @@ APP_ORIGIN = "https://localhost"
 [[d1_databases]]
 binding = "DB"
 database_name = "rollout-daily"
-database_id = "local-only"
+database_id = "2cc5d59b-438f-4ee7-bf03-a94a47a6974f"
 migrations_dir = "migrations"
 
 [[ratelimits]]
