@@ -468,6 +468,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 .next-goal b{color:var(--sun);font-weight:600}
 .next-sub{font-size:14px;opacity:.8;margin-top:4px}
 </style>
+<link rel="stylesheet" href="race-program.css">
 </head>
 <body>
 <div id="app">
@@ -475,7 +476,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     <div class="hud-top">
       <div class="chip rank"><span id="rankNum" class="display">1</span><span id="rankSuf" class="display">st</span><span id="rankOf">of 30</span></div>
       <div class="chip strip">
-        <div class="strip-head"><span id="stageLbl">Stage 1 of 3</span><span id="thruLbl">0 of 22 through</span></div>
+        <div class="strip-head"><span id="stageLbl">Heat 1</span><span id="thruLbl">0 of 22 through</span></div>
         <div class="strip-bar" id="stripBar"></div>
       </div>
       <div class="chip coins" id="coinChip" aria-label="Coins grabbed this race"><i class="coin"></i><b id="hudCoins">0</b></div>
@@ -524,10 +525,16 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <span class="meta-best">Best <b id="stBest">—</b></span>
     </div>
     <div class="menu-wrap">
-      <h1 class="title" aria-label="Rollout">
-        <span style="--c:#ffd23f;--r:-4deg;--d:.05s">R</span><span style="--c:#ff6b1a;--r:3deg;--d:.12s">O</span><span style="--c:#2de2c2;--r:-2deg;--d:.19s">L</span><span style="--c:#ff3d7f;--r:4deg;--d:.26s">L</span><span style="--c:#7aa7ff;--r:-3deg;--d:.33s">O</span><span style="--c:#b6f04a;--r:2deg;--d:.40s">U</span><span style="--c:#ffd23f;--r:-5deg;--d:.47s">T</span>
-      </h1>
-      <button class="btn big" id="btnPlay">Play</button>
+      <header class="race-masthead">
+        <p>MARBLE KNOCKOUT</p>
+        <h1 class="title">Rollout</h1>
+      </header>
+      <button class="race-ticket" id="btnCourse" type="button" aria-label="Choose a world">
+        <span class="race-thumb" aria-hidden="true"></span>
+        <span class="race-ticket-copy"><small id="raceWorldMeta">WORLD 01 / 05</small><strong id="raceWorldName">Toy Box</strong></span>
+        <span class="race-arrow" aria-hidden="true">›</span>
+      </button>
+      <button class="btn big" id="btnPlay">Race now <span aria-hidden="true">→</span></button>
       <div class="menu-chips">
         <button class="mission-chip" id="btnDailyOpen" type="button"><span aria-hidden="true">🎁</span> Daily <b id="dailyChip">Day 1</b></button>
         <button class="mission-chip" id="btnMissions" type="button"><span aria-hidden="true">🎯</span> Daily missions <b id="missionCount">0/3</b></button>
@@ -605,14 +612,15 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   </section>
 
   <section class="screen dim" id="scrWorlds">
-    <div class="panel sheet">
+    <div class="panel sheet course-sheet">
+      <p class="course-overline" id="worldIndex">WORLD 01 / 05</p>
       <h2>Worlds</h2>
       <div class="world-pick">
         <button class="icon-btn arrow" id="wPrev" type="button" aria-label="Previous world">‹</button>
-        <div class="world-card" id="worldCard"><span class="wicon" id="wIcon">🧸</span><div><strong id="wName">Toy Box</strong><small id="wInfo"></small></div></div>
+        <div class="world-card" id="worldCard"><div class="world-art" aria-hidden="true"><span class="wicon" id="wIcon">🧸</span></div><div class="world-copy"><strong id="wName">Toy Box</strong><small id="wInfo"></small></div></div>
         <button class="icon-btn arrow" id="wNext" type="button" aria-label="Next world">›</button>
       </div>
-      <p class="set-quiet">Five worlds. New ones unlock as you level up.</p>
+      <ol class="heat-list" id="heatList" aria-label="Solo heat order"></ol>
       <div class="actions">
         <button class="btn" id="btnWorldPlay" type="button">Play this world</button>
         <button class="btn ghost" id="btnWorldsBack" type="button">Back</button>
@@ -1525,6 +1533,40 @@ const WORLDS = [
     goo: { color: 0x8a2be2, glow: 0xb06bff }, ground: ['#0b0c22', '#0b0c22', '#2de2ff'],
     scenery: 'neon', add: ['jump'], neon: true, stars: true, music: { tr: 2, bpm: 8, lead: 'sawtooth', minor: true } },
 ];
+// The sequence establishes each world's driving rhythm. The existing seed still
+// varies turns, obstacle positions, lanes and phases. Friend rooms retain classic layouts.
+const SOLO_ROUTES = {
+  toy: [
+    ['Peg Parade', 'boost pegs curve fork spinners jump pinball'],
+    ['Switchback', 'chicane boost sliders fork curve jump pinball'],
+    ['Pinball Alley', 'pinball curve pegs fork sliders boost narrow'],
+    ['The Toy Box Cup', 'fork chicane spinners boost jump pegs pinball fork'],
+  ],
+  savanna: [
+    ['Baobab Run', 'curve mud boost fork mud chicane jump'],
+    ['Dry River', 'boost chicane mud fork jump curve mud'],
+    ['Ridge Road', 'curve mud narrow chicane fork boost jump mud'],
+    ['Golden Divide', 'mud fork boost chicane mud jump fork narrow'],
+  ],
+  candy: [
+    ['Peppermint Pop', 'boost pinball curve pinball pegs fork jump'],
+    ['Sugar Switch', 'pinball chicane sliders boost fork pinball jump'],
+    ['Caramel Drop', 'pinball fork launchLane curve pinball narrow jump'],
+    ['The Sugar Bowl', 'chicane pinball launchLane fork pinball jump spinners boost'],
+  ],
+  frost: [
+    ['Blue Ice', 'icefield boost curve icefield fork jump pegs'],
+    ['Glacier Weave', 'chicane icefield sliders curve icefield boost jump'],
+    ['Whiteout Ridge', 'icefield narrow fork curve icefield jump sliders'],
+    ['The Last Thaw', 'chicane icefield fork narrow jump icefield boost fork'],
+  ],
+  neon: [
+    ['After Hours', 'boost launchLane curve spinners jump fork boost'],
+    ['Signal Chase', 'boost sliders chicane jump launchLane fork jump'],
+    ['Skyline Transfer', 'launchLane curve jump sliders fork jump narrow'],
+    ['Midnight Circuit', 'boost jump chicane launchLane fork jump spinners boost'],
+  ],
+};
 const WORLD_BY = Object.fromEntries(WORLDS.map(w => [w.id, w]));
 let curWorld = WORLDS[0];
 
@@ -1702,13 +1744,19 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
   }
 }
 
-function gateTex(text){
+function gateTex(text, sub = ''){
   return canvasTex(512, 96, (g) => {
     const sq = 24;
-    for (let y = 0; y < 96; y += sq) for (let x = 0; x < 512; x += sq){ g.fillStyle = ((x + y) / sq) % 2 ? '#1b1f3b' : '#fff7ea'; g.fillRect(x, y, sq, sq); }
-    g.fillStyle = '#1b1f3b'; g.fillRect(104, 12, 304, 72);
-    g.fillStyle = '#ffd23f'; g.font = '48px Bungee, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 256, 52);
+    for (let y = 0; y < 96; y += sq) for (let x = 0; x < 512; x += sq){ g.fillStyle = ((x + y) / sq) % 2 ? '#192625' : '#f7ecd5'; g.fillRect(x, y, sq, sq); }
+    g.fillStyle = '#192625'; g.fillRect(60, 7, 392, 82);
+    g.strokeStyle = '#ffce48'; g.lineWidth = 2; g.strokeRect(65, 12, 382, 72);
+    g.fillStyle = '#ffce48'; g.font = (sub ? '21' : '48') + 'px Bungee, "Arial Black", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 256, sub ? 30 : 51, 360);
+    if (sub){
+      g.fillStyle = '#f7ecd5'; g.font = '32px Bungee, "Arial Black", sans-serif';
+      g.fillText(sub.toUpperCase(), 256, 60, 360);
+    }
   });
 }
 
@@ -1719,7 +1767,7 @@ function gateTex(text){
 const DS = 0.5, R = 0.36, PEG_R = 0.3, BASE_SLOPE = 0.1;
 const SA = {}, SB = {};
 
-function buildTrack(seed, stage, worldId = 'toy'){
+function buildTrack(seed, stage, worldId = 'toy', authored = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const X = [], Y = [], Z = [], H = [], C = [], HW = [], F = [], SL = [];
@@ -1831,20 +1879,41 @@ function buildTrack(seed, stage, worldId = 'toy'){
       honey.push({ s0: s0 + 15, s1: s0 + 23, d0: -baseHW + .1, d1: baseHW - .1 });
       gemLine(s0 + 4, s0 + 22, (rnd() < .5 ? -1 : 1) * baseHW * .6, 6);
     },
+    mud(){
+      const s0 = sNow(); straight(31);
+      const side = rnd() < .5 ? -1 : 1;
+      for (let k = 0; k < 3; k++){
+        const d = side * (k % 2 ? -1 : 1) * baseHW * .52;
+        honey.push({ s0: s0 + 4 + k * 8, s1: s0 + 10 + k * 8, d0: d - 1.05, d1: d + 1.05 });
+        gemLine(s0 + 5 + k * 8, s0 + 9 + k * 8, -d, 3);
+      }
+    },
+    launchLane(){
+      const s0 = sNow(); straight(32);
+      const side = rnd() < .5 ? -1 : 1, d = side * baseHW * .5;
+      pads.push({ s0: s0 + 3, s1: s0 + 9, d0: d - .85, d1: d + .85 });
+      launch.push({ s0: s0 + 12, s1: s0 + 15, d0: d - .85, d1: d + .85 });
+      gemLine(s0 + 16, s0 + 25, d, 6, 1.7, .9);
+      bumpers.push({ s: s0 + 19, d: -d, r: .44, hitT: -9 });
+    },
     narrow(){
       hwT = 1.65; straight(5); curve(18, pickSign() * 0.35); hwT = baseHW; straight(6);
     },
   };
 
+  const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
     ['curve', 'fork', 'spinners', 'jump', 'pegs', 'sliders', 'pinball'],
     ['curve', 'fork', 'spinners', 'jump', 'pegs', 'sliders', 'pinball', 'chicane'],
     ['fork', 'fork', 'spinners', 'jump', 'jump', 'sliders', 'pinball', 'narrow'],
     ['fork', 'spinners', 'jump', 'sliders', 'pinball', 'curve', 'fork', 'pegs'],
   ][stage].slice();
-  if (W.add){ feats.push(...W.add); const ci = feats.indexOf('curve'); if (ci >= 0 && feats.length > 8) feats.splice(ci, 1); }
-  feats = shuffle(feats, rnd);
-  if (feats[0] === 'jump'){ feats.push(feats.shift()); }
+  if (route) feats = route[1].split(' ');
+  else {
+    if (W.add){ feats.push(...W.add); const ci = feats.indexOf('curve'); if (ci >= 0 && feats.length > 8) feats.splice(ci, 1); }
+    feats = shuffle(feats, rnd);
+    if (feats[0] === 'jump') feats.push(feats.shift());
+  }
 
   straight(20);
   const startS = 12;
@@ -1864,7 +1933,7 @@ function buildTrack(seed, stage, worldId = 'toy'){
   return {
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
-    world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
+    route: route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
       let f = s / DS; if (f < 0) f = 0; const max = n - 1.001; if (f > max) f = max;
       const i = f | 0, j = i + 1, t = f - i;
@@ -1994,18 +2063,19 @@ function buildTrackMeshes(tr){
   }
 
   // gates
-  const gate = (s, text) => {
+  const gate = (s, text, sub) => {
     tr.get(s, SA);
     const g = new THREE.Group(); g.position.set(SA.x, SA.y, SA.z); g.rotation.y = SA.h;
     const w = SA.hw + .45;
     const post = new THREE.BoxGeometry(.4, 3.4, .4);
     [-1, 1].forEach(sg => { const p = new THREE.Mesh(post, MAT.pillar); p.position.set(sg * w, 1.7, 0); p.castShadow = true; g.add(p); });
-    const tex = gateTex(text); tex.repeat.set(1, 1);
+    const tex = gateTex(text, sub); tex.repeat.set(1, 1);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .5 });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * w + .4, 1, .25), mat); bar.position.y = 3.4; bar.userData.ownMat = true; bar.castShadow = true;
     g.add(bar); grp.add(g);
   };
-  gate(tr.startS, 'START'); gate(tr.finishS, tr.stage === 3 ? 'WINNER' : 'THROUGH');
+  gate(tr.startS, tr.route ? (tr.stage === 3 ? 'FINAL' : 'HEAT 0' + (tr.stage + 1)) : 'START', tr.route);
+  gate(tr.finishS, tr.stage === 3 ? 'WINNER' : 'THROUGH');
 
   // pillars + scenery
   let minY = Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -2273,7 +2343,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function setupStage(i, grid){
   G.stage = i;
-  G.track = buildTrack(G.seed + i * 977, i, G.trackWorld);
+  G.track = buildTrack(G.seed + i * 977, i, G.trackWorld, G.mode === 'solo');
   buildTrackMeshes(G.track);
   const tr = G.track;
   G.racers = grid ? grid.map(r => G.marbles[r[0]]) : G.alive.slice();
@@ -4147,6 +4217,14 @@ function toMenu(){
 function renderWorldPick(){
   const w = WORLD_BY[G.world] || WORLDS[0], open = isUnlocked(w.id), st = G.stars[w.id] || 0;
   $('wIcon').textContent = w.icon; $('wName').textContent = w.name;
+  const worldNum = String(WORLDS.indexOf(w) + 1).padStart(2, '0');
+  $('worldIndex').textContent = 'WORLD ' + worldNum + ' / 05';
+  $('worldCard').dataset.world = w.id;
+  const active = WORLD_BY[playableWorld()];
+  $('btnCourse').dataset.world = active.id;
+  $('raceWorldMeta').textContent = 'WORLD ' + String(WORLDS.indexOf(active) + 1).padStart(2, '0') + ' / 05';
+  $('raceWorldName').textContent = active.name;
+  $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => '<li><span>' + (i === 3 ? 'FINAL' : '0' + (i + 1)) + '</span>' + esc(name) + '</li>').join('');
   const cap = $('wCap'); if (cap) cap.textContent = w.icon;
   $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(w.blurb)}` : `🔒 Reach level ${w.level} to unlock`;
   $('worldCard').classList.toggle('locked', !open);
@@ -4330,7 +4408,9 @@ $('btnPlay').addEventListener('click', playSelected);
 $('btnWorldPlay').addEventListener('click', playSelected);
 $('btnFriends').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); showFriends(''); });
 $('btnSkins').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSkins(); });
-$('btnWorlds').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); showScreen('scrWorlds'); });
+function openWorlds(){ Sfx.ensure(); Sfx.play('click'); renderWorldPick(); showScreen('scrWorlds'); }
+$('btnWorlds').addEventListener('click', openWorlds);
+$('btnCourse').addEventListener('click', openWorlds);
 $('btnWorldsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
 $('btnSettings').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSettings(); });
 $('btnSettingsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
@@ -4414,7 +4494,8 @@ function updateHUD(dt){
   const pos = ranked.indexOf(focus) + 1;
   $('rankNum').textContent = pos || '–'; $('rankSuf').textContent = pos ? ord(pos) : '';
   $('rankOf').textContent = `of ${G.racers.length}`;
-  $('stageLbl').textContent = `${curWorld.icon} ` + (G.stage === 3 ? 'Final' : `Stage ${G.stage + 1} of 3`);
+  const heat = G.stage === 3 ? 'Final' : 'Heat ' + (G.stage + 1);
+  $('stageLbl').textContent = tr.route ? heat + ' · ' + tr.route : heat;
   $('thruLbl').textContent = G.stage === 3 ? 'First home wins' : `${G.finish.length} of ${G.q} through`;
   // rank chip shows which side of the cut you are on
   const chip = $('rankNum').parentElement, me = G.player;
@@ -4842,6 +4923,15 @@ function posterSetup(which){
   CG.loadingStop();
   if (PAGE_QUERY.get('debug') === '1'){
     window.__rollout = {
+      courseCheck: () => Object.entries(SOLO_ROUTES).flatMap(([world, recs]) => recs.map(([name, sequence], heat) => {
+        const seed = 31662 + heat * 977;
+        const t = buildTrack(seed, heat, world, true), classic = buildTrack(seed, heat, world);
+        return { world, name, valid: t.route === name && t.features.join(' ') === sequence && t.finishS > 180 &&
+          t.HW.every(n => Number.isFinite(n) && n >= 1.65) && t.F[0] === 1 &&
+          (!sequence.includes('mud') || t.honey.length > 3) &&
+          (!sequence.includes('launchLane') || t.launch.length > 0) &&
+          (!sequence.includes('icefield') || t.ice && t.honey.length > 0) && classic.route === null };
+      })),
       snap: () => {
         const p = G.player;
         return {
@@ -4855,6 +4945,7 @@ function posterSetup(which){
           dashT: p ? +p.dashT.toFixed(2) : 0,
           q: G.q, through: G.finish.length, slow: +((G.slowT || 0).toFixed(2)),
           finish: G.track ? +G.track.finishS.toFixed(1) : 0,
+          route: G.track?.route, terrainPatches: G.track?.honey.length,
           mem: navigator.deviceMemory || 0, sdkMuted: Sfx.sdkMuted,
         };
       },

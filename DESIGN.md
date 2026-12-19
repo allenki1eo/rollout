@@ -35,3 +35,9 @@ Effects and music are still synthesized in WebAudio. There is a rising combo bli
 ## Multiplayer
 
 Friends rooms hold up to 8 people. Bots fill the rest, and the host can start whenever. Creating a room calls `updateRoom`, `inviteLink`, and `showInviteButton` with the room code. Leaving calls `hideInviteButton` and `leftRoom`. The copied invite is the SDK link. `getInviteParam('room')` and `inviteParams` join that lobby on load, and `isInstantMultiplayer` creates one. Signalling is the public PeerJS broker at `0.peerjs.com`. Midgame ads run between rounds only, and a request during a multiplayer race is ignored so the room stays up.
+
+
+## Mobile race program
+The returning-player menu puts the course ticket and Race now near the thumb. The ticket opens a compact World view with the four solo heat names and level locks. All five worlds use original GPT Image miniature dioramas, optimized as local WebP art; the race itself is still real-time 3D.
+
+Solo worlds now have ordered obstacle recipes, while seeded variation still controls lanes, turns and obstacle phases. Toy Box teaches boost lines and bumper timing; Savanna adds alternating clay pockets; Candy Canyon chains bumpers and an aerial coin line; Frost Peak alternates ice with clean recovery sections; Neon Night alternates launch lanes and full-track gaps. Each world retains four knockout heats. Friend rooms keep the prior seeded course generator and existing race protocol.
