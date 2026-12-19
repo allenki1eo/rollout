@@ -1,0 +1,75 @@
+/* Garage: a workshop inventory, with an explicit spent-coins preview. */
+#scrSkins{background:rgba(15,27,26,.76);backdrop-filter:none}
+#scrSkins .panel.shop{width:min(720px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--program);color:var(--pit);border-radius:8px;
+  box-shadow:0 5px 0 #ac9f86;padding:clamp(12px,3vw,24px)}
+#scrSkins h2{color:inherit;text-align:left;font-size:clamp(22px,6vw,32px)}
+#scrSkins .garage-overline{font-size:10px;font-weight:600;letter-spacing:.23em;text-align:left;margin:0 0 3px;color:#516058}
+#scrSkins .coinpill{background:#e2d5b9;color:#3b4d43;font-size:14px;padding:8px 11px;border:1px solid #c7bda6;border-radius:4px}
+#scrSkins .garage-intro{font-size:13px;font-weight:500;line-height:1.26;text-align:left;color:#46554b;margin:8px 0 0}
+#scrSkins .shop-body{grid-template-columns: minmax(0,200px) minmax(0,1fr);align-items:start;gap:12px;margin-top:12px}
+#scrSkins .shop-preview{min-height:180px;padding:11px 8px;background:#eaddc2;border:1px solid #cbb99c;border-radius:5px}
+#scrSkins .shop-preview canvas{width:102px;height:102px;filter:drop-shadow(0 6px 0 rgba(68,54,30,.19))}
+#scrSkins .garage-selection{min-width:0;width:100%;text-align:left;display:grid;gap:4px;justify-items:start}
+#scrSkins .garage-selection strong{font-size:clamp(13px,3vw,17px);margin:0;line-height:1.15}
+#scrSkins .garage-selection span{font-size:12px;line-height:1.22;min-height:0;color:#3c4a42}
+#scrSkins .btn{min-height:44px;font-size:11px;line-height:1.1;padding:8px 10px;border-radius:4px;white-space:normal;box-shadow:none;background:var(--signal);color:var(--pit)}
+#scrSkins .btn:disabled{background:#d9cdb6;cursor:default}
+#scrSkins .btn.ghost{background:transparent;box-shadow:inset 0 0 0 1px #bbaa8d}
+#scrSkins .buy-confirm{display:grid;gap:4px;width:100%}
+#scrSkins .buy-confirm p{font-size:12px;font-weight:600;margin:0;color:#6b4828}
+#scrSkins .buy-confirm > div{display:flex;flex-wrap:wrap;gap:5px}
+#scrSkins .garage-tabs{display:grid;grid-template-columns:auto 1fr;border-bottom:1px solid #ab9a7e}
+#scrSkins .garage-tabs button{min-height:44px;border:0;border-bottom:3px solid transparent;text-align:left;padding:4px 11px;background:none;color:#40534a;cursor:pointer;font-size:14px;font-weight:600}
+#scrSkins .garage-tabs button[aria-pressed=true]{border-bottom-color:#336257;color:#253a32}
+#scrSkins .garage-tabs b{font-size:11px;font-weight:500;color:#526357}
+#scrSkins .skin-grid{grid-template-columns:repeat(auto-fill,minmax(77px,1fr));gap:5px;max-height:min(48dvh,350px);padding:4px 3px;scrollbar-color:#786b52 transparent}
+#scrSkins .skin{gap:3px;min-height:76px;padding:6px 2px;background:#e8ddc4;color:var(--pit);border:1px solid #cdbfa3;border-radius:4px;box-shadow:none}
+#scrSkins .skin.sel{border-color:#38665a;box-shadow:inset 0 0 0 1px #38665a;background:#dedbc1}
+#scrSkins .skin canvas{width:37px;height:37px;opacity:1;filter:none}
+#scrSkins .skin span{display:block;color:var(--pit);max-width:100%;font-size:11px;white-space:normal;text-align:center;line-height:1.1}
+#scrSkins .skin small{color:#46564b;font-size:9px;font-weight:600;line-height:1}
+#scrSkins .skin.eq span::after{content:none}
+#scrSkins .actions{margin-top:8px}
+#scrSkins .actions .btn{min-width:88px}
+@media (max-width:590px){
+ #scrSkins .shop-body{grid-template-columns:1fr;gap:4px}
+ #scrSkins .shop-preview{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;min-height:0;padding:8px 10px}
+ #scrSkins .shop-preview canvas{width:61px;height:61px}
+ #scrSkins .skin-grid{max-height:min(39dvh,315px)}
+}
+@media (max-height:440px) and (orientation:landscape){
+ #scrSkins .skin-grid{max-height:40dvh}
+}
+#scrSkins button:focus-visible,#btnPower:focus-visible{outline:2px solid #7d541c;outline-offset:1px}
+
+/* Arena colors are shared by the worlds card and race ticket. */
+[data-world="coast"]{--arena-ink:repeating-linear-gradient(15deg,#427f75 0 15px,#88ad93 15px 20px)}
+[data-world="copper"]{--arena-ink:repeating-linear-gradient(-40deg,#3b5547 0 15px,#ae6c40 15px 26px)}
+[data-world="coast"] .world-art .wicon,[data-world="copper"] .world-art .wicon{display:grid;place-items:center;
+  width:45px;height:45px;background:#223a31;color:var(--program);border-radius:4px;font-size:20px;opacity:1}
+
+/* Powerups have a deliberate fifth interaction; they cannot be bought or stacked. */
+#btnPower{position:absolute;z-index:11;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 32px);transform:translateX(-50%);pointer-events:auto;
+  display:grid;grid-template-columns:22px auto;grid-template-rows:auto auto;column-gap:5px;text-align:left;align-items:center;
+  min-height:45px;padding:5px 7px;background:#192625;color:var(--program);border:1px solid #718478;border-radius:7px;cursor:pointer;touch-action:none}
+#btnPower:disabled{cursor:default;pointer-events:none}
+#btnPower #powerGlyph{font-size:19px;grid-row:span 2;text-align:center}
+#btnPower #powerTitle{font-size:13px;line-height:1.05}
+#btnPower #powerState{font-size:9px;font-weight:600;letter-spacing:.1em;line-height:1.1}
+#btnPower[data-state=empty]{color:#e2e8de;opacity:.8}
+#btnPower[data-state=ready]{border:2px solid var(--signal);color:var(--signal)}
+#btnPower[data-state=active]{border:1px solid #aaead4;color:#aaead4}
+#btnPower[data-kind=shield]:not([data-state=empty]) #powerGlyph{color:#a7d6ff}
+#btnPower[data-kind=nitro]:not([data-state=empty]) #powerGlyph{color:#ffb19a}
+@media (orientation:portrait) and (max-width:760px){
+ #btnPower{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
+}
+[data-world="coast"]{--arena-ink:url('art/worlds/coast.webp')}
+[data-world="copper"]{--arena-ink:url('art/worlds/copper.webp')}
+:is([data-world="coast"],[data-world="copper"]) .world-art .wicon{display:none}
+#scrPerk .next-heat{margin:0 auto 8px;width:fit-content;padding:6px 10px;border:1px solid #6f8880;border-radius:4px;
+  background:#243834;color:#e3efd9;font-size:12px;line-height:1.15;letter-spacing:.1em;text-transform:uppercase;opacity:1}
+body.touch #hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 145px);max-width:calc(100% - 24px)}
+@media (orientation:landscape) and (max-height:520px){
+ body.touch #hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
+}

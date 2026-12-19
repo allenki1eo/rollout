@@ -11,6 +11,8 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await cp('index.html', path.join(dist, 'index.html'));
 await cp('race-program.css', path.join(dist, 'race-program.css'));
+await cp('race-controls.css', path.join(dist, 'race-controls.css'));
+await cp('race-expansion.css', path.join(dist, 'race-expansion.css'));
 await cp('art', path.join(dist, 'art'), { recursive: true });
 await cp('vendor', path.join(dist, 'vendor'), { recursive: true });
 await cp('fonts', path.join(dist, 'fonts'), { recursive: true });

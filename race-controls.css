@@ -1,0 +1,72 @@
+/* Race hardware: one thumb on steering, the other on four labeled actions. */
+.touch-actions{
+  --key-size:clamp(47px,14vw,64px);--key-gap:8px;
+  position:absolute;display:none;pointer-events:none;z-index:11;
+  left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  grid-template-columns:repeat(2,var(--key-size));grid-auto-rows:var(--key-size);gap:var(--key-gap);
+}
+body.joy-left .touch-actions{left:auto;right:calc(env(safe-area-inset-right,0px) + 12px)}
+body.touch .touch-actions{display:grid}
+@media (hover:none),(pointer:coarse){.touch-actions{display:grid}}
+.touch-actions .pit-button{
+  position:relative;display:grid;align-content:center;justify-items:center;gap:2px;box-sizing:border-box;
+  width:100%;height:100%;padding:3px;border:1px solid #ffffff50;border-radius:12px;
+  background:#243636;color:#fff4db;box-shadow:0 3px 0 #111d1d;
+  font:700 11px/1 'Fredoka',sans-serif;letter-spacing:.04em;text-transform:uppercase;
+  touch-action:none;pointer-events:auto;cursor:pointer
+}
+.pit-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.touch-actions #btnGo,body.touch .touch-actions #btnGo,body.joy-left .touch-actions #btnGo{
+  position:relative;inset:auto;width:100%;height:100%;background:#ffcf39;color:#182622;
+  box-shadow:0 3px 0 #9c6917;font:400 12px/1 Bungee,sans-serif;opacity:1
+}
+.touch-actions #btnGo .go-ring,.touch-actions #btnGo small{display:none}
+.touch-actions .pit-brake{background:#713e36}
+.touch-actions .pit-dash{overflow:hidden}
+.touch-actions .pit-dash.ready{background:#b4edcf;color:#132b27}
+.touch-actions .pit-dash[aria-disabled=true]{background:#263434;color:#c3d0c8}
+.pit-dash i{position:absolute;inset:auto 0 0;height:4px;transform:scaleX(var(--charge,0));transform-origin:left;background:#78cdb0;pointer-events:none}
+.pit-dash.ready i{background:#306454}
+.touch-actions .pit-button:active,.touch-actions .pit-button.held{transform:translateY(2px);box-shadow:0 1px 0 #121b1b}
+.pit-button:focus-visible,#scrSettings button:focus-visible,#scrSettings summary:focus-visible{outline:2px solid #1ec999;outline-offset:3px}
+body.touch-gestures .touch-actions{grid-template-columns:74px;grid-auto-rows:74px}
+body.touch-gestures .pit-jump,body.touch-gestures .pit-brake,body.touch-gestures .pit-dash{display:none}
+body.touch-gestures .touch-actions #btnGo{border-radius:50%}
+body.touch-gestures .touch-actions #btnGo.charged small,body.touch-gestures .touch-actions #btnGo .go-ring{display:block}
+body.touch-gestures .touch-actions #btnGo svg{display:none}
+body:not(.touch-gestures) .steer-pad{width:min(37vw,154px);bottom:calc(env(safe-area-inset-bottom,0px) + 17px)}
+body:not(.touch-gestures) .steer-track{border-radius:12px}
+body:not(.touch-gestures) .steer-track i{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:9px}
+body.touch:not(.touch-gestures) #btnPower{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+body.touch:not(.touch-gestures) .coach{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
+.settings-pit .pit-heading{position:sticky;z-index:2;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);text-align:left;padding-block:6px;border-bottom:1px solid #ffffff30}
+.settings-pit .pit-heading h2{margin:0}
+.settings-pit .pit-heading p{margin:0 0 4px;color:#afd1bc;font-size:10px;font-weight:700;letter-spacing:.14em}
+.settings-pit .pit-heading .btn{min-height:44px;margin:0;padding:6px 12px;font-size:13px}
+.settings-pit .set-h{font:700 10px/1.1 'Fredoka',sans-serif;text-align:left;letter-spacing:.13em;text-transform:uppercase;color:#b8d4c7;margin:12px 0 2px;padding-top:12px;border-top:1px solid #ffffff30}
+.settings-pit .set-h:first-child{border-top:0;margin-top:0;padding-top:0}
+.settings-pit .set-row{min-height:44px;gap:7px}
+.settings-pit .set-seg button,.settings-pit .tog{min-height:40px}
+.settings-pit .set-row input[type=range]{min-width:80px}
+.settings-pit .keyboard-settings{border:1px solid #ffffff40;border-radius:6px;padding:0 9px;margin-top:5px}
+.settings-pit summary{cursor:pointer;min-height:42px;padding-block:12px}
+.settings-pit .keyboard-settings[open]{padding-bottom:10px}
+@media(max-height:520px) and (orientation:landscape){
+ .touch-actions{--key-size:48px;--key-gap:5px}
+ body.touch:not(.touch-gestures) .coach{width:min(44vw,340px);bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}
+ body.touch:not(.touch-gestures) #btnPower{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+}
+.settings-pit .set-list{grid-template-columns:minmax(0,1fr)}
+.settings-pit .set-row{min-width:0;padding:6px 8px 6px 11px}
+.settings-pit .set-row>span:first-child{min-width:0;flex:0 1 auto}
+.settings-pit .set-row input[type=range]{width:90px;min-width:0;flex:1 1 90px}
+.settings-pit .set-row .icon-btn{width:42px;height:42px;flex:0 0 42px}
+.settings-pit .set-seg{gap:4px}
+.settings-pit .set-seg button{font-size:10px;padding-inline:8px}
+.settings-pit .set-list .set-quiet{margin:4px 3px 6px;text-align:left;font-size:13px}
+.settings-pit .set-seg:has(#btnResetYes){flex-wrap:wrap}
+@media(max-width:370px){
+ .settings-pit .set-row{font-size:13px}
+ .settings-pit .set-seg button{font-size:9px;padding-inline:6px}
+ .settings-pit .set-row .icon-btn{width:40px;height:40px;flex-basis:40px}
+}
