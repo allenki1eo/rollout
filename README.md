@@ -66,7 +66,7 @@ With Python Playwright and WebGL Chromium installed, run `CHROME_BIN=/path/to/ch
 [Before](docs/Breakwater-Before.png) and [after](docs/Breakwater-Swipe.png) show the same seeded Breakwater course at 390 × 844 CSS pixels at full throttle about 26 units along the course. Bot positions can vary between runs.
 
 ## Building for Android (APK & Play Store AAB)
-Requires **JDK 21** and the **Android SDK (API 35)** (or use the included GitHub Actions workflow `.github/workflows/android-build.yml`, which automatically builds and uploads both `rollout-debug-apk` and `rollout-release-aab`).
+Requires **JDK 21** and the **Android SDK (API 36)** (or use the included GitHub Actions workflow `.github/workflows/android-build.yml`, which automatically builds and uploads both `rollout-debug-apk` and `rollout-release-aab`).
 
 ### 1. Sideload a Debug APK on your Android phone
 ```bash
@@ -89,3 +89,9 @@ npm run android:aab
 To sign automatically in GitHub Actions, add repository secrets: `ROLLOUT_KEYSTORE_BASE64`, `ROLLOUT_KEYSTORE_PASSWORD`, `ROLLOUT_KEY_ALIAS`, and `ROLLOUT_KEY_PASSWORD`.
 
 To change the Android package ID, update `appId` in `capacitor.config.json` and `applicationId` / `namespace` in `android/app/build.gradle`.
+
+## Family Android release
+
+Read [the Play checklist](store/PLAY.md) before uploading. The default APK and AAB exclude advertising libraries. A local month and year check limits Android room access and shared scores to adults. The check never writes a date of birth or sends it to the server. Mobile rooms use generated aliases. Existing local saves keep their keys.
+
+Run `node scripts/test-postrace.mjs`, `node scripts/test-board.mjs` and `CHROME_BIN=/path/to/chromium python3 scripts/test-family.py` after building. The last check emulates the native JavaScript interface. For the optional shared leaderboard, see [Cloudflare D1 setup](cloudflare/README.md).

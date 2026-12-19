@@ -10,3 +10,7 @@ android/build/
 android/local.properties
 android/app/src/main/assets/public/
 /winter.sqlite*
+.wrangler/
+.dev.vars*
+cloudflare/physics.generated.mjs
+cloudflare/wrangler.remote.toml

@@ -15,7 +15,7 @@ assert.equal(season('2027-12-01'),2027);
 const server=board(':memory:').listen(0,'127.0.0.1');
 await once(server,'listening');
 try {
-  const url='http://127.0.0.1:'+server.address().port+'/api/winter';
+  const url=process.env.TEST_BOARD_URL || 'http://127.0.0.1:'+server.address().port+'/api/winter';
   const date=day(),key='a'.repeat(32);
   const post=async(fields,status=200)=>{
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
