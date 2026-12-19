@@ -32,12 +32,16 @@ jobs:
           npm run cap:sync
 
       - name: Decode Play Store signing keystore (if configured)
-        if: ${{ secrets.ROLLOUT_KEYSTORE_BASE64 != '' }}
         env:
           ROLLOUT_KEYSTORE_BASE64: ${{ secrets.ROLLOUT_KEYSTORE_BASE64 }}
         run: |
-          echo "$ROLLOUT_KEYSTORE_BASE64" | base64 -d > /tmp/rollout-release.keystore
-          echo "ROLLOUT_KEYSTORE_PATH=/tmp/rollout-release.keystore" >> $GITHUB_ENV
+          if [ -n "$ROLLOUT_KEYSTORE_BASE64" ]; then
+            echo "$ROLLOUT_KEYSTORE_BASE64" | base64 -d > /tmp/rollout-release.keystore
+            echo "ROLLOUT_KEYSTORE_PATH=/tmp/rollout-release.keystore" >> "$GITHUB_ENV"
+            echo "Decoded Play Store release keystore."
+          else
+            echo "No release keystore secret set; building unsigned release AAB."
+          fi
 
       - name: Build Debug APK (for sideload testing)
         working-directory: android
