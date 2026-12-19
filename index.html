@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1f3b">
+<meta name="theme-color" content="#0b2034">
 <title>Rollout: 30-marble knockout</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffd23f'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23fff7ea'/%3E%3C/svg%3E">
 <style>
@@ -476,10 +476,11 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <div id="app">
   <div class="hud" id="hud">
     <div class="hud-top">
+      <span id="raceCue" aria-live="polite"></span>
       <div class="chip rank"><span id="rankNum" class="display">1</span><span id="rankSuf" class="display">st</span><span id="rankOf">of 30</span></div>
       <div class="chip strip">
         <div class="strip-head"><span id="stageLbl">Heat 1</span><span id="thruLbl">0 of 22 through</span></div>
-        <div class="strip-bar" id="stripBar"></div>
+        <div class="strip-bar" id="stripBar"></div><div id="approach"></div>
       </div>
       <div class="chip coins" id="coinChip" aria-label="Coins grabbed this race"><i class="coin"></i><b id="hudCoins">0</b></div>
       <div class="chip combo" id="comboChip" hidden><b id="comboNum">x2</b></div>
@@ -498,7 +499,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <button class="pit-button pit-brake" id="btnTouchBrake" type="button" aria-label="Brake (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v8H5zM2 9v6m20-6v6"/></svg><span>Brake</span></button>
       <button class="pit-button pit-jump" id="btnTouchJump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-7 7 7M7 18h10"/></svg><span>Jump</span></button>
       <button class="round pit-button" id="btnGo" type="button" aria-label="Accelerate (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18l5-5 5 5M7 11l5-5 5 5"/></svg><span>Go<small>Dash</small></span><i class="go-ring" aria-hidden="true"></i></button>
-      <button class="pit-button pit-dash" id="btnTouchDash" type="button" aria-label="Dash" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10M2 16h10m3-11 7 7-7 7m-6-7h13"/></svg><span>Dash</span><i aria-hidden="true"></i></button>
+      <button class="pit-button pit-dash" id="btnTouchDash" type="button" aria-label="Dash" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10M2 16h10m3-11 7 7-7 7m-6-7h13"/></svg><span id="dashLabel">Dash</span><i aria-hidden="true"></i></button>
     </div>
     <button id="btnPower" type="button" hidden disabled><span id="powerGlyph" aria-hidden="true">◇</span><strong id="powerTitle">Power</strong><small id="powerState">Find a pickup</small></button>
     <div class="controls">
@@ -514,7 +515,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <p id="coachText">Slide left and right to pick a line.</p>
       <div class="coach-keys" id="coachKeys"></div>
     </div>
-    <button class="btn ghost" id="coachSkip" type="button">Skip intro</button>
+    <button class="btn ghost" id="coachSkip" type="button">Skip</button>
   </div>
 
   <section class="screen on" id="scrLoad">
@@ -534,18 +535,17 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     </div>
     <div class="menu-wrap">
       <header class="race-masthead">
-        <p>MARBLE KNOCKOUT</p>
-        <h1 class="title">Rollout</h1>
+        <h1 class="title">Roll<span>out</span></h1>
+        <p>30 MARBLES &nbsp; / &nbsp; 4 HEATS</p>
       </header>
       <button class="race-ticket" id="btnCourse" type="button" aria-label="Choose a world">
-        <span class="race-thumb" aria-hidden="true"></span>
         <span class="race-ticket-copy"><small id="raceWorldMeta">WORLD 01 / 07</small><strong id="raceWorldName">Toy Box</strong></span>
         <span class="race-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="btn big" id="btnPlay">Race now <span aria-hidden="true">→</span></button>
+      <button class="btn big" id="btnPlay">Race now <svg aria-hidden="true" viewBox="0 0 32 24"><path d="M4 2l10 10L4 22M16 2l10 10-10 10" fill="none" stroke="currentColor" stroke-width="5"/></svg></button>
       <div class="menu-chips">
         <button class="mission-chip" id="btnDailyOpen" type="button"><span aria-hidden="true">🎁</span> Daily <b id="dailyChip">Day 1</b></button>
-        <button class="mission-chip" id="btnMissions" type="button"><span aria-hidden="true">🎯</span> Daily missions <b id="missionCount">0/3</b></button>
+        <button class="mission-chip" id="btnMissions" type="button"><span aria-hidden="true">🎯</span> Missions <b id="missionCount">0/3</b></button>
       </div>
       <p class="week-line" id="weekLine"></p>
     </div>
@@ -555,7 +555,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <span class="dock-lbl">Garage</span>
       </button>
       <button class="dock-btn" id="btnWorlds" type="button" aria-label="Worlds">
-        <span class="dock-ico" id="wCap">🧸</span>
+        <span class="dock-ico" id="wCap"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></g></svg></span>
         <span class="dock-lbl">Worlds</span>
       </button>
       <button class="dock-btn" id="btnFriends" type="button" aria-label="Play with friends">
@@ -682,7 +682,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
           <span class="set-seg"><button type="button" id="btnResetYes">Reset</button><button type="button" id="btnResetNo">Cancel</button></span>
         </div>
       </div>
-      <p class="set-quiet">Settings save automatically. CrazyGames can mute site audio without changing your levels.</p>
+      <p class="set-quiet">Changes save automatically.</p>
     </div>
   </section>
 
@@ -692,7 +692,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <div class="how">
         <div><i>🏁</i><span>Thirty marbles race down four tracks. Only the first 22 across stage 1 go through, then 15, then 8. First home in the final wins.</span></div>
         <div><i>↔️</i><span id="howSteer">Steer with the arrow keys or A and D. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.</span></div>
-        <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, hold Go and let go to coast. Swipe down to brake. Hold the right mouse button to accelerate.</span></div>
+        <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, hold Go to accelerate. Hold Brake or swipe down in Gestures mode. Hold the right mouse button to accelerate.</span></div>
         <div><i>🦘</i><span id="howJump">Jump with Space, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.</span></div>
         <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.</span></div>
         <div><i>🔀</i><span>Some roads split into lanes. Boost lanes are fast but have a spinner. Honey lanes are safe but sticky. Bumper lanes are chaos.</span></div>
@@ -711,7 +711,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <section class="screen dim" id="scrSkins">
     <div class="panel shop">
       <div class="shop-head"><div><p class="garage-overline">COLLECTION</p><h2>Garage</h2></div><span class="coinpill" aria-label="Race coin balance"><i class="coin"></i><b id="shopCoins">0</b></span></div>
-      <p class="garage-intro">Earn coins by racing. Every marble handles the same.</p>
+      <p class="garage-intro">Race for coins. Every marble handles the same.</p>
       <div class="shop-body">
         <div class="shop-preview">
           <canvas id="skinBig" width="360" height="360" aria-hidden="true"></canvas>
@@ -727,9 +727,11 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         </div>
         <div class="garage-catalog">
           <div class="garage-tabs" aria-label="Garage view">
-            <button id="skinAll" type="button" aria-pressed="true">Catalog</button>
+            <button id="skinAll" type="button" aria-pressed="true">Marbles</button>
             <button id="skinOwned" type="button" aria-pressed="false">My marbles <b id="skinCount"></b></button>
+            <button id="skinPowers" type="button" aria-pressed="false">Powers</button>
           </div>
+          <div id="powerGuide" hidden></div>
           <div class="skin-grid" id="skinGrid" aria-label="Marbles"></div>
         </div>
       </div>
@@ -763,7 +765,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   </section>
 
   <section class="screen dim" id="scrPerk">
-    <div class="panel" style="width:min(720px,100%)">
+    <div class="panel">
       <p class="next-heat" id="perkNextHeat" hidden></p>
       <h2 id="perkTitle">Pick an upgrade</h2>
       <p id="perkSub">Upgrades stack and last the whole show.</p>
@@ -843,6 +845,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 
 
 <script src="vendor/three.min.js"></script>
+<script src="coast.js"></script>
 <script>
 (() => {
 'use strict';
@@ -876,6 +879,7 @@ const SAVE_KEYS = ['rollout_stats','rollout_coins','rollout_owned','rollout_skin
 const CG = {
   sdk: null, ready: false, playing: false, adsBlocked: false, adLock: false,
   async init(){
+    if (location.protocol === 'file:' || location.protocol === 'about:') return;
     try {
       const ok = await loadScript('https://sdk.crazygames.com/crazygames-sdk-v3.js', 5000);
       const s = ok && window.CrazyGames && window.CrazyGames.SDK;
@@ -1334,7 +1338,7 @@ const Quality = {
     document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === this.tier));
     const q2 = $('btnQuality2'); if (q2) q2.textContent = 'Graphics: ' + this.labels[this.tier];
     if (typeof resize === 'function') resize();
-    if (typeof G !== 'undefined' && G.mode === 'attract' && G.state === 'race' && typeof startAttract === 'function') startAttract();
+
   },
   set(tier){
     if (!this.labels[tier]) return;
@@ -1366,7 +1370,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 600);
 const sun = new THREE.DirectionalLight(0xffffff, 1.05);
 sun.castShadow = Quality.tier !== 'low';
 sun.shadow.mapSize.set(Quality.tier === 'high' ? 1024 : 512, Quality.tier === 'high' ? 1024 : 512);
-Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 140 });
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 140 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 
@@ -1391,8 +1395,8 @@ const sky = (() => {
   const top = lin(0x8fd0ff), mid = lin(0xffffff), bot = lin(0xff9a5c);
   for (let i = 0; i < pos.count; i++){ const y = pos.getY(i) / 50; const c = y > 0 ? mid.clone().lerp(top, y) : mid.clone().lerp(bot, -y); cols.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-  const pmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 3) });
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.25,.29,.34), vertexColors: true, side: THREE.BackSide })));
+  const pmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) });
   [[22, 26, 12], [-26, 18, -16], [0, 30, -28]].forEach(p => { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), pmat); m.position.set(...p); m.lookAt(0, 0, 0); es.add(m); });
   scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose();
 })();
@@ -1401,7 +1405,7 @@ const sky = (() => {
 const Juice = { shake: 0, hit: 0 };
 const FX = {
   N: 160,
-  TN: 16,
+  TN: 8,
   hist: [],
   init(){
     this.pos = new Float32Array(this.N * 3);
@@ -1419,7 +1423,7 @@ const FX = {
     this.tgeo = new THREE.BufferGeometry();
     this.tgeo.setAttribute('position', new THREE.BufferAttribute(this.tpos, 3));
     this.trail = new THREE.Points(this.tgeo, new THREE.PointsMaterial({
-      color: 0xffd23f, size: .34, transparent: true, opacity: .85, depthWrite: false, sizeAttenuation: true,
+      color: 0xffd23f, size: .14, transparent: true, opacity: .64, depthWrite: false, sizeAttenuation: true,
     }));
     this.trail.frustumCulled = false; scene.add(this.trail);
   },
@@ -1446,7 +1450,7 @@ const FX = {
     }
     this.geo.attributes.position.needsUpdate = true;
     const m = G.camTarget;
-    const fast = m && m.mesh && (G.state === 'race' || G.state === 'countdown') && !m.falling && (Math.abs(m.vs) > 9 || m.glow > .05 || m.onPad);
+    const fast = !REDUCE_MOTION && m && m.mesh && (G.state === 'race' || G.state === 'countdown') && !m.falling && (m.glow > .3 || m.onPad);
     if (fast){
       const p = m.mesh.position;
       this.hist.push(p.x, p.y, p.z);
@@ -1485,11 +1489,11 @@ const MAT = {
   pad: null, ground: null,
 };
 const padTex = canvasTex(64, 64, (g, w, h) => {
-  g.fillStyle = '#16b8a0'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#007d79'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#e9fffb'; g.beginPath(); g.moveTo(8, 50); g.lineTo(32, 18); g.lineTo(56, 50); g.lineTo(44, 50); g.lineTo(32, 34); g.lineTo(20, 50); g.closePath(); g.fill();
 }, true);
 MAT.pad = new THREE.MeshStandardMaterial({ map: padTex, emissiveMap: padTex, roughness: .3, side: THREE.DoubleSide });
-MAT.pad.emissive = lin(0x7ffff0); MAT.pad.emissiveIntensity = .55;
+MAT.pad.emissive = lin(0x7ffff0); MAT.pad.emissiveIntensity = .16;
 const groundTex = canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = '#8fd6c6'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#7ccab9'; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2);
@@ -1564,9 +1568,9 @@ const WORLDS = [
     deck: [0x24264e, 0x2e3062], rail: 0x2de2ff, under: 0x0e0f24, peg: 0xff3df0, hit: 0xff3d7f, slider: ['#2de2ff', '#0e0f24'],
     goo: { color: 0x8a2be2, glow: 0xb06bff }, ground: ['#0b0c22', '#0b0c22', '#2de2ff'],
     scenery: 'neon', add: ['jump'], neon: true, stars: true, music: { tr: 2, bpm: 8, lead: 'sawtooth', minor: true } },
-  { id: 'coast', name: 'Coral Coast', icon: '◈', level: 2, blurb: 'A lighthouse causeway. The teal water pushes sideways; time your crossing.',
-    sky: [0x437677, 0xd9e8d1, 0xf3b995], fog: [60, 260], hemi: [0xe8f5de, 0x357b74, .92], sun: [0xffe6c6, 1.15],
-    deck: [0xc98b69, 0xe7b58d], rail: 0xf5ebca, under: 0x324a43, peg: 0xbf654f, hit: 0xdd775f, slider: ['#f5ebca','#46716b'],
+  { id: 'coast', name: 'Coral Coast', icon: '◈', level: 1, blurb: 'A lighthouse causeway. Follow the arrows to anticipate each crosscurrent.',
+    sky: [0x0878d0, 0xb4e9ff, 0x98d6f1], fog: [26, 132], hemi: [0xe3f6ff, 0xf4c59b, .69], sun: [0xfff3dc, 1.03],
+    deck: [0xc98b69, 0xe7b58d], rail: 0xf5ebca, under: 0x324a43, peg: 0xda3525, hit: 0xf33720, slider: ['#f5ebca','#46716b'],
     goo: { color: 0x356f68, glow: 0x24594b }, ground: ['#347570', '#347570', 'rgba(0,0,0,0)'], hw: .3,
     scenery: 'coast', music: { tr: 3, bpm: -4, lead: 'triangle', mallet: true } },
   { id: 'copper', name: 'Copperworks', icon: '◆', level: 4, blurb: 'A river of molten glass. Weave through the staggered press gates.',
@@ -1632,7 +1636,7 @@ function setSky(top, mid, bot){
   const T = lin(top), M = lin(mid), B = lin(bot), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++){
     const y = pos.getY(i) / 400;
-    if (y > 0) c.copy(M).lerp(T, Math.pow(y, .7)); else c.copy(M).lerp(B, Math.min(1, -y * 3));
+    if (y > 0) c.copy(M).lerp(T, Math.pow(y, .54)); else c.copy(M).lerp(B, Math.min(1, -y * 3));
     col.setXYZ(i, c.r, c.g, c.b);
   }
   col.needsUpdate = true;
@@ -1788,21 +1792,6 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
       const mx = cx + Math.cos(a) * r, mz = cz + Math.sin(a) * r;
       add(cone, scnMat('rockMtn', 0x6f86a8, { roughness: 1 }), mx, groundY + s * .45, mz, s, s * 1.4, s);
       add(cone, mSnow, mx, groundY + s * .92, mz, s * .45, s * .5, s * .45); }
-  } else if (kind === 'coast'){
-    const cyl = new THREE.CylinderGeometry(.76, 1, 1, 12), cone = new THREE.ConeGeometry(1, 1, 12);
-    const reef = new THREE.DodecahedronGeometry(1, 0), block = new THREE.BoxGeometry(1, 1, 1);
-    const coral = scnMat('coastCoral', 0xe7826e), pale = scnMat('coastIvory', 0xf7e4c2), rock = scnMat('coastRock', 0x4b6860);
-    for (let k = 0; k < scaled(22); k++){
-      const [x,z] = place(28,92), size = 5 + rnd() * 12;
-      add(reef, k % 3 === 0 ? coral : rock, x, groundY + size * .25, z, size, size * .65, size, rnd() * 6);
-    }
-    for (let k = 0; k < 2; k++){
-      const [x,z] = place(44,78);
-      add(cyl, rock, x, groundY + 2.5, z, 10, 5, 10);
-      for (let b = 0; b < 5; b++) add(cyl, b % 2 ? coral : pale, x, groundY + 8 + b*6, z, 4.8-b*.35, 6, 4.8-b*.35);
-      add(block, pale, x, groundY + 37, z, 6, 3.2, 6, .35);
-      add(cone, coral, x, groundY + 41, z, 4.4, 5, 4.4);
-    }
   } else if (kind === 'copper'){
     const box = new THREE.BoxGeometry(1, 1, 1), pipe = new THREE.CylinderGeometry(.75, 1, 1, 10);
     const dark = scnMat('foundryDark', 0x39463d), copper = scnMat('foundryMetal', 0xa45b36, { metalness: .25, roughness: .5 });
@@ -2061,11 +2050,12 @@ function stripGeo(i0, i1, fa, fb, opt = {}){
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+const coast = createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS});
 function buildTrackMeshes(tr){
   if (curWorld.id !== tr.world) applyWorld(tr.world);
   if (trackGroup){
     scene.remove(trackGroup);
-    trackGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.ownMat){ o.material.map && o.material.map.dispose(); o.material.dispose(); } });
+    trackGroup.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.userData.ownMat){ o.material.map && o.material.map.dispose(); o.material.dispose(); } });
   }
   const grp = new THREE.Group(); trackGroup = grp; scene.add(grp);
   const mesh = (geo, mat, cast = false, recv = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; grp.add(m); return m; };
@@ -2082,6 +2072,11 @@ function buildTrackMeshes(tr){
 
   const T = 0.2, RH = 0.45, DEP = 0.4;
   for (const [a, b] of runs){
+    if (tr.world === 'coast'){
+      coast.causeway(mesh,tr,a,b);
+      mesh(stripGeo(a,b,i=>edge(tr,i,-tr.HW[i]-.26,-DEP),i=>edge(tr,i,tr.HW[i]+.26,-DEP)),MAT.under);
+      continue;
+    }
     const hw = i => tr.HW[i];
     mesh(stripGeo(a, b, i => edge(tr, i, -hw(i), 0), i => edge(tr, i, hw(i), 0), {
       col: i => { const s = i * DS; if (Math.abs(s - tr.finishS) < .6 || Math.abs(s - tr.startS) < .6) return deckC; return Math.floor(s / 3) % 2 ? deckA : deckB; }
@@ -2104,8 +2099,8 @@ function buildTrackMeshes(tr){
   if (tr.currents.length){
     const flowMaterials = [-1, 1].map(sign => {
       const flowTex = canvasTex(128, 64, g => {
-        g.fillStyle = '#337d74'; g.fillRect(0,0,128,64);
-        g.strokeStyle = '#cfe9d4'; g.lineWidth = 4;
+        g.fillStyle = '#0669a0'; g.fillRect(0,0,128,64);
+        g.strokeStyle = '#edfffb'; g.lineWidth = 6;
         for (let x=10; x<128; x+=26){
           const d = sign < 0 ? -1 : 1;
           g.beginPath(); g.moveTo(x-6*d,20); g.lineTo(x+4*d,32); g.lineTo(x-6*d,44); g.stroke();
@@ -2187,7 +2182,7 @@ function buildTrackMeshes(tr){
     const tex = gateTex(text, sub); tex.repeat.set(1, 1);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .5 });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * w + .4, 1, .25), mat); bar.position.y = 3.4; bar.userData.ownMat = true; bar.castShadow = true;
-    g.add(bar); grp.add(g);
+    g.add(bar); grp.add(g); if (s === tr.startS) tr.startGate = g;
   };
   gate(tr.startS, tr.route ? (tr.stage === 3 ? 'FINAL' : 'HEAT 0' + (tr.stage + 1)) : 'START', tr.route);
   gate(tr.finishS, tr.stage === 3 ? 'WINNER' : 'THROUGH');
@@ -2195,6 +2190,10 @@ function buildTrackMeshes(tr){
   // pillars + scenery
   let minY = Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let i = 0; i < tr.n; i++){ minY = Math.min(minY, tr.Y[i]); minX = Math.min(minX, tr.X[i]); maxX = Math.max(maxX, tr.X[i]); minZ = Math.min(minZ, tr.Z[i]); maxZ = Math.max(maxZ, tr.Z[i]); }
+  if (tr.world === 'coast'){
+    coast.shoreline(grp,tr,Quality.low);
+    return;
+  }
   const groundY = minY - 26;
   const pg = new THREE.CylinderGeometry(.35, .55, 1, 10);
   for (let s = 6; s < tr.endS; s += 15){
@@ -2247,7 +2246,13 @@ function dressRoadside(grp, tr){
    Marbles & skins
    ========================================================= */
 const COUNT = 30;
-const blobs = new THREE.InstancedMesh(new THREE.CircleGeometry(.48, 14), new THREE.MeshBasicMaterial({ color: 0x0d1030, transparent: true, opacity: .32, depthWrite: false }), COUNT);
+const shadowTex = canvasTex(96,96,g=>{
+  const shade=g.createRadialGradient(48,48,0,48,48,48);
+  for(const [x,a] of [[0,.88],[.31,.68],[.57,.33],[1,0]]) shade.addColorStop(x,'rgba(24,16,30,'+a+')');
+  g.fillStyle=shade;g.fillRect(0,0,96,96);
+});
+const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.38,1.22),
+  new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}), COUNT);
 blobs.frustumCulled = false; blobs.renderOrder = 1; scene.add(blobs);
 const STAGES = [22, 15, 8, 1];
 const PERK_TIME = 15;
@@ -2312,6 +2317,29 @@ SKINS.push(
   { id: 'tidepool', name: 'Tide Pool', price: 460, color: '#195e62', rough:.2,
     draw(g,w,h){ g.fillStyle='#1b4e55';g.fillRect(0,0,w,h);g.lineWidth=4;g.strokeStyle='#e3c88a';const rand=mulberry32(381);for(let k=0;k<33;k++){const x=rand()*w,y=rand()*h,r=4+rand()*12;g.beginPath();g.ellipse(x,y,r,r*.75,0,0,Math.PI*2);g.stroke();} } },
 );
+// Twin face prints repeat on opposite sides of the wrap.
+function visor(g,w,h,body,mask,accent){
+  g.fillStyle=body;g.fillRect(0,0,w,h);
+  wave(g,w,accent,10,104,8);
+  for (const x of [104,232,-24]){
+    g.fillStyle=mask;
+    g.beginPath();g.moveTo(x-54,40);g.lineTo(x,50);g.lineTo(x+54,40);
+    g.lineTo(x+41,78);g.lineTo(x,86);g.lineTo(x-41,78);g.fill();
+    for(const sign of [-1,1]){
+      g.fillStyle=accent;g.beginPath();g.ellipse(x+sign*21,64,14,7,-sign*.29,0,Math.PI*2);g.fill();
+    }
+    g.strokeStyle=mask;g.lineWidth=4;g.beginPath();g.arc(x,84,11,.3,2.4);g.stroke();
+  }
+}
+SKINS.push(
+  {id:'kasi',name:'Kasi',price:40,face:true,color:'#fb5629',draw(g,w,h){visor(g,w,h,'#fb5629','#172443','#fff9de');}},
+  {id:'nova',name:'Night Pilot',price:130,face:true,color:'#5a52d4',draw(g,w,h){visor(g,w,h,'#5a52d4','#121533','#68ffe1');}},
+  {id:'storm',name:'Gas Giant',price:90,color:'#dc8555',draw(g,w,h){
+    g.fillStyle='#ffddb0';g.fillRect(0,0,w,h);
+    for(let i=0;i<13;i++) wave(g,w,['#c96840','#de9d76','#8c4033','#faca96'][i%4],4,i*11,i%2?7:12,i*.32);
+    for(let i=0;i<3;i++){g.fillStyle=['#fff1c1','#c04f26','#e07144'][i];g.beginPath();g.ellipse(111,79,23-i*5,12-i*3,-.25,0,7);g.fill();}
+  }},
+);
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -2347,9 +2375,9 @@ function dressSlot(i, skinId){
 }
 
 // player marker: a ring on the track plus a YOU tag, so the marble stays obvious in the pack
-const marker = new THREE.Mesh(new THREE.ConeGeometry(.22, .45, 16), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
+const marker = new THREE.Mesh(new THREE.ConeGeometry(.124, .19, 12), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
 marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
-const youRing = new THREE.Mesh(new THREE.TorusGeometry(.62, .07, 8, 28), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
+const youRing = new THREE.Mesh(new THREE.TorusGeometry(.49, .028, 6, 40), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
 youRing.rotation.x = Math.PI / 2; youRing.visible = false; scene.add(youRing);
 const youTag = (() => {
   const tex = canvasTex(256, 72, (g, w, h) => {
@@ -2360,7 +2388,7 @@ const youTag = (() => {
     g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOU', w / 2, 38);
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false, transparent: true }));
-  sp.scale.set(1.35, .38, 1); sp.visible = false; sp.renderOrder = 6; scene.add(sp); return sp;
+  sp.scale.set(1.05, .30, 1); sp.visible = false; sp.renderOrder = 6; scene.add(sp); return sp;
 })();
 let rivalSprite = null;
 function setRivalTag(){
@@ -2466,12 +2494,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function setupStage(i, grid){
   G.stage = i;
+  hudT = 0; FX.hist.length = 0;
   G.track = buildTrack(G.seed + i * 977, i, G.trackWorld, G.mode === 'solo');
   buildTrackMeshes(G.track);
   const tr = G.track;
+  tr.warnings = [
+    ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
+    ...tr.pegs.slice(0,1).map(o=>({s:o.s,label:'Pegs'})),
+    ...tr.forks.map(o=>({s:o.s0,label:'Split'})),
+    ...tr.currents.map(o=>({s:o.s0,label:o.flow>0?'Tide →':'← Tide'})),
+    ...tr.sliders.map(o=>({s:o.s,label:'Gate'})),
+    ...tr.spinners.map(o=>({s:o.s,label:'Sweeper'})),
+    {s:tr.finishS,label:'Finish'}
+  ].sort((a,b)=>a.s-b.s);
   G.racers = grid ? grid.map(r => G.marbles[r[0]]) : G.alive.slice();
   tuneBots();
-  G.finish = []; G.stageT = 0; G.acc = 0; G.simT = 0; G.snapT = 0;
+  G.finish = []; G.stageT = 0; G.finishedAt = null; G.acc = 0; G.simT = 0; G.snapT = 0;
   G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = []; G.power = null; G.activePower = null; renderPower();
   G.run.lastPos = null;
   G.q = G.mode === 'attract' ? 8 : Math.min(STAGES[i], G.racers.length - 1);
@@ -2492,7 +2530,7 @@ function setupStage(i, grid){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
-    m.done = false; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
+    m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
     m.input.steer = 0; m.input.dash = false; m.input.accel = false; m.input.brake = false; m.shield = 0; m.magnet = 0; m.jumpRoll = false; m.forkId = -1; m.buf = [];
     m.lane = Math.random() * 2 - 1;
     m.mesh.visible = true;
@@ -2503,9 +2541,11 @@ function setupStage(i, grid){
 }
 
 function resetRun(mode){
+  clearRaceInput();
   G.mode = mode; G.timers = []; G.spectating = false; G.paused = false;
   G.run = { gems: 0, earned: 0, awarded: false, chain: 0, chainT: 0, bestChain: 0, score: 0, lastPos: null };
   G.pending = new Set(); G.perkTok++; G.happyChain = false;
+  $('raceCue').classList.remove('visible');
   clearBanner(); updateComboHud();
 }
 function tuneBots(){
@@ -2517,11 +2557,18 @@ function playerJuice(power, soft){
   const m = G.player;
   if (m) m.fx = Math.max(m.fx || 0, power);
   if (G.mode === 'attract') return;
-  Juice.shake = Math.min(1.15, Juice.shake + power * .65);
+  if (!soft && power > .65) Juice.shake = Math.min(.38, Juice.shake + power * .28);
   if (!soft && power >= .62) Juice.hit = Math.max(Juice.hit, Math.min(.05, .028 + power * .015));
 }
 function styleHit(label){
   if (G.mode === 'attract' || !G.player || G.player.out || G.state !== 'race') return;
+  if (label === 'Overtake' && G.simT > (G.run.passTime || 0)){
+    G.run.passTime = G.simT + .8;
+    const cue = $('raceCue');
+    cue.textContent = 'Pass';
+    cue.classList.add('visible');
+    later(.65,()=>cue.classList.remove('visible'));
+  }
   const run = G.run;
   run.chain = (run.chain || 0) + 1;
   run.chainT = 2.35;
@@ -2580,7 +2627,7 @@ const POWERS = {
 };
 function renderPower(){
   const b = $('btnPower'), active = G.activePower, ready = G.power;
-  const visible = G.mode === 'solo' && !G.coaching && G.orbs?.length > 0 && !G.spectating && !G.player?.done;
+  const visible = G.mode === 'solo' && G.orbs?.length > 0 && !G.spectating && !G.player?.done;
   const data = POWERS[ready || active?.kind];
   const label = data?.label || 'Power';
   const state = ready ? 'READY' : active ? Math.ceil(active.left) + 's LEFT' : 'EMPTY';
@@ -2594,6 +2641,7 @@ function renderPower(){
 }
 function usePower(){
   if (G.mode !== 'solo' || !canControl() || !G.power || G.activePower) return false;
+  pulseKey('btnPower');
   const kind = G.power, spec = POWERS[kind], p = G.player;
   G.power = null;
   if (spec.secs > 0) G.activePower = { kind, left:spec.secs };
@@ -2616,7 +2664,7 @@ function tickPower(dt){
 }
 function placeOrbs(){
   G.orbs = [];
-  if (G.mode !== 'solo' || G.coaching || !G.track || !trackGroup) return;
+  if (G.mode !== 'solo' || !G.track || !trackGroup) return;
   const tr = G.track, span = tr.finishS - tr.startS;
   if (span < 28) return;
   const rnd = mulberry32((G.seed + G.stage * 17) | 0);
@@ -2640,13 +2688,9 @@ function placeOrbs(){
 
 function startAttract(){
   resetRun('attract'); G.player = null; G.rival = null; setRivalTag();
-  G.trackWorld = G.world; applyWorld(G.world);
-  G.marbles = createMarbles([]);
-  G.marbles.forEach(m => { for (let k = 0; k < 2; k++) givePerk(m, randPerk()); });
-  G.alive = G.marbles.slice();
-  G.seed = (Math.random() * 1e9) | 0;
-  buildTags();
-  setupStage((Math.random() * 3) | 0);
+  // Menu art covers the viewport. No need to build a throwaway bot race.
+  G.marbles = []; G.alive = []; G.racers = []; G.track = null; G.camTarget = null;
+  Music.setWorld(WORLD_BY[G.world].music);
   G.state = 'race';
   setHud(false);
 }
@@ -2687,12 +2731,12 @@ function beginStage(){
   setupStage(G.stage, G.mode === 'client' ? G.pendingGrid : null);
   if (G.mode === 'host') Net.broadcast({ t: 'stage', i: G.stage, seed: G.seed, q: G.q, grid: G.grid.map(r => [r[0], +r[1].toFixed(3), +r[2].toFixed(3)]) });
   showScreen(null); setHud(true);
-  G.state = 'countdown'; G.cd = 3.2; G.cdShown = -1;
+  G.state = 'countdown'; G.cd = G.mode === 'solo' ? 1.95 : 3.2; G.cdShown = -1;
   if (G.player && G.racers.includes(G.player)) CG.gameplayStart();
   if (G.stage === STAGES.length - 1 && G.mode !== 'attract' && G.player && G.racers.includes(G.player) && !G.spectating) Missions.hit('final');
   placeOrbs();
   syncCrazyRoom();
-  if (G.stage === 0 && G.player && G.racers.includes(G.player) && !G.coaching){
+  if (!document.body.classList.contains('touch') && G.stage === 0 && G.player && G.racers.includes(G.player) && !G.coaching){
     later(.4, () => toast(stageHint()));
     if (G.mode === 'solo' && G.rival) later(2.4, () => { if (G.rival && (G.state === 'countdown' || G.state === 'race')) toast(G.rival.name + ' is your rival this race.'); });
   }
@@ -2706,11 +2750,13 @@ function ranking(){
 }
 
 function onFinish(m){
+  if (G.mode === 'solo' && G.finish.length >= G.q) return;
   m.done = true; m.finIdx = G.finish.length; G.finish.push(m);
-  if (m.isPlayer && G.mode !== 'attract') showThrough(m);
+  if (m.isPlayer && G.mode !== 'attract' && m.finIdx < G.q) showThrough(m);
 }
 function showThrough(m){
   if (G.stage >= STAGES.length - 1) return;
+  G.finishedAt = G.stageT;
   Missions.hit('heat');
   Sfx.play('through');
   banner('Through!', 'mint hold', `${m.finIdx + 1}${ord(m.finIdx + 1)} across the line`);
@@ -2848,8 +2894,8 @@ function stepMarble(m, dt){
     if (m.isPlayer){ Sfx.play('dash'); m.didDash = true; m.input.dash = false; playerJuice(.4, true); coachAdvance(); }
   }
   if (active && m.jumpBuf > 0 && !m.falling){
-    if (m.grounded){ m.vy = 7.2 * st.jump; m.grounded = false; m.jumpBuf = 0; m.airLeft = st.airJumps; if (m.isPlayer){ Sfx.play('jump'); m.didJump = true; coachAdvance(); } }
-    else if (m.airLeft > 0 && m.vy < 3){ m.vy = 6.6 * st.jump; m.airLeft--; m.jumpBuf = 0; if (m.isPlayer){ Sfx.play('jump'); m.didJump = true; coachAdvance(); } }
+    if (m.grounded){ m.vy = 7.2 * st.jump; m.grounded = false; m.jumpBuf = 0; m.airLeft = st.airJumps; if (m.isPlayer){ m.fx = .24; Sfx.play('jump'); m.didJump = true; coachAdvance(); } }
+    else if (m.airLeft > 0 && m.vy < 3){ m.vy = 6.6 * st.jump; m.airLeft--; m.jumpBuf = 0; if (m.isPlayer){ m.fx = .24; Sfx.play('jump'); m.didJump = true; coachAdvance(); } }
   }
 
   const boosting = active && !!m.input.accel && !m.input.brake;
@@ -2918,7 +2964,7 @@ function stepMarble(m, dt){
       if (SA.floor && m.y <= SA.y && m.vy <= 0){
         const offEdge = Math.abs(m.d) > SA.hw - R * .3;
         if (m.y > SA.y - .45 && !offEdge){
-          if (m.isPlayer && m.vy < -7){ Sfx.play('land'); playerJuice(.55); }
+          if (m.isPlayer && m.vy < -5){ m.landUntil = G.simT + .27; Sfx.play('land'); playerJuice(.32, true); }
           if (m.isPlayer && m.overGap) styleHit('Clean jump');
           m.overGap = false;
           m.y = SA.y; m.vy = 0; m.grounded = true; m.airLeft = st.airJumps;
@@ -3635,7 +3681,7 @@ function renderHow(){
   const J = Controls.primary('jump') || 'Space', D = Controls.primary('dash') || 'Shift';
   const steer = $('howSteer'), acc = $('howAccel'), jump = $('howJump'), dash = $('howDash');
   if (steer) steer.innerHTML = `Steer with ${kbd(L)} and ${kbd(R)}. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.`;
-  if (acc) acc.innerHTML = `Hold ${kbd(A)} to go faster. ${kbd(B)} brakes. On a phone, hold Go and let go to coast. Swipe down to brake. Hold the right mouse button to accelerate.`;
+  if (acc) acc.innerHTML = `Hold ${kbd(A)} to go faster. ${kbd(B)} brakes. On a phone, hold Go to accelerate. Hold Brake or swipe down in Gestures mode. Hold the right mouse button to accelerate.`;
   if (jump) jump.innerHTML = `Jump with ${kbd(J)}, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.`;
   if (dash) dash.innerHTML = `Dash with ${kbd(D)}. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.`;
 }
@@ -3665,15 +3711,23 @@ Input.accel = () => Controls.isDown('accel') || Input.mouseAccel || Input.btnAcc
 Input.brake = () => Controls.isDown('brake') || Input.swipeBrake || Input.btnBrake;
 const canControl = () => G.mode !== 'attract' && G.player && !G.player.out && !G.player.done && !G.spectating
   && G.state === 'race' && !G.paused && G.racers.includes(G.player);
+function pulseKey(id){
+  const button = $(id);
+  button.classList.add('pressed');
+  clearTimeout(button.flash);
+  button.flash = setTimeout(()=>button.classList.remove('pressed'),140);
+}
 function doJump(){
   if (!canControl()) return false;
+  pulseKey('btnTouchJump');
   Input.jumpCount++;
   if (G.mode === 'client'){ Net.send(inputPacket({ j: 1 })); Sfx.play('jump'); }
   else G.player.jumpBuf = .15;
   return true;
 }
 function doDash(){
-  if (!canControl()) return;
+  if (!canControl() || G.player.dashT > 0) return;
+  pulseKey('btnTouchDash');
   const p = G.player;
   if (G.mode === 'client'){
     if (p.dashT > 0) return;
@@ -3817,7 +3871,17 @@ goBtn.addEventListener('pointerdown', e => {
   else goLast = now;
 });
 goBtn.addEventListener('pointermove', e => {
-  if (e.pointerId !== goId || Opts.touchLayout !== 'gestures') return;
+  if (e.pointerId !== goId) return;
+  if (Opts.touchLayout === 'buttons'){
+    // Keep the accelerator pressed while the same thumb rolls onto Jump or Dash.
+    const action = document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.id;
+    if (action !== goGesture){
+      if (action === 'btnTouchJump') doJump();
+      if (action === 'btnTouchDash') doDash();
+      goGesture = action;
+    }
+    return;
+  }
   goGesture = classifyTouch(e.clientX - goX, goY - e.clientY, 'other', goGesture);
   if (goGesture === 'jump' && !goJumped){ goJumped = true; doJump(); }
   if (goGesture === 'brake') Input.swipeBrake = true;
@@ -3874,6 +3938,7 @@ $('btnCtrlReset').addEventListener('click', () => { Sfx.ensure(); Sfx.play('clic
 const SCREENS = ['scrMissions', 'scrDaily', 'scrLoad', 'scrMenu', 'scrHow', 'scrPerk', 'scrOut', 'scrResult', 'scrPause', 'scrSkins', 'scrFriends', 'scrLobby', 'scrWait', 'scrWorlds', 'scrSettings', 'scrProfile'];
 function showScreen(id){
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
+  $('coach').hidden = !!id || !G.coaching;
   const btn = id && $(id).querySelector('.btn:not([disabled]):not([hidden])');
   if (btn && !document.body.classList.contains('touch')) btn.focus({ preventScroll: true });
 }
@@ -3907,7 +3972,7 @@ $('btnMute').addEventListener('click', toggleSound); $('btnMute2').addEventListe
 $('btnMusic').addEventListener('click', toggleMusic); $('btnMusic2').addEventListener('click', toggleMusic);
 const fpsAcc = { n: 0, t: 0 };
 const Opts = {
-  shake: true, sens: 1, joy: 'right', fps: false, touchLayout: 'buttons',
+  shake: false, sens: 1, joy: 'left', fps: false, touchLayout: 'buttons',
   apply(){
     document.body.classList.toggle('joy-left', this.joy === 'left');
     const buttons = this.touchLayout === 'buttons';
@@ -3986,14 +4051,30 @@ function selectSkinTab(next){
 }
 $('skinAll').addEventListener('click', () => selectSkinTab('all'));
 $('skinOwned').addEventListener('click', () => selectSkinTab('owned'));
+$('skinPowers').addEventListener('click', () => selectSkinTab('powers'));
+function drawGaragePreview(now){
+  const face = SKIN_BY[skinSel].face;
+  const offset = face ? 40 + (REDUCE_MOTION ? 0 : 7*Math.sin(now*.001)) : REDUCE_MOTION ? 40 : now*.019;
+  drawPreview($('skinBig').getContext('2d'), skinSel, offset);
+}
 function renderSkins(){
   $('shopCoins').textContent = G.coins;
   $('skinCount').textContent = G.owned.length + ' / ' + SKINS.length;
   $('skinAll').setAttribute('aria-pressed', String(skinTab === 'all'));
   $('skinOwned').setAttribute('aria-pressed', String(skinTab === 'owned'));
+  const powers = skinTab === 'powers';
+  $('skinPowers').setAttribute('aria-pressed',String(powers));
+  $('skinGrid').hidden = powers;
+  $('powerGuide').hidden = !powers;
+  $('scrSkins').classList.toggle('powers',powers);
+  if (powers){
+    $('powerGuide').innerHTML = '<p>Collect one on the solo track. Tap Power to use it before the heat ends.</p>' +
+      Object.values(POWERS).map(o=>`<div><i style="color:#${o.color.toString(16)}">${o.glyph}</i><span><b>${o.label}</b>${o.detail}</span></div>`).join('');
+    return;
+  }
   const grid = $('skinGrid'), y = grid.scrollTop;
   grid.innerHTML = '';
-  for (const sk of SKINS){
+  for (const sk of [...SKINS].sort((a,b)=>a.price-b.price)){
     const owned = G.owned.includes(sk.id), equipped = sk.id === G.skin;
     if (skinTab === 'owned' && !owned) continue;
     const b = document.createElement('button');
@@ -4023,7 +4104,7 @@ function renderSkins(){
   else if (owned){ act.textContent = 'Equip'; act.disabled = false; $('skinNote').textContent = 'In your collection.'; }
   else {
     act.textContent = 'Buy · ' + sk.price + ' coins'; act.disabled = G.coins < sk.price;
-    $('skinNote').textContent = G.coins >= sk.price ? 'Cosmetic only. Buy now, equip separately.' : 'Earn ' + (sk.price - G.coins) + ' more coins to unlock it.';
+    $('skinNote').textContent = G.coins >= sk.price ? 'Cosmetic finish' : 'Earn ' + (sk.price - G.coins) + ' more coins to unlock it.';
   }
 }
 $('skinAct').addEventListener('click', () => {
@@ -4142,18 +4223,19 @@ function showPerks(first, onPick){
   const p = G.player;
   const next = G.mode === 'solo' ? SOLO_ROUTES[G.trackWorld]?.[G.stage]?.[0] : null;
   const routeNote = $('perkNextHeat');
+  $('scrPerk').dataset.world = G.trackWorld;
   routeNote.hidden = !next;
   routeNote.textContent = next ? (G.stage === 3 ? 'NEXT · FINAL / ' : 'NEXT · HEAT 0' + (G.stage + 1) + ' / ') + next : '';
-  $('perkTitle').textContent = first ? 'Pick your first upgrade' : (G.stage === 3 ? 'One more for the final' : 'You made it. Pick an upgrade');
+  $('perkTitle').textContent = first ? 'Choose a boost' : isMP() ? 'Qualified' : 'Qualified · '+(p.finIdx+1)+ord(p.finIdx+1);
   const left = `${G.alive.length} marbles left. ${G.stage === 3 ? 'First across the line wins.' : `Top ${STAGES[G.stage]} go through next.`}`;
-  $('perkSub').textContent = (first ? 'Upgrades stack and last the whole show.' : left) + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
+  $('perkSub').textContent = (first ? 'Upgrades last for this race.' : left + ' Pick one to start.') + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
   const offer = shuffle(PERKS.slice()).slice(0, 3);
   const list = $('perkList'); list.innerHTML = '';
   let picked = false;
   offer.forEach(pk => {
     const have = p.perks.filter(x => x === pk.id).length;
     const b = document.createElement('button'); b.className = 'perk'; b.style.setProperty('--c', pk.c);
-    b.innerHTML = `<i class="ico">${pk.icon}</i><div><strong>${pk.name}</strong><span>${pk.desc}</span>${have ? `<em>You have ${have}. Stacks.</em>` : ''}</div>`;
+    b.innerHTML = `<i class="ico" aria-hidden="true">›</i><div><strong>${pk.name}</strong><span>${pk.desc}</span>${have ? `<em>You have ${have}. Stacks.</em>` : ''}</div>`;
     b.addEventListener('click', () => { if (picked || G.state !== 'perk') return; picked = true; Sfx.ensure(); Sfx.play('click'); onPick(pk); });
     list.appendChild(b);
   });
@@ -4396,13 +4478,6 @@ function paintDaily(){
   }
 }
 function openDaily(){ paintDaily(); showScreen('scrDaily'); }
-function maybeDaily(){
-  if (!G.coachDone || !Daily.ready() || Daily.prompted === dayKey() || G.mode !== 'attract' || !$('scrMenu').classList.contains('on')) return false;
-  Daily.prompted = dayKey();
-  Daily.save();
-  openDaily();
-  return true;
-}
 $('btnDailyOpen').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openDaily(); });
 $('btnDailyLater').addEventListener('click', () => {
   Sfx.play('click');
@@ -4472,7 +4547,6 @@ function toMenu(){
   if (G.coaching) finishCoach();
   CG.gameplayStop(); clearBanner(); G.paused = false;
   startAttract(); renderStats(); showScreen('scrMenu');
-  maybeDaily();
 }
 function renderWorldPick(){
   const w = WORLD_BY[G.world] || WORLDS[0], open = isUnlocked(w.id), st = G.stars[w.id] || 0;
@@ -4483,21 +4557,22 @@ function renderWorldPick(){
   $('worldCard').dataset.world = w.id;
   const active = WORLD_BY[playableWorld()];
   $('btnCourse').dataset.world = active.id;
-  $('raceWorldMeta').textContent = 'WORLD ' + String(WORLDS.indexOf(active) + 1).padStart(2, '0') + ' / ' + totalWorlds;
+  $('raceWorldMeta').textContent = 'FIRST HEAT  /  ' + SOLO_ROUTES[active.id][0][0].toUpperCase();
   $('raceWorldName').textContent = active.name;
   $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => '<li><span>' + (i === 3 ? 'FINAL' : '0' + (i + 1)) + '</span>' + esc(name) + '</li>').join('');
-  const cap = $('wCap'); if (cap) cap.textContent = w.icon;
+  $('scrMenu').dataset.world = active.id;
   $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(w.blurb)}` : `🔒 Reach level ${w.level} to unlock`;
   $('worldCard').classList.toggle('locked', !open);
   const worlds = $('btnWorlds');
   if (worlds){ worlds.classList.toggle('locked', !open); worlds.setAttribute('aria-label', 'Worlds, ' + w.name); }
   const wp = $('btnWorldPlay');
-  if (wp){ wp.disabled = !open; wp.textContent = open ? 'Play this world' : 'Locked'; }
+  if (wp){ wp.disabled = !open; wp.textContent = open ? 'Race here' : 'Locked'; }
 }
 function shiftWorld(dir){
   const i = (WORLDS.findIndex(w => w.id === G.world) + dir + WORLDS.length) % WORLDS.length;
-  G.world = WORLDS[i].id; CG.save('rollout_world', G.world);
-  Sfx.ensure(); Sfx.play('click'); renderWorldPick(); startAttract();
+  G.world = WORLDS[i].id;
+  if (isUnlocked(G.world)) CG.save('rollout_world', G.world);
+  Sfx.ensure(); Sfx.play('click'); renderWorldPick();
 }
 $('wPrev').addEventListener('click', () => shiftWorld(-1));
 $('wNext').addEventListener('click', () => shiftWorld(1));
@@ -4629,7 +4704,7 @@ function resetProgress(){
   G.xp = 0; G.stars = {};
   G.owned = FREE_SKINS.slice();
   if (!G.owned.includes(G.skin)) G.skin = 'sunny';
-  G.world = 'toy';
+  G.world = 'coast';
   CG.save('rollout_coins', '0');
   CG.save('rollout_stats', JSON.stringify(G.stats));
   CG.save('rollout_prog', JSON.stringify({ xp: 0, stars: {} }));
@@ -4670,10 +4745,14 @@ $('btnPlay').addEventListener('click', playSelected);
 $('btnWorldPlay').addEventListener('click', playSelected);
 $('btnFriends').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); showFriends(''); });
 $('btnSkins').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSkins(); });
+function selectedWorld(){
+  const saved = CG.load('rollout_world');
+  return isUnlocked(G.world) ? G.world : WORLD_BY[saved] && isUnlocked(saved) ? saved : 'toy';
+}
 function openWorlds(){ Sfx.ensure(); Sfx.play('click'); renderWorldPick(); showScreen('scrWorlds'); }
 $('btnWorlds').addEventListener('click', openWorlds);
 $('btnCourse').addEventListener('click', openWorlds);
-$('btnWorldsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
+$('btnWorldsBack').addEventListener('click', () => { Sfx.play('click'); G.world=selectedWorld(); renderWorldPick(); showScreen('scrMenu'); });
 $('btnSettings').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSettings(); });
 $('btnPauseSettings').addEventListener('click', () => { Sfx.play('click'); openSettings(true); });
 $('btnSettingsBack').addEventListener('click', () => {
@@ -4758,17 +4837,30 @@ function buildDots(){
 }
 let hudT = 0;
 function updateHUD(dt){
-  if (G.mode === 'attract' || !G.track) return;
+  if (G.mode === 'attract' || !G.track || G.state === 'perk') return;
   hudT -= dt; if (hudT > 0) return; hudT = .1;
   renderPower();
   const tr = G.track, ranked = ranking();
   const focus = (G.player && G.racers.includes(G.player) && !G.spectating) ? G.player : G.camTarget;
   const pos = ranked.indexOf(focus) + 1;
   $('rankNum').textContent = pos || '–'; $('rankSuf').textContent = pos ? ord(pos) : '';
-  $('rankOf').textContent = `of ${G.racers.length}`;
+  $('rankOf').textContent = '/' + G.racers.length;
   const heat = G.stage === 3 ? 'Final' : 'Heat ' + (G.stage + 1);
   $('stageLbl').textContent = tr.route ? heat + ' · ' + tr.route : heat;
-  $('thruLbl').textContent = G.stage === 3 ? 'First home wins' : `${G.finish.length} of ${G.q} through`;
+  const slots = G.q - G.finish.length;
+  $('thruLbl').textContent = focus?.done && focus.finIdx < G.q ? (G.stage===3?'Winner':'Qualified') : G.stage === 3 ? 'Win' :
+    G.finish.length ? slots + (slots === 1 ? ' spot' : ' spots') : 'Top ' + G.q;
+  const cue = $('approach');
+  let message = '';
+  if (focus?.done && focus.finIdx < G.q && G.stage < 3 && tr.route) message = 'Next · ' + SOLO_ROUTES[G.trackWorld][G.stage + 1][0];
+  else if (focus && !focus.done && G.state === 'race'){
+    const next = tr.warnings.find(w=>w.s>focus.s);
+    if (next && next.s-focus.s < Math.max(13,focus.vs*1.6)){
+      message = next.label + ' · ' + Math.ceil(next.s-focus.s) + ' m';
+    }
+  }
+  if (cue.textContent !== message) cue.textContent = message;
+  $('stripBar').style.setProperty('--distance',clamp((focus.s-tr.startS)/(tr.finishS-tr.startS),0,1));
   // rank chip shows which side of the cut you are on
   const chip = $('rankNum').parentElement, me = G.player;
   let zone = '';
@@ -4792,11 +4884,15 @@ function updateHUD(dt){
     const mobileDash = $('btnTouchDash'), ready = f >= 1 && canControl();
     mobileDash.style.setProperty('--charge', Math.max(0, f).toFixed(3));
     mobileDash.classList.toggle('ready', ready);
+    const dashLabel = pl.dashT > 0 ? Math.ceil(pl.dashT) + 's' : 'Dash';
+    if ($('dashLabel').textContent !== dashLabel) $('dashLabel').textContent = dashLabel;
+    mobileDash.setAttribute('aria-label',pl.dashT > 0 ? 'Dash ready in '+Math.ceil(pl.dashT)+' seconds' : 'Dash');
+    $('btnTouchJump').classList.toggle('airborne', !pl.grounded && pl.airLeft <= 0);
     const disabled = String(!ready);
     if (mobileDash.getAttribute('aria-disabled') !== disabled) mobileDash.setAttribute('aria-disabled', disabled);
   }
   const thumb = $('steerThumb');
-  if (thumb) thumb.style.transform = `translateX(${(Input.touchSteer * 46).toFixed(0)}px)`;
+  if (thumb) thumb.style.transform = `translateX(${(Input.touchSteer * Math.min(46,innerWidth*.195-24)).toFixed(0)}px)`;
   const pad = $('steerPad');
   if (pad) pad.setAttribute('aria-valuenow', Input.touchSteer.toFixed(2));
 }
@@ -4821,6 +4917,7 @@ function checkGems(){
 function forkHints(){
   if (!canControl()) return;
   const p = G.player;
+  if (document.body.classList.contains('touch')) return;
   for (const f of G.track.forks) if (!f.told && p.s > f.s0 - 16 && p.s < f.s0){
     f.told = true; toast(f.lanes.length === 3 ? 'Three roads ahead. Pick one!' : 'The road splits. Fast lane or safe lane?');
   }
@@ -4836,6 +4933,7 @@ const qRoll = new THREE.Quaternion(), axis = new THREE.Vector3(), dummy = new TH
 function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
+  if (tr.world === 'coast') coast.update(t, Quality.low);
   for (const [i,o] of (G.orbs || []).entries()) if (!o.taken){ o.mesh.position.y = o.y + .23 + Math.sin(t*3+i)*.15; o.mesh.rotation.y = t*1.6+i; }
   for (const d of tr.dyn){
     const r = d.r;
@@ -4847,7 +4945,7 @@ function syncMeshes(dt){
     const ts = now / 1000;
     tr.gems.forEach((g, k) => {
       dummy.position.set(g.x, g.y + Math.sin(ts * 3 + k) * .06, g.z);
-      dummy.rotation.set(0, ts * 3 + k * .4, 0);
+      dummy.rotation.set(0, ts * 3 + k * .4, 0, 'XYZ');
       dummy.scale.setScalar(g.taken ? .0001 : 1);
       dummy.updateMatrix(); tr.gemIM.setMatrixAt(k, dummy.matrix);
     });
@@ -4862,14 +4960,17 @@ function syncMeshes(dt){
     const vx = tx * m.vs + rx * m.vd, vz = tz * m.vs + rz * m.vd, sp = Math.hypot(vx, vz);
     if (sp > .01 && Math.hypot(dx, dz) < 3){ axis.set(vz, 0, -vx).normalize(); qRoll.setFromAxisAngle(axis, sp * dt / R); mesh.quaternion.premultiply(qRoll); }
     mesh.visible = m.ghost > 0 ? Math.floor(now / 80) % 2 === 0 : true;
-    let glow = (mesh.material.userData.base || 0) + Math.max(0, m.glow) * .9 + (m.onPad ? .35 : 0);
-    if (m.isPlayer && G.mode !== 'attract') glow += .16 + .07 * Math.sin(now / 200);
+    let glow = (mesh.material.userData.base || 0) + Math.max(0, m.glow) * .34 + (m.onPad ? .14 : 0);
+    if (m.isPlayer && G.mode !== 'attract') glow += .06;
     mesh.material.emissiveIntensity = glow;
+    if (m.fx && !m.isPlayer && G.mode === 'solo') m.fx = 0;
     if (m.fx){ FX.burst(px, py, pz, m.fx > .7 ? 14 : 8, 1.3 + m.fx * 2, m.fx > .7 ? 3.2 : 1.8); m.fx = 0; }
-    const sit = mesh.visible && !m.falling;
-    dummy.position.set(px, (m.grounded ? m.y : SA.y) + .045, pz);
-    dummy.rotation.set(-Math.PI / 2, 0, SA.h);
-    dummy.scale.setScalar(sit ? (m.grounded ? 1 : .6) : .0001);
+    // Project on the sloping deck even on Low, where shadow maps are off.
+    const sit = mesh.visible && SA.floor && !m.falling;
+    const footprint = sit ? 1/(1+.38*Math.max(0,m.y-SA.y)) : 0;
+    dummy.position.set(px-.055,SA.y+.053,pz-.025);
+    dummy.rotation.set(-Math.PI/2+Math.atan(SA.slope), SA.h, 0, 'YXZ');
+    dummy.scale.set(footprint, footprint, 1);
     dummy.updateMatrix(); blobs.setMatrixAt(m.id, dummy.matrix);
   }
   if (blobs && G.marbles){
@@ -4889,15 +4990,19 @@ function syncMeshes(dt){
   const showYou = p && G.mode !== 'attract' && !p.out && !G.spectating && G.racers.includes(p) && p.mesh.visible;
   marker.visible = youRing.visible = youTag.visible = !!showYou;
   if (showYou){
-    const bob = Math.sin(now / 220) * .1;
-    marker.position.set(p.mesh.position.x, p.mesh.position.y + .95 + bob, p.mesh.position.z);
-    youRing.position.set(p.mesh.position.x, p.y + .1, p.mesh.position.z);
-    youRing.scale.setScalar(1 + .05 * Math.sin(now / 180));
-    youTag.position.set(p.mesh.position.x, p.mesh.position.y + 1.42 + bob, p.mesh.position.z);
+    marker.position.copy(p.mesh.position); marker.position.y += .61;
+    youTag.visible = G.state === 'countdown' || G.coaching;
+    youTag.position.copy(p.mesh.position); youTag.position.y += .86;
+    tr.get(p.s,SA);
+    youRing.rotation.set(-Math.PI/2 + Math.atan(SA.slope),SA.h,0,'YXZ');
+    youRing.position.set(p.mesh.position.x,SA.y+.07,p.mesh.position.z);
+    youRing.visible = SA.floor && !p.falling;
+    const landing = Math.max(0,(p.landUntil || 0)-t)/.27;
+    youRing.scale.setScalar(1+landing*.55);
   }
   if (rivalSprite){
     const r = G.rival;
-    const on = r && G.mode === 'solo' && G.racers.includes(r) && r.mesh.visible && !r.out;
+    const on = r && p && r.s - p.s>2 && G.mode === 'solo' && G.racers.includes(r) && r.mesh.visible && !r.out;
     rivalSprite.visible = !!on;
     if (on) rivalSprite.position.set(r.mesh.position.x, r.mesh.position.y + 1.05, r.mesh.position.z);
   }
@@ -4917,26 +5022,34 @@ function updateCamera(dt){
   const m = G.camTarget; if (!m) return;
   tr.get(m.s + 5, SB);
   const wp = m.mesh.position;
+  tr.startGate.visible = G.state === 'countdown';
   const k = camSnap ? 1 : 1 - Math.exp(-3.5 * dt);
   camH = camSnap ? SB.h : camH + (SB.h - camH) * k;
   const tx = Math.sin(camH), tz = Math.cos(camH);
-  // a tall screen sees less road side to side, so pull back and up a little
-  const back = G.portrait ? 9.6 : 7.4, up = G.portrait ? 4.6 : 3.3;
-  tmpV.set(wp.x - tx * back, wp.y + up, wp.z - tz * back);
-  tmpL.set(wp.x + tx * 5, wp.y + .2, wp.z + tz * 5);
-  camPos.lerp(tmpV, camSnap ? 1 : 1 - Math.exp(-7 * dt)); camLook.lerp(tmpL, camSnap ? 1 : 1 - Math.exp(-9 * dt));
-  camSnap = false;
+  // Keep the horizon and landing point stable when the marble leaves the deck.
+  tr.get(m.s,SA);
+  const height = SA.y + R + clamp(wp.y - SA.y - R,0,2.4)*.26;
+  const back = G.portrait ? 5.55 : 5, up = G.portrait ? 4.65 : 3.05;
+  const side = m.d * .26;
+  tmpV.set(wp.x - tx*back + tz*side, height + up, wp.z - tz*back - tx*side);
+  tmpL.set(wp.x + tx*4 + tz*side, height - .54, wp.z + tz*4 - tx*side);
+  const ease = camSnap ? 1 : 1 - Math.exp(-15 * dt);
+  camPos.lerp(tmpV,ease); camLook.lerp(tmpL,ease);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  const fov = (G.portrait ? 70 : 60) + clamp((m.vs - 12) * .9, -2, 10);
-  if (Math.abs(camera.fov - fov) > .05){ camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix(); }
-  if (Opts.shake && Juice.shake > .004 && G.mode !== 'attract'){
+  const fov = (G.portrait ? 67 : 56) + (REDUCE_MOTION ? 0 : clamp((m.vs-14)*.38,0,4));
+  if (Math.abs(camera.fov-fov)>.05){
+    camera.fov += (fov-camera.fov)*(camSnap?1:1-Math.exp(-4*dt));
+    camera.updateProjectionMatrix();
+  }
+  camSnap=false;
+  if (!REDUCE_MOTION && Opts.shake && Juice.shake > .004 && G.mode !== 'attract'){
     const mag = Juice.shake * .42;
     camera.position.x += (Math.random() - .5) * mag;
     camera.position.y += (Math.random() - .5) * mag * .65;
     Juice.shake *= Math.exp(-7.5 * dt);
   } else Juice.shake = 0;
   sky.position.copy(camera.position);
-  sun.position.set(wp.x + 18, wp.y + 40, wp.z + 8); sun.target.position.copy(wp);
+  sun.position.set(wp.x + 26, wp.y + 33, wp.z + 15); sun.target.position.copy(wp);
 }
 
 /* =========================================================
@@ -5037,9 +5150,22 @@ function frame(now){
   if (viewW !== innerWidth || viewH !== innerHeight) resize();
   lastFrame = performance.now();
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); syncMeshes(dt); updateCamera(dt); updateHUD(dt);
+  // Full-screen artwork covers attract mode. Stop submitting hidden WebGL frames.
+  if (G.mode === 'attract' && !document.body.classList.contains('poster')){
+    Music.update();
+    if ($('scrSkins').classList.contains('on') && skinTab !== 'powers') drawGaragePreview(now);
+    return;
+  }
+  update(dt);
+  // Finish the actual solo field off-camera at fixed physics steps after a clear.
+  // Never run ahead of another human, the pause menu or an ad break.
+  if (G.mode === 'solo' && G.finishedAt != null && !G.paused && !G.adPause &&
+      !G.spectating && G.stageT - G.finishedAt > .65){
+    for (let i=0; i<10 && G.state==='race'; i++) update(.05);
+  }
+  syncMeshes(dt); updateCamera(dt); updateHUD(dt);
   Roll.update(); Music.update(); updateSnow(dt); FX.update(dt);
-  if ($('scrSkins').classList.contains('on')) drawPreview($('skinBig').getContext('2d'), skinSel, now * .03);
+
   renderer.render(scene, camera);
   if (Opts.fps){
     fpsAcc.n++;
@@ -5076,16 +5202,16 @@ function showAdBlock(on, note){
   if (note) $('adNote').textContent = note;
 }
 const COACH_COPY = {
-  go: ['You are in it', 'Top 22 through this heat. Too slow and you are out.', []],
+  go: ['Race', 'Finish in the top 22 to qualify.', []],
 };
 function showCoach(step){
   G.coaching = true; G.coachStep = step;
   const touch = document.body.classList.contains('touch');
   const keys = (...ids) => ids.map(id => Controls.primary(id)).filter(Boolean);
   const copy = touch ? {
-    steer: ['This one is you', 'The yellow ring is your marble. Hold Go, and drag that side to steer.', []],
-    jump: ['Jump', Opts.touchLayout === 'buttons' ? 'Tap Jump. Hold Go to speed up.' : 'Swipe up. Hold Go to speed up, and let go to coast.', []],
-    dash: ['Dash', Opts.touchLayout === 'buttons' ? 'Tap Dash when ready. Hold Brake to slow down.' : 'When Go glows, double-tap it. Swipe down to brake.', []],
+    steer: ['Steer', 'Hold Go and drag the steering pad.', []],
+    jump: ['Jump', Opts.touchLayout === 'buttons' ? 'Tap Jump or slide up from Go.' : 'Swipe up. Hold Go to speed up, and let go to coast.', []],
+    dash: ['Dash', Opts.touchLayout === 'buttons' ? 'Tap Dash for a burst of speed.' : 'When Go glows, double-tap it. Swipe down to brake.', []],
     go: COACH_COPY.go,
   }[step] : {
     steer: ['This one is you', 'The yellow ring is your marble. Hold accelerate and steer.', keys('accel', 'left', 'right')],
@@ -5146,6 +5272,7 @@ function posterSetup(which){
    Boot
    ========================================================= */
 (async function boot(){
+  Opts.apply();
   const poster = PAGE_QUERY.get('poster') || '';
   resize(); renderMute(); Quality.apply();
   setLoad(.08, 'Rolling out the track…');
@@ -5193,6 +5320,10 @@ function posterSetup(which){
     CG.save('rollout_name', G.name);
   }
   await CG.syncUser();
+  if (!G.coachDone && !CG.load('rollout_world')){
+    G.world = 'coast'; CG.save('rollout_world',G.world);
+  }
+  G.world = selectedWorld();
   renderStats();
   setLoad(.88, 'Painting the world…');
   requestAnimationFrame(t => { last = t; frame(t); });
@@ -5265,7 +5396,8 @@ function posterSetup(which){
         for (const m of G.racers){
           if (G.finish.length >= need) break;
           if (m === G.player || m.done) continue;
-          m.done = true; m.finIdx = G.finish.length; G.finish.push(m);
+          if (G.mode === 'solo' && G.finish.length >= G.q) return;
+  m.done = true; m.finIdx = G.finish.length; G.finish.push(m);
         }
         G.lastSpot = false; G.state = 'race';
         return G.finish.length;
@@ -5296,7 +5428,7 @@ function posterSetup(which){
   if (invite.length === 5){ await enterInvite(invite); return; }
   if (CG.instantMultiplayer()){ await enterInstant(); return; }
   if (!G.coachDone){ setLoad(.94, 'Lining up the marbles…'); startSolo(); }
-  else { startAttract(); showScreen('scrMenu'); maybeDaily(); }
+  else { startAttract(); showScreen('scrMenu'); }
 })();
 })();
 

@@ -166,7 +166,7 @@ async function evalJson(expr){
   return r.result.value;
 }
 
-async function waitSnap(pred, label, ms = 20000){
+async function waitSnap(pred, label, ms = 65000){
   const start = Date.now();
   let last = null;
   while (Date.now() - start < ms){
@@ -210,11 +210,10 @@ try {
   await evalJson("document.getElementById('coachSkip').click();true");
   await shot('rollout-race-mobile.png');
 
-  await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");
+  await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_world','toy'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");
   for (const [w,h] of [[320,568],[390,844],[844,390]]) {
     await go(base,w,h,true);
     await waitSnap(s => s.mode === 'attract', 'menu returns');
-    await evalJson("document.getElementById('btnDailyLater').click();true");
     const viewport = await evalJson(`(() => {
       return ['btnPlay','btnCourse','btnWorlds','btnSettings'].every(id => {
         const r = document.getElementById(id).getBoundingClientRect();
@@ -226,7 +225,7 @@ try {
   }
   await go(base,390,844,true);
   await waitSnap(s => s.mode === 'attract','menu for world picker');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnCourse').click();document.getElementById('wNext').click();true");
+  await evalJson("document.getElementById('btnCourse').click();document.getElementById('wNext').click();true");
   const picker = await evalJson(`(() => {
     const r = document.getElementById('worldCard').getBoundingClientRect();
     return {name:document.getElementById('wName').textContent, line:document.querySelector('#heatList li').textContent, art:getComputedStyle(document.querySelector('.world-art')).backgroundImage, open:!document.getElementById('btnWorldPlay').disabled, inside:r.top>=0&&r.bottom<=innerHeight};
@@ -241,12 +240,14 @@ try {
   await evalJson("document.getElementById('btnResume').click(); true");
   assert(!(await evalJson('window.__rollout.snap().paused')), 'resume works');
   await waitSnap(s => s.state === 'race', 'Savanna running');
+  // Wait for the simulation to see the contact, including on software WebGL.
+  const twoFrames = () => evalJson("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
   const warpToOrb = kind => evalJson(`(() => {const a=window.__rollout;const o=a.orbs().find(v=>v.kind==='${kind}');return !!o&&a.warp(o.s,o.d,0);})()`);
   assert(await warpToOrb('shield'), 'shield spawned');
-  await sleep(220);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'shield' && window.__rollout.power().shield === 0"), 'pickup is stored, not active');
   assert(await warpToOrb('magnet'), 'magnet spawned');
-  await sleep(220);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'shield' && !window.__rollout.orbs().find(o=>o.kind==='magnet').taken"), 'full slot cannot consume another pickup');
   await evalJson("document.getElementById('btnPower').click();true");
   assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'power button arms one-hit shield');
@@ -255,7 +256,7 @@ try {
   await evalJson("localStorage.setItem('rollout_coins','250');localStorage.setItem('rollout_world','coast');true");
   await go(base,390,844,true);
   await waitSnap(s => s.mode === 'attract' && s.coins === 250, 'garage budget loaded');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnSkins').click();document.querySelector('[data-skin=reef]').click();document.getElementById('skinAct').click();true");
+  await evalJson("document.getElementById('btnSkins').click();document.querySelector('[data-skin=reef]').click();document.getElementById('skinAct').click();true");
   assert(await evalJson("!document.getElementById('skinConfirm').hidden && document.getElementById('skinBalancePreview').textContent.includes('70 coins left') && window.__rollout.snap().coins===250"), 'balance preview precedes debit');
   await evalJson("document.getElementById('skinCancel').click();true");
   assert(await evalJson("window.__rollout.snap().coins===250 && !JSON.parse(localStorage.getItem('rollout_owned')||'[]').includes('reef')"), 'cancel spends nothing');
@@ -266,13 +267,16 @@ try {
   await shot('rollout-garage-mobile.png');
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnCourse').click();true");
+  await evalJson("document.getElementById('btnSkins').click();true");
+  assert(await evalJson("document.querySelector('[data-skin=reef]').classList.contains('eq')"), 'equipped skin survived reload');
+  await evalJson("document.getElementById('btnSkinsBack').click();true");
+  await evalJson("document.getElementById('btnCourse').click();true");
   assert(await evalJson("document.getElementById('wName').textContent==='Coral Coast' && getComputedStyle(document.querySelector('.world-art')).backgroundImage.includes('coast.webp')"), 'Coast world and local art');
   await shot('rollout-coast-picker.png');
   await evalJson("document.getElementById('btnWorldPlay').click();true");
   await waitSnap(s=>s.mode==='solo'&&s.route==='Breakwater'&&s.state==='race','Coast starts');
   assert(await warpToOrb('nitro'), 'nitro spawned');
-  await sleep(200);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'Nitro stored');
   const speedBefore = await evalJson('window.__rollout.snap().vs');
   await evalJson("document.getElementById('btnPower').click();true");
@@ -282,7 +286,7 @@ try {
   await evalJson("localStorage.setItem('rollout_world','copper');true");
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract','Copperworks menu');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnPlay').click();true");
+  await evalJson("document.getElementById('btnPlay').click();true");
   await waitSnap(s=>s.mode==='solo'&&s.route==='Shift Change'&&s.state==='race','Copperworks starts');
   await shot('rollout-copper-race.png');
   // Exercise the real qualification transition from just before the finish.

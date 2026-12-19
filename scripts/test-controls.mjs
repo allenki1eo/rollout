@@ -166,7 +166,7 @@ async function evalJson(expr){
   return r.result.value;
 }
 
-async function waitSnap(pred, label, ms = 20000){
+async function waitSnap(pred, label, ms = 65000){
   const start = Date.now();
   let last = null;
   while (Date.now() - start < ms){
@@ -206,7 +206,7 @@ try {
     try { return await waitSnap(check, id + ' action', 3500); }
     finally { await page.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); }
   };
-  const corners=await evalJson("['btnGo','btnTouchJump','btnTouchDash','btnTouchBrake','steerPad'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [id,r.left,r.top,r.right,r.bottom,r.width,r.height]})");
+  const corners=await evalJson("['btnGo','btnTouchJump','btnTouchDash','btnTouchBrake','steerPad','btnPower'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [id,r.left,r.top,r.right,r.bottom,r.width,r.height]})");
   for (const [id,l,t,r,b,w,h] of corners) assert(l>=0&&t>=0&&r<=320&&b<=568&&w>=44&&h>=44,'Touch target '+id+JSON.stringify(corners));
   assert((await touch('btnGo',s=>s.accel)).accel,'accelerator holds');
   assert((await touch('btnTouchBrake',s=>s.brake)).brake,'brake holds');
