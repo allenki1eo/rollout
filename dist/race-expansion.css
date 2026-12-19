@@ -73,3 +73,16 @@ body.touch #hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 145px)
 @media (orientation:landscape) and (max-height:520px){
  body.touch #hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
 }
+
+/* 4 new diorama worlds thumbnails & multi-category Garage tabs */
+[data-world="observatory"]{--arena-ink:url('art/worlds/observatory.webp')}
+[data-world="rooftops"]{--arena-ink:url('art/worlds/rooftops.webp')}
+[data-world="zen"]{--arena-ink:url('art/worlds/zen.webp')}
+[data-world="foundry"]{--arena-ink:url('art/worlds/foundry.webp')}
+:is([data-world="observatory"],[data-world="rooftops"],[data-world="zen"],[data-world="foundry"]) .world-art .wicon{display:none}
+#scrSkins .garage-tabs{display:flex !important;gap:6px;overflow-x:auto;padding:2px 2px 8px;border-bottom:1px solid #ab9a7e;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#scrSkins .garage-tabs::-webkit-scrollbar{display:none}
+#scrSkins .garage-tabs button{flex:0 0 auto;min-height:36px;padding:6px 12px !important;border:1px solid rgba(51,98,87,.28) !important;border-radius:999px;background:rgba(255,250,240,.55) !important;color:#33463d !important;font-size:12px !important;font-weight:700 !important;white-space:nowrap}
+#scrSkins .garage-tabs button[aria-pressed=true]{background:#253a32 !important;color:#fff5e0 !important;border-color:#253a32 !important}
+#scrSkins .garage-tabs button[aria-pressed=true] b{color:#ffcf66 !important}
+.garage-cat-badge{display:inline-block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 9px;border-radius:999px;background:rgba(37,58,50,.14);color:#253a32;margin-bottom:2px}
