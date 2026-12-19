@@ -796,6 +796,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 
 <script src="vendor/three.min.js"></script>
 <script src="coast.js"></script>
+<script src="hazards.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1707,70 +1708,70 @@ const WORLDS = [
 // varies turns, obstacle positions, lanes and phases. Friend rooms retain classic layouts.
 const SOLO_ROUTES = {
   toy: [
-    ['Peg Parade', 'boost pegs curve fork spinners jump pinball'],
-    ['Switchback', 'chicane boost sliders fork curve jump pinball'],
-    ['Pinball Alley', 'pinball curve pegs fork sliders boost narrow'],
-    ['The Toy Box Cup', 'fork chicane spinners boost jump pegs pinball fork'],
+    ['Peg Parade', 'boost pegs curve pinball chicane jump'],
+    ['Switchback', 'sliders narrow boost swings curve drums'],
+    ['Pinball Alley', 'pinball curve spinners boost jump pegs chicane'],
+    ['The Toy Box Cup', 'rollers shutters narrow swings curve drums boost sliders'],
   ],
   savanna: [
     ['Baobab Run', 'curve mud boost fork mud chicane jump'],
-    ['Dry River', 'boost chicane mud fork jump curve mud'],
-    ['Ridge Road', 'curve mud narrow chicane fork boost jump mud'],
-    ['Golden Divide', 'mud fork boost chicane mud jump fork narrow'],
+    ['Dry River', 'rollers chicane swings pegs curve boost'],
+    ['Ridge Road', 'narrow mud shutters curve mud drums boost jump'],
+    ['Golden Divide', 'spinners launchLane boost swings chicane pegs rollers curve'],
   ],
   candy: [
-    ['Peppermint Pop', 'boost pinball curve pinball pegs fork jump'],
-    ['Sugar Switch', 'pinball chicane sliders boost fork pinball jump'],
-    ['Caramel Drop', 'pinball fork launchLane curve pinball narrow jump'],
-    ['The Sugar Bowl', 'chicane pinball launchLane fork pinball jump spinners boost'],
+    ['Peppermint Pop', 'boost pinball curve spinners chicane jump'],
+    ['Sugar Switch', 'swings chicane sliders boost narrow rollers'],
+    ['Caramel Drop', 'launchLane curve drums boost jump pinball chicane'],
+    ['The Sugar Bowl', 'shutters narrow spinners boost swings curve sliders rollers'],
   ],
   frost: [
-    ['Blue Ice', 'icefield boost curve icefield fork jump pegs'],
-    ['Glacier Weave', 'chicane icefield sliders curve icefield boost jump'],
-    ['Whiteout Ridge', 'icefield narrow fork curve icefield jump sliders'],
-    ['The Last Thaw', 'chicane icefield fork narrow jump icefield boost fork'],
+    ['Blue Ice', 'icefield boost curve icefield jump pegs'],
+    ['Glacier Weave', 'chicane drums sliders narrow swings boost curve'],
+    ['Whiteout Ridge', 'icefield rollers boost curve jump icefield pinball'],
+    ['The Last Thaw', 'spinners shutters narrow boost drums chicane swings sliders'],
   ],
   neon: [
-    ['After Hours', 'boost launchLane curve spinners jump fork boost'],
-    ['Signal Chase', 'boost sliders chicane jump launchLane fork jump'],
-    ['Skyline Transfer', 'launchLane curve jump sliders fork jump narrow'],
-    ['Midnight Circuit', 'boost jump chicane launchLane fork jump spinners boost'],
+    ['After Hours', 'boost launchLane curve spinners jump chicane'],
+    ['Signal Chase', 'shutters narrow pegs boost drums sliders curve'],
+    ['Skyline Transfer', 'launchLane curve jump spinners rollers boost chicane'],
+    ['Midnight Circuit', 'swings boost shutters narrow drums sliders curve pegs'],
   ],
   coast: [
     ['Breakwater', 'boost current curve current fork pegs jump'],
-    ['Lighthouse Bend', 'curve current narrow boost current chicane jump'],
-    ['Coral Crossing', 'current fork jump current sliders boost narrow'],
-    ['High Tide Cup', 'current chicane jump fork current narrow launchLane current'],
+    ['Lighthouse Bend', 'swings narrow boost rollers chicane sliders curve'],
+    ['Coral Crossing', 'drums curve fork boost jump pegs chicane'],
+    ['High Tide Cup', 'shutters current narrow rollers curve swings boost current'],
   ],
   copper: [
     ['Shift Change', 'boost presses curve presses pegs jump fork'],
-    ['Copper Coils', 'chicane presses boost spinners presses fork launchLane'],
-    ['Smelter Run', 'presses narrow jump chicane presses boost fork'],
-    ['Last Bell', 'presses fork launchLane presses jump spinners narrow presses'],
+    ['Copper Coils', 'swings narrow boost drums chicane rollers curve'],
+    ['Smelter Run', 'presses boost fork jump curve presses pegs'],
+    ['Last Bell', 'shutters rollers narrow swings chicane drums boost curve'],
   ],
   observatory: [
-    ['Orrery Drift', 'boost curve pegs fork jump spinners boost'],
-    ['Eclipse Arc', 'chicane launchLane curve fork jump pinball'],
-    ['Ring Crossing', 'boost narrow fork curve jump sliders boost'],
-    ['Grand Conjunction', 'fork launchLane spinners curve jump pegs fork boost'],
+    ['Orrery Drift', 'swings curve pegs boost spinners jump'],
+    ['Eclipse Arc', 'shutters narrow launchLane chicane sliders boost'],
+    ['Ring Crossing', 'drums curve jump rollers boost pegs spinners'],
+    ['Grand Conjunction', 'swings launchLane chicane shutters narrow sliders boost curve'],
   ],
   rooftops: [
-    ['Skyline Sprint', 'boost launchLane curve fork jump sliders'],
-    ['Water Tower Drop', 'chicane boost jump fork curve launchLane'],
-    ['Billboard Leap', 'launchLane narrow jump fork boost spinners'],
-    ['Sunset Showdown', 'boost fork launchLane chicane jump spinners fork'],
+    ['Skyline Sprint', 'launchLane boost curve jump sliders chicane'],
+    ['Water Tower Drop', 'drums narrow swings pegs boost rollers'],
+    ['Billboard Leap', 'jump curve shutters launchLane spinners boost chicane'],
+    ['Sunset Showdown', 'rollers swings boost drums narrow pegs curve sliders'],
   ],
   zen: [
-    ['Cedar Sweep', 'curve boost pegs fork chicane jump'],
-    ['Lantern Path', 'chicane curve sliders fork boost curve jump'],
-    ['Bamboo Narrow', 'curve narrow fork boost pegs chicane jump'],
-    ['Dojo Masters Cup', 'fork curve spinners boost chicane jump fork'],
+    ['Cedar Sweep', 'curve rollers pegs boost chicane jump'],
+    ['Lantern Path', 'swings chicane fork boost shutters curve'],
+    ['Bamboo Narrow', 'drums narrow curve sliders jump boost pegs'],
+    ['Dojo Masters Cup', 'spinners rollers chicane launchLane swings boost curve shutters'],
   ],
   foundry: [
-    ['Crucible Run', 'boost presses curve fork jump pegs'],
-    ['Ember Bridge', 'chicane presses narrow fork launchLane boost'],
-    ['Bellows Alley', 'presses spinners jump fork curve presses boost'],
-    ['Volcanic Finale', 'fork presses launchLane narrow jump spinners fork'],
+    ['Crucible Run', 'drums boost curve presses jump chicane'],
+    ['Ember Bridge', 'rollers narrow launchLane swings curve pegs'],
+    ['Bellows Alley', 'presses curve drums jump boost spinners chicane'],
+    ['Volcanic Finale', 'swings shutters launchLane rollers narrow boost curve pegs'],
   ],
 };
 const WORLD_BY = Object.fromEntries(WORLDS.map(w => [w.id, w]));
@@ -2258,7 +2259,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const X = [], Y = [], Z = [], H = [], C = [], HW = [], F = [], SL = [];
-  const pegs = [], pads = [], gaps = [], currents = [];
+  const pegs = [], pads = [], gaps = [], currents = [], hazards = [];
   const spinners = [], sliders = [], bumpers = [], honey = [], launch = [], dividers = [], forks = [], gems = [];
   const gemLine = (s0, s1, d, n, arc = 0, lift = 0) => { for (let k = 0; k < n; k++){ const t = n > 1 ? k / (n - 1) : .5; gems.push({ s: lerp(s0, s1, t), d, h: lift + arc * Math.sin(Math.PI * t) }); } };
   const baseHW = 3.3 - stage * 0.12 + (W.hw || 0);
@@ -2406,6 +2407,9 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
     },
   };
 
+  for (const kind of Object.keys(RaceHazards.labels)){
+    F_[kind] = () => RaceHazards.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,hazards);
+  }
   const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
     ['curve', 'fork', 'spinners', 'jump', 'pegs', 'sliders', 'pinball'],
@@ -2436,7 +2440,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, startS,
+    X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
     route: route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
@@ -2614,6 +2618,14 @@ function buildTrackMeshes(tr){
     tr.get(v.s0, SA);
     const nose = new THREE.Mesh(noseG, MAT.bumper); nose.castShadow = true;
     nose.position.set(SA.x - Math.cos(SA.h) * v.d, SA.y + .3, SA.z + Math.sin(SA.h) * v.d); grp.add(nose);
+  }
+
+  if (tr.hazards.length){
+    RaceHazards.build(tr,grp,{
+      paint:MAT.spinner, ink:MAT.under, metal:MAT.pillar,
+      stripe:scnMat('hazardStripe',0xffe6a8,{roughness:.48}),
+      signal:scnMat('pistonLight',0xffbe38,{emissive:0xff7c1c,emissiveIntensity:.75})
+    });
   }
 
   // spinners
@@ -3372,11 +3384,14 @@ function setupStage(i, grid){
   buildTrackMeshes(G.track);
   const tr = G.track;
   tr.warnings = [
+    ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
     ...tr.pegs.slice(0,1).map(o=>({s:o.s,label:'Pegs'})),
     ...tr.forks.map(o=>({s:o.s0,label:'Split'})),
     ...tr.currents.map(o=>({s:o.s0,label:o.flow>0?'Tide →':'← Tide'})),
     ...tr.sliders.map(o=>({s:o.s,label:'Gate'})),
+    ...tr.honey.filter(o=>!tr.forks.some(f=>f.s0<=o.s0 && o.s0<f.s1)).map(o=>({s:o.s0,label:tr.ice?'Ice':'Mud'})),
+    ...tr.bumpers.filter((o,i,a)=>!i || o.s-a[i-1].s>6).map(o=>({s:o.s,label:'Bumpers'})),
     ...tr.spinners.map(o=>({s:o.s,label:'Sweeper'})),
     {s:tr.finishS,label:'Finish'}
   ].sort((a,b)=>a.s-b.s);
@@ -3402,6 +3417,7 @@ function setupStage(i, grid){
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
+    m.lastHazard = null;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
     m.input.steer = 0; m.input.dash = false; m.input.accel = false; m.input.brake = false; m.shield = 0; m.magnet = 0; m.jumpRoll = false; m.forkId = -1; m.buf = [];
@@ -3851,6 +3867,9 @@ function stepMarble(m, dt){
     else if (m.d < -lim){ m.d = -lim; if (m.vd < 0) wallHit(m); }
   }
 
+  if (!m.falling && !m.done && tr.hazards.length && RaceHazards.collide(tr.hazards,m,G.simT,SA.y,R)){
+    if (m.isPlayer){ Sfx.play('whack'); playerJuice(.5); }
+  }
   if (!m.falling && (m.grounded || m.y < SA.y + .9)){ collidePegs(m, dt); collideObstacles(m, dt, prevD); }
 
   // anti-jam: a marble wedged in a pile for too long briefly phases through rivals
@@ -4055,6 +4074,7 @@ function botThink(m){
     const ds = s.s - m.s;
     if (ds > -.5 && ds < 7) avoid(s.d + s.A * Math.sin(s.w * (G.simT + ds / Math.max(m.vs, 4)) + s.ph), s.hd + .55);
   }
+  if (tr.hazards.length) target=RaceHazards.steer(tr.hazards,m,G.simT,target);
   target = clamp(target, lo, hi);
   m.input.steer = clamp((target - m.d) * 1.6 - m.vd * .5, -1, 1) * (.6 + .4 * m.skill);
 
@@ -5054,14 +5074,16 @@ function buildChips(el, m){
 function showPerks(first, onPick){
   clearBanner();
   const p = G.player;
-  const next = G.mode === 'solo' ? SOLO_ROUTES[G.trackWorld]?.[G.stage]?.[0] : null;
+  const upcoming = G.mode === 'solo' && SOLO_ROUTES[G.trackWorld]?.[G.stage];
+  const next = upcoming && upcoming[0];
+  const tip = upcoming && RaceHazards.tip(upcoming[1]);
   const routeNote = $('perkNextHeat');
   $('scrPerk').dataset.world = G.trackWorld;
   routeNote.hidden = !next;
   routeNote.textContent = next ? (G.stage === 3 ? 'NEXT · FINAL / ' : 'NEXT · HEAT 0' + (G.stage + 1) + ' / ') + next : '';
   $('perkTitle').textContent = first ? 'Choose a boost' : isMP() ? 'Qualified' : 'Qualified · '+(p.finIdx+1)+ord(p.finIdx+1);
   const left = `${G.alive.length} marbles left. ${G.stage === 3 ? 'First across the line wins.' : `Top ${STAGES[G.stage]} go through next.`}`;
-  $('perkSub').textContent = (first ? 'Upgrades last for this race.' : left + ' Pick one to start.') + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
+  $('perkSub').textContent = (first ? 'Upgrades last for this race.' : left + ' ' + (tip || 'Pick one to start.')) + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
   const offer = shuffle(PERKS.slice()).slice(0, 3);
   const list = $('perkList'); list.innerHTML = '';
   let picked = false;
@@ -5781,6 +5803,7 @@ const qRoll = new THREE.Quaternion(), axis = new THREE.Vector3(), dummy = new TH
 function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
+  RaceHazards.animate(tr.hazards,t);
   if (tr.world === 'coast') coast.update(t, Quality.low);
   else padTex.offset.y = -(now * 0.0024) % 1;
   launchTex.offset.y = -(now * 0.0028) % 1;
@@ -6212,7 +6235,9 @@ function posterSetup(which){
       courseCheck: () => Object.entries(SOLO_ROUTES).flatMap(([world, recs]) => recs.map(([name, sequence], heat) => {
         const seed = 31662 + heat * 977;
         const t = buildTrack(seed, heat, world, true), classic = buildTrack(seed, heat, world);
-        return { world, name, valid: t.route === name && t.features.join(' ') === sequence && t.finishS > 180 &&
+        return { world, name, valid: !classic.hazards.length &&
+          Object.keys(RaceHazards.labels).every(k=>sequence.includes(k)===t.hazards.some(o=>o.kind===k)) &&
+          t.route === name && t.features.join(' ') === sequence && t.finishS > 180 &&
           t.HW.every(n => Number.isFinite(n) && n >= 1.65) && t.F[0] === 1 &&
           (!sequence.includes('mud') || t.honey.length > 3) &&
           (!sequence.includes('launchLane') || t.launch.length > 0) &&
@@ -6220,6 +6245,7 @@ function posterSetup(which){
           (!sequence.includes('current') || t.currents.some(o => o.flow === 1) && t.currents.some(o => o.flow === -1)) &&
           (!sequence.includes('presses') || t.sliders.length >= 4) && classic.route === null };
       })),
+      hazards: () => G.track?.hazards.map(({kind,s})=>({kind,s})) || [],
       snap: () => {
         const p = G.player;
         return {

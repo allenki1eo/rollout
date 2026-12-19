@@ -7,6 +7,12 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## Solo obstacles
+
+Every world has four races. Consecutive heats change obstacle families. Boost pads and bends remain available as shared track features. On Coral Coast the first heat teaches currents, the second introduces swinging weights and rollers, the third starts with rising pistons and the final opens with a moving gap. Each new obstacle uses the same motion for drawing, contact and bot steering.
+
+Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
+
 ## Development & Web Build
 ```bash
 npm install
