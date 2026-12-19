@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, stat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,6 +9,16 @@ process.chdir(root);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await cp('index.html', path.join(dist, 'index.html'));
+const endpoint = process.env.ROLLOUT_BOARD_URL;
+if (endpoint) {
+  const url = new URL(endpoint);
+  if (url.protocol !== 'https:' || url.username || url.password ||
+      url.pathname !== '/api/winter' || url.search || url.hash) throw Error('Expected HTTPS /api/winter endpoint');
+  const file = path.join(dist, 'index.html');
+  await writeFile(file,(await readFile(file,'utf8')).replace('name="rollout-board" content=""',
+    'name="rollout-board" content="' + url.href + '"'));
+}
+await cp('postrace.js', path.join(dist, 'postrace.js'));
 await cp('hazards.js', path.join(dist, 'hazards.js'));
 await cp('tabletop.js', path.join(dist, 'tabletop.js'));
 await cp('snowfall.js', path.join(dist, 'snowfall.js'));

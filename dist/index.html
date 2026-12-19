@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Rollout: 30-Marble Knockout</title>
 <script src="mobile-native.js"></script>
+<script src="postrace.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffd23f'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23fff7ea'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Bungee';src:url('fonts/bungee-latin-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -655,6 +656,16 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <p class="set-quiet" id="ctrlListen">Click a key, then press a new one. Click it again to cancel.</p>
         <div class="actions" style="margin-top:8px"><button class="btn ghost" id="btnCtrlReset" type="button">Reset to default</button></div>
         </details>
+        <h3 class="set-h">Privacy</h3>
+        <details class="set-quiet" style="line-height:1.45">
+          <summary style="cursor:pointer;padding:12px 0">Privacy policy</summary>
+          <p>Rollout saves your progress, settings and best daily replay on this device. Reset progress below to clear race progress, the best replay and your leaderboard key.</p>
+          <p>Joining a friend room uses PeerJS and direct connections. Other players receive your race name, marble and race actions. Network addresses may be visible to peers. Use a nickname.</p>
+          <p>Opening the leaderboard checks for shared scores if connected. Sharing sends a random installation key and your inputs for verification. The board keeps a daily identifier and best time. Old scores are removed on the next active day. Resetting progress does not retract a shared time.</p>
+          <p id="adsInfo" hidden>Google AdMob may process device identifiers, IP address, ad interactions, and diagnostics for ads, measurement and fraud prevention. Where available, use Ad privacy choices below.</p>
+          <p>For privacy questions, use the developer contact on Rollout’s Google Play listing.</p>
+        </details>
+        <button class="btn ghost" type="button" id="adChoices" hidden>Ad privacy choices</button>
         <h3 class="set-h">Save data</h3>
         <div class="set-row" id="resetRow"><span>Progress</span><button class="tog" id="btnReset" type="button">Reset</button></div>
         <div class="set-row" id="resetAsk" hidden>
@@ -5941,7 +5952,7 @@ function showProgress(prefix){
   if (nw){ btn.textContent = `Play ${nw.name}`; btn.dataset.world = nw.id; }
   if (G.run.levelUp){ later(.5, () => { Sfx.play('buy'); toast(`Level ${levelOf(G.xp)}!`); }); G.run.levelUp = false; }
 }
-const playNewWorld = e => { G.world = e.currentTarget.dataset.world; CG.save('rollout_world', G.world); clearBanner(); CG.midgame(startSolo); };
+const playNewWorld = e => { G.world = e.currentTarget.dataset.world; CG.save('rollout_world', G.world); clearBanner(); leaveResults(G,startSolo); };
 $('btnNewWorld1').addEventListener('click', playNewWorld); $('btnNewWorld2').addEventListener('click', playNewWorld);
 const AVATARS = [
   { id: 'skin' },
@@ -6038,8 +6049,23 @@ function langLabel(){
   } catch (e) {}
   return names[code] || 'English';
 }
+const ads = window.RolloutNative?.isNative ? window.Capacitor?.Plugins?.RaceAds : null;
+const leaveResults = resultBreaks(ads, value => Sfx.setAdMute(value));
+async function showPrivacyOptions(){
+  try {
+    const state = await ads?.status?.();
+    $('adsInfo').hidden = !state?.enabled;
+    $('adChoices').hidden = !state?.privacy;
+  } catch { $('adChoices').hidden=true; }
+}
+$('adChoices').onclick = async () => {
+  try { await ads.privacy(); }
+  catch { toast('Ad privacy choices unavailable'); }
+  showPrivacyOptions();
+};
 let settingsFromPause = false;
 function openSettings(fromPause = false){
+  showPrivacyOptions();
   settingsFromPause = fromPause; clearRaceInput();
   paintAudio(); Opts.apply(); Controls.render();
   document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === Quality.tier));
@@ -6154,14 +6180,14 @@ $('btnCopyLink').addEventListener('click', () => {
 });
 $('btnStartRoom').addEventListener('click', () => { if (Net.role === 'host') startHostGame(); });
 $('btnLeave1').addEventListener('click', () => leaveRoom());
-$('btnAgain1').addEventListener('click', () => { clearBanner(); CG.midgame(startSolo); });
+$('btnAgain1').addEventListener('click', () => { clearBanner(); leaveResults(G,startSolo); });
 $('btnAgain2').addEventListener('click', () => {
   clearBanner();
   if (G.mode === 'host') CG.midgame(startHostGame);
-  else if (G.mode === 'solo') CG.midgame(startSolo);
+  else if (G.mode === 'solo') leaveResults(G,startSolo);
 });
-$('btnMenu1').addEventListener('click', () => isMP() ? leaveRoom() : toMenu());
-$('btnMenu2').addEventListener('click', () => isMP() ? leaveRoom() : toMenu());
+$('btnMenu1').addEventListener('click', () => isMP() ? leaveRoom() : leaveResults(G,toMenu));
+$('btnMenu2').addEventListener('click', () => isMP() ? leaveRoom() : leaveResults(G,toMenu));
 $('btnWatch').addEventListener('click', () => {
   G.spectating = true; showScreen(null); setHud(true);
   banner('Spectating', 'small pop');
@@ -6544,6 +6570,8 @@ if (window.RolloutNative){
   window.RolloutNative.bindNativeEvents({
     toast: msg => toast(msg),
     onBack: () => {
+      if(G.adPause) return true;
+      if($('scrSettings').classList.contains('on')){ $('btnSettingsBack').click();return true; }
       if($('scrWinter').classList.contains('on')){$('winterBack').click();return true;}
       if (G.state === 'race' || G.state === 'countdown'){
         togglePause(!G.paused);
@@ -6847,7 +6875,7 @@ function posterSetup(which){
         const prev = { mode: G.mode, state: G.state, ad: G.adPause };
         G.mode = 'host'; G.state = 'race';
         let called = false;
-        CG.requestAd('midgame', () => { called = true; });
+        leaveResults(G, () => { called = true; });
         const out = { called, adPause: !!G.adPause };
         G.mode = prev.mode; G.state = prev.state; G.adPause = prev.ad;
         return out;
