@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1f3b">
-<title>Rollout: 30-marble knockout</title>
+<meta name="theme-color" content="#0d1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Rollout: 30-Marble Knockout</title>
+<script src="mobile-native.js" defer></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffd23f'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23fff7ea'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Bungee';src:url('fonts/bungee-latin-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -20,7 +24,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--sky);overscroll-behavior:none;touch-action:none;
-  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{font-family:'Fredoka',ui-rounded,'Segoe UI',system-ui,sans-serif;color:var(--paper)}
 #app{position:fixed;inset:0}
 #app > canvas{display:block;width:100%;height:100%}
@@ -611,7 +615,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <span class="profile-face big"><canvas id="profileBallBig" width="168" height="168"></canvas><img id="profilePicBig" alt="" hidden></span>
         <label class="field"><span>Name</span><input id="inpProfile" maxlength="16" autocomplete="off" spellcheck="false"></label>
         <p class="set-quiet" id="profileSource">Guest on this device</p>
-        <button class="btn ghost" id="btnCgAuth" type="button" hidden>Sign in with CrazyGames</button>
+        <button class="btn ghost" id="btnCgAuth" type="button" hidden></button>
       </div>
       <div class="swatches" id="avatarSwatches"></div>
       <div class="stat-grid">
@@ -689,7 +693,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
           <span class="set-seg"><button type="button" id="btnResetYes">Reset</button><button type="button" id="btnResetNo">Cancel</button></span>
         </div>
       </div>
-      <p class="set-quiet">Settings save automatically. CrazyGames can mute site audio without changing your levels.</p>
+      <p class="set-quiet">Settings save automatically on this device.</p>
     </div>
   </section>
 
@@ -876,208 +880,49 @@ function loadScript(src, timeout = 4000){
 }
 
 /* =========================================================
-   CrazyGames SDK wrapper (no-ops gracefully off-platform)
+   Local Storage & Mobile Platform Adapter
    ========================================================= */
 const memStore = {};
 const SAVE_KEYS = ['rollout_stats','rollout_coins','rollout_owned','rollout_skin','rollout_name','rollout_prog','rollout_world','rollout_muted','rollout_music','rollout_coach','rollout_quality','rollout_reward_at','rollout_audio','rollout_opts','rollout_avatar','rollout_controls','rollout_daily','rollout_missions','rollout_week'];
 const CG = {
-  sdk: null, ready: false, playing: false, adsBlocked: false, adLock: false,
-  async init(){
-    try {
-      const ok = await loadScript('https://sdk.crazygames.com/crazygames-sdk-v3.js', 5000);
-      const s = ok && window.CrazyGames && window.CrazyGames.SDK;
-      if (!s) return;
-      await s.init();
-      if (s.environment === 'disabled') return;
-      this.sdk = s; this.ready = true;
-      this.migrate();
-      this.listenUser();
-      this.listenSettings();
-      this.listenJoin();
-    } catch (e) { /* running outside CrazyGames */ }
-  },
-  call(fn){ if (!this.ready) return; try { fn(this.sdk); } catch (e) {} },
-  gameplayStart(){ if (this.playing) return; this.playing = true; this.call(s => s.game.gameplayStart()); },
-  gameplayStop(){ if (!this.playing) return; this.playing = false; this.call(s => s.game.gameplayStop()); },
-  loadingStart(){ this.call(s => s.game.loadingStart()); },
-  loadingStop(){ this.call(s => s.game.loadingStop()); },
-  happytime(){ this.call(s => s.game.happytime()); },
-  migrate(){
-    if (!this.ready || !this.sdk.data) return;
-    for (const k of SAVE_KEYS){
-      let cur = null;
-      try { cur = this.sdk.data.getItem(k); } catch (e) { continue; }
-      if (cur != null) continue;
-      let v = null;
-      try { v = localStorage.getItem(k); } catch (e) {}
-      if (v != null){ try { this.sdk.data.setItem(k, v); } catch (e) {} }
-    }
-  },
-  requestAd(type, onDone, onReward){
-    if (!this.ready || this.adLock){ onDone(false); return; }
-    if (typeof isMP === 'function' && isMP() && ['countdown', 'race', 'stageEnd'].includes(G.state)){ onDone(false); return; }
-    this.adLock = true;
-    G.adPause = true;
-    showAdBlock(true, type === 'rewarded' ? 'Playing your video…' : 'One moment…');
-    let finished = false, started = false;
-    const fin = (reward) => {
-      if (finished) return; finished = true; this.adLock = false;
-      Sfx.setAdMute(false); G.adPause = false; showAdBlock(false);
-      if (reward && onReward) onReward();
-      onDone(!!reward);
-    };
-    const watchdog = setTimeout(() => { if (!started) fin(false); }, 8000);
-    try {
-      this.sdk.ad.requestAd(type, {
-        adStarted: () => { started = true; clearTimeout(watchdog); Sfx.setAdMute(true); setTimeout(() => fin(false), 90000); },
-        adFinished: () => fin(type === 'rewarded'),
-        adError: (err) => {
-          const code = err && err.code;
-          if (code === 'adsDisabledBasicLaunch' || code === 'adblock') this.adsBlocked = true;
-          fin(false);
-        },
-      });
-    } catch (e) { clearTimeout(watchdog); fin(false); }
-  },
-  midgame(done){
-    if (!this.ready || this.adsBlocked){ done(); return; }
-    this.requestAd('midgame', () => done());
-  },
-  cachedLink: '', cachedCode: '', inviteShown: false, roomLive: false,
-  roomParams(code){ return { room: String(code) }; },
-  instantMultiplayer(){
-    try { return !!(this.ready && this.sdk.game && this.sdk.game.isInstantMultiplayer); } catch (e) { return false; }
-  },
+  sdk: null, ready: false, playing: false, adsBlocked: false, adLock: false, cgUser: null,
+  async init(){},
+  gameplayStart(){ this.playing = true; },
+  gameplayStop(){ this.playing = false; },
+  loadingStart(){},
+  loadingStop(){ if (window.RolloutNative) window.RolloutNative.hideSplash(); },
+  happytime(){ if (window.RolloutNative) window.RolloutNative.haptic('win'); },
+  midgame(done){ if (done) done(); },
+  instantMultiplayer(){ return false; },
   inviteLink(code){
     const room = String(code || '');
+    if (!room) return '';
     try {
-      if (this.ready && this.sdk.game && typeof this.sdk.game.inviteLink === 'function'){
-        const link = this.sdk.game.inviteLink(this.roomParams(room));
-        if (typeof link === 'string' && link){ this.cachedLink = link; this.cachedCode = room; return link; }
+      const u = new URL(location.href);
+      if (/^https?:/i.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)){
+        u.searchParams.set('room', room);
+        return u.toString();
       }
     } catch (e) {}
-    return this.cachedCode === room ? this.cachedLink : '';
+    return '';
   },
-  publishRoom(code, joinable){
-    if (!this.ready || !this.sdk || !this.sdk.game) return;
-    const game = this.sdk.game, room = String(code), params = this.roomParams(room);
-    this.roomLive = true; this.cachedCode = room;
-    try {
-      if (typeof game.updateRoom === 'function'){
-        const body = { roomId: room, isJoinable: !!joinable };
-        if (joinable) body.inviteParams = params;
-        game.updateRoom(body);
-      }
-    } catch (e) {}
-    try {
-      if (joinable){
-        if (typeof game.inviteLink === 'function'){
-          const link = game.inviteLink(params);
-          if (typeof link === 'string' && link) this.cachedLink = link;
-        }
-        if (typeof game.showInviteButton === 'function'){
-          const link = game.showInviteButton(params);
-          if (typeof link === 'string' && link) this.cachedLink = link;
-          this.inviteShown = true;
-        }
-      } else if (this.inviteShown && typeof game.hideInviteButton === 'function'){
-        game.hideInviteButton();
-        this.inviteShown = false;
-      }
-    } catch (e) {}
-  },
-  clearRoom(){
-    if (!this.ready || !this.sdk || !this.sdk.game || !this.roomLive) return;
-    const game = this.sdk.game;
-    this.roomLive = false; this.inviteShown = false; this.cachedLink = ''; this.cachedCode = '';
-    try { if (typeof game.hideInviteButton === 'function') game.hideInviteButton(); } catch (e) {}
-    try { if (typeof game.leftRoom === 'function') game.leftRoom(); } catch (e) {}
-  },
+  publishRoom(){},
+  clearRoom(){},
   inviteParam(){
-    try {
-      const game = this.ready && this.sdk && this.sdk.game;
-      if (game){
-        const bag = game.inviteParams;
-        if (bag && (bag.room || bag.roomId)) return bag.room || bag.roomId;
-        if (typeof game.getInviteParam === 'function'){
-          const v = game.getInviteParam('room') || game.getInviteParam('roomId');
-          if (v) return v;
-        }
-      }
-    } catch (e) {}
     try {
       const q = new URLSearchParams(location.search);
       return q.get('room') || q.get('roomId');
     } catch (e) { return null; }
   },
-  onSettings(settings){
-    const mute = !!(settings && settings.muteAudio);
-    if (typeof Sfx !== 'undefined' && Sfx.setSdkMute) Sfx.setSdkMute(mute);
-  },
-  listenSettings(){
-    const game = this.sdk && this.sdk.game;
-    if (!game) return;
-    try { this.onSettings(game.settings); } catch (e) {}
-    if (typeof game.addSettingsChangeListener !== 'function' || this.settingsListening) return;
-    this.settingsListening = true;
-    try { game.addSettingsChangeListener(s => this.onSettings(s || game.settings)); } catch (e) {}
-  },
-  onJoinRoom(params){
-    const code = params && (params.room || params.roomId);
-    if (code && typeof enterInvite === 'function') enterInvite(code);
-  },
-  listenJoin(){
-    const game = this.sdk && this.sdk.game;
-    if (!game || typeof game.addJoinRoomListener !== 'function' || this.joinListening) return;
-    this.joinListening = true;
-    try { game.addJoinRoomListener(params => this.onJoinRoom(params)); } catch (e) {}
-  },
-  cgUser: null,
-  safePic(url){
-    try { const u = new URL(String(url || '')); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; }
-  },
-  async syncUser(){
-    this.cgUser = null;
-    const user = this.sdk && this.sdk.user;
-    if (!this.ready || !user || typeof user.getUser !== 'function') return;
-    if (user.isUserAccountAvailable === false) return;
-    try {
-      const u = await user.getUser();
-      if (u && u.username) this.cgUser = { name: String(u.username).slice(0, 20), pic: this.safePic(u.profilePictureUrl) };
-    } catch (e) {}
-  },
-  async userPrompt(){
-    const user = this.sdk && this.sdk.user;
-    if (!this.ready || !user || typeof user.showAuthPrompt !== 'function' || user.isUserAccountAvailable === false) return null;
-    const u = await user.showAuthPrompt();
-    if (u && u.username) this.cgUser = { name: String(u.username).slice(0, 20), pic: this.safePic(u.profilePictureUrl) };
-    return this.cgUser;
-  },
-  listenUser(){
-    const user = this.sdk && this.sdk.user;
-    if (!user || typeof user.addAuthListener !== 'function') return;
-    try {
-      user.addAuthListener(u => {
-        if (u && u.username) this.cgUser = { name: String(u.username).slice(0, 20), pic: this.safePic(u.profilePictureUrl) };
-        if (typeof renderIdentity === 'function') renderIdentity();
-      });
-    } catch (e) {}
-  },
+  async syncUser(){},
+  async userPrompt(){ return null; },
   load(key){
-    try {
-      if (this.ready && this.sdk.data){ const v = this.sdk.data.getItem(key); if (v != null) return v; }
-    } catch (e) {}
-    if (!this.ready){
-      try { const v = localStorage.getItem(key); if (v != null) return v; } catch (e) {}
-    }
+    try { const v = localStorage.getItem(key); if (v != null) return v; } catch (e) {}
     return memStore[key] ?? null;
   },
   save(key, val){
     const s = String(val);
     memStore[key] = s;
-    if (this.ready && this.sdk.data){
-      try { this.sdk.data.setItem(key, s); return; } catch (e) {}
-    }
     try { localStorage.setItem(key, s); } catch (e) {}
   }
 };
@@ -3822,14 +3667,14 @@ Input.accel = () => Controls.isDown('accel') || Input.mouseAccel || Input.btnAcc
 Input.brake = () => Controls.isDown('brake') || Input.swipeBrake || Input.btnBrake;
 const canControl = () => G.mode !== 'attract' && G.player && !G.player.out && !G.player.done && !G.spectating
   && G.state === 'race' && !G.paused && G.racers.includes(G.player);
-function doJump(){
+function doJump(){ if (window.RolloutNative) window.RolloutNative.haptic('light');
   if (!canControl()) return false;
   Input.jumpCount++;
   if (G.mode === 'client'){ Net.send(inputPacket({ j: 1 })); Sfx.play('jump'); }
   else G.player.jumpBuf = .15;
   return true;
 }
-function doDash(){
+function doDash(){ if (window.RolloutNative) window.RolloutNative.haptic('medium');
   if (!canControl()) return;
   const p = G.player;
   if (G.mode === 'client'){
@@ -4746,7 +4591,7 @@ function openProfile(){
   const input = $('inpProfile');
   input.value = linked ? CG.cgUser.name : G.name;
   input.readOnly = linked;
-  $('profileSource').textContent = linked ? 'CrazyGames account' : 'Guest on this device';
+  $('profileSource').textContent = 'Saved on this device';
   const auth = $('btnCgAuth');
   const user = CG.sdk && CG.sdk.user;
   const can = CG.ready && user && user.isUserAccountAvailable !== false && typeof user.showAuthPrompt === 'function';
@@ -4882,8 +4727,7 @@ $('inpCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(
 $('btnCopyCode').addEventListener('click', () => copyText(Net.code));
 $('btnCopyLink').addEventListener('click', () => {
   const link = CG.inviteLink(Net.code);
-  if (!link || /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(link)){ toast('The CrazyGames invite link is not available yet.'); return; }
-  copyText(link);
+  copyText(link || Net.code);
 });
 $('btnStartRoom').addEventListener('click', () => { if (Net.role === 'host') startHostGame(); });
 $('btnLeave1').addEventListener('click', () => leaveRoom());
@@ -5234,6 +5078,32 @@ function resize(){
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+if (window.RolloutNative){
+  window.RolloutNative.bindNativeEvents({
+    toast: msg => toast(msg),
+    onBack: () => {
+      if (G.state === 'race' || G.state === 'countdown'){
+        togglePause(!G.paused);
+        return true;
+      }
+      const openSub = ['scrSkins','scrWorlds','scrFriends','scrHow','scrSet','scrDaily','scrMissions','scrProfile','scrEnd','scrWin'].find(id => $(id) && $(id).classList.contains('on'));
+      if (openSub){
+        Sfx.play('click');
+        showScreen('scrMenu');
+        return true;
+      }
+      return false;
+    },
+    onStateChange: (active) => {
+      if (!active){
+        if ((G.state === 'race' || G.state === 'countdown') && !G.paused && G.mode === 'solo') togglePause(true);
+        if (Sfx.ctx && Sfx.ctx.state === 'running') Sfx.ctx.suspend().catch(() => {});
+      } else {
+        if (Sfx.ctx && Sfx.ctx.state === 'suspended') Sfx.ctx.resume().catch(() => {});
+      }
+    },
+  });
+}
 
 let last = performance.now(), lastFrame = 0;
 function frame(now){

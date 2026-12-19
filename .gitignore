@@ -1,2 +1,11 @@
 node_modules/
 .DS_Store
+*.apk
+*.aab
+*.keystore
+*.jks
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
