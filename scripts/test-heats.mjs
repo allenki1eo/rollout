@@ -24,6 +24,15 @@ let runs=0, comparisons=0;
 const seen=new Set();
 for (const [world,heats] of Object.entries(routes)){
   assert.equal(heats.length,4);
+  const zen=track(771,0,world,true,true);
+  assert(zen.loop>0 && zen.F.every(Boolean) && !zen.hazards.length && !zen.gems.length);
+  const a=zen.get(zen.startS,{}), b=zen.get(zen.finishS,{});
+  for(let ds=-8;ds<100;ds+=.5){
+    const c=zen.get(zen.startS+ds,{}), d=zen.get(zen.finishS+ds,{});
+    for(const key of ['x','y','z','h','hw','slope']){
+      assert(Math.abs((c[key]-a[key])-(d[key]-b[key]))<1e-6,world+' loop '+key);
+    }
+  }
   let previous=new Set();
   for (const [heat,[name,recipe]] of heats.entries()){
     const current=new Set();
@@ -32,6 +41,8 @@ for (const [world,heats] of Object.entries(routes)){
       const seed=31662+i*997+heat*977;
       const tr=track(seed,heat,world,true);
       assert.equal(tr.route,name);
+      if(heat===2) assert(tr.finishS-tr.startS>330,name);
+      if(heat===3) assert(tr.finishS-tr.startS>460,name);
       assert(tr.finishS>180 && tr.HW.every(w=>Number.isFinite(w)&&w>=1.65),name);
       for(const [list,family] of Object.entries(families)) if(tr[list].length) current.add(family);
       assert.equal(track(seed,heat,world,false).hazards.length,0);
@@ -56,7 +67,7 @@ for (const [world,heats] of Object.entries(routes)){
   }
 }
 assert.equal(seen.size,4);
-assert.equal(runs,44*32);
+assert.equal(runs,56*32);
 for(const kind of seen){
   const list=[];
   rules.section(kind,20,3.3,1,()=>0,()=>{},()=>{},list);

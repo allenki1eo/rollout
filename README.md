@@ -3,15 +3,24 @@
 A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor for the **Google Play Store** (`tz.co.hanki.rollout`) and playable in mobile/desktop browsers.
 
 ## Features
-- **30-Marble Knockout**: 4 heats (`30 → 22 → 15 → 8 → 1`), 11 themed worlds, perk drafts, garage skins, 7-day daily reward streak, 3 daily missions, and friend multiplayer rooms.
+- **30-Marble Knockout**: 4 heats (`30 → 22 → 15 → 8 → 1`), 14 themed worlds, perk drafts, garage skins, 7-day daily reward streak, 3 daily missions, and friend multiplayer rooms.
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
+
+## Tabletop racing and Zen
+
+- In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. Existing worlds retain their first two layouts. Heat three and the final add longer closing sections with more hazards.
+- From the home screen tap Zen to ride alone in your selected world. The track loops without a timer or qualifying cut. Steering, jumping, braking and dash still work. Pause and choose End Zen to leave. There are no coin or XP rewards in Zen.
+- Collect a power on the solo racing line. Tap once or press E to activate it. Freeze stops up to three nearby bots for 1.2 seconds. Shatter breaks one for two seconds. Racers ahead have priority within 18 metres. A missed attack stays in your slot. Neither effect changes qualification counts or applies in friend rooms.
+- Settings → Christmas jingles controls the synthesised bells in Garage previews, solo starts and celebrations. The default is on in December. An explicit choice persists with your existing audio levels. The effects volume and master mute apply.
 
 ## Solo obstacles
 
 Every world has four races. Consecutive heats change obstacle families. Boost pads and bends remain available as shared track features. On Coral Coast the first heat teaches currents, the second introduces swinging weights and rollers, the third starts with rising pistons and the final opens with a moving gap. Each new obstacle uses the same motion for drawing, contact and bot steering.
 
 Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
+
+The headless `node scripts/test-field.mjs` check drives one seeded bot field through each of the 56 courses using the game physics. To verify the offline phone preview, follow Mobile review below, then run `CHROME_BIN=/path/to/chromium python3 scripts/test-tabletop.py /tmp/Rollout-Preview.html`. This uses Playwright touch events and debug positioning for loop transitions and pickups.
 
 ## Development & Web Build
 ```bash

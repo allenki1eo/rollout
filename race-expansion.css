@@ -94,3 +94,21 @@
 #skinTabs{gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
 #skinTabs button{flex:none}
 .garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}
+
+/* Keep both drives within the original action row. */
+.start-actions{display:grid;grid-template-columns:1fr minmax(82px,26%);gap:10px;width:min(418px,100%);align-items:stretch}
+.start-actions #btnPlay{width:100%;min-width:0;padding-inline:14px;white-space:nowrap}
+#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
+#btnZen svg{color:var(--mint)}
+#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
+#hud.zen-run .rank,#hud.zen-run #coinChip,#hud.zen-run .strip-bar{display:none}
+#hud.zen-run .strip{grid-column:2}
+#hud.zen-run .strip-head{height:100%}
+#hud.zen-run .hud-btns{grid-column:3}
+[data-world="pool"]{--art:url('art/worlds/pool.webp')}
+[data-world="desk"]{--art:url('art/worlds/desk.webp')}
+[data-world="rack"]{--art:url('art/worlds/rack.webp')}
+@media(orientation:landscape) and (max-width:640px){
+ .start-actions #btnPlay svg{display:none}
+ .start-actions #btnPlay{font-size:20px;justify-content:center}
+}

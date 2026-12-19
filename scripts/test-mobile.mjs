@@ -195,7 +195,7 @@ try {
   await go(base, 390, 844, true);
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
-  assert(routes === 44, '44 valid authored heats and multiplayer generator unchanged');
+  assert(routes === 56, '56 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const tap = () => Promise.all([
@@ -211,7 +211,7 @@ try {
     await go(base,w,h,true);
     await waitSnap(s => s.mode === 'attract', 'menu returns');
     const viewport = await evalJson(`(() => {
-      return ['btnPlay','btnCourse','btnWorlds','btnSettings'].every(id => {
+      return ['btnPlay','btnZen','btnCourse','btnWorlds','btnSettings'].every(id => {
         const r = document.getElementById(id).getBoundingClientRect();
         return r.width > 40 && r.height > 40 && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1;
       });
