@@ -26,6 +26,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies & sync Capacitor Android
         run: |
           npm ci
@@ -47,7 +50,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --stacktrace || ./gradlew assembleDebug --no-daemon --refresh-dependencies --stacktrace
 
       - name: Build Release AAB (for Google Play Store)
         working-directory: android
@@ -55,7 +58,7 @@ jobs:
           ROLLOUT_KEYSTORE_PASSWORD: ${{ secrets.ROLLOUT_KEYSTORE_PASSWORD }}
           ROLLOUT_KEY_ALIAS: ${{ secrets.ROLLOUT_KEY_ALIAS }}
           ROLLOUT_KEY_PASSWORD: ${{ secrets.ROLLOUT_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease
+        run: ./gradlew bundleRelease --no-daemon --stacktrace || ./gradlew bundleRelease --no-daemon --refresh-dependencies --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
