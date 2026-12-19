@@ -2,31 +2,31 @@
 .hud:not(.on){visibility:hidden}
 #hud .hud-top{
   top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);
-  display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:6px;max-width:570px;margin:auto;
+  display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:10px;max-width:570px;margin:auto;
   align-items:center;isolation:isolate
 }
-#hud .chip,#hud .icon-btn{box-shadow:none;border:0;border-radius:6px;background:var(--glass);color:white;animation:none}
-#hud .rank{display:flex;align-items:baseline;justify-content:center;min-width:0;padding:0 3px;height:50px;border-bottom:3px solid var(--signal)}
+#hud .chip,#hud .icon-btn{box-shadow:none;border:0;border-radius:4px;background:var(--glass);color:white;animation:none}
+#hud .rank{display:flex;align-items:baseline;justify-content:center;min-width:0;padding:0 3px;height:44px;border-bottom:3px solid var(--signal)}
 #hud .rank.safe{border-color:var(--mint)}
 #hud .rank.danger{border-color:var(--berry)}
-#hud #rankNum{font:var(--race);font-size:38px;line-height:43px;color:white}
+#hud #rankNum{font:var(--race);font-size:34px;line-height:39px;color:white}
 #hud #rankOf{display:block;color:white;margin-left:2px;font:var(--race);font-size:15px}
 #hud #rankSuf,#btnMusic,#btnMute{display:none}
 #hud .hud-btns{margin:0}
-#hud #btnPause{width:44px;height:50px}
-#hud .strip{order:0;padding:5px 12px 9px;width:100%;height:50px;max-width:none;position:relative}
-#hud .strip-head{align-items:center;font:var(--race);text-transform:uppercase;font-size:clamp(15px,4.2vw,18px);line-height:22px;gap:6px}
+#hud #btnPause{width:44px;height:44px}
+#hud .strip{order:0;padding:3px 9px 5px;width:100%;height:44px;max-width:none;position:relative}
+#hud .strip-head{align-items:center;font:var(--race);text-transform:uppercase;font-size:clamp(14px,4vw,16px);line-height:22px;gap:6px}
 #stageLbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #thruLbl{white-space:nowrap;color:var(--signal)}
-#hud .strip-bar{margin:7px 5px 0 0;background:#56697b;height:4px}
+#hud .strip-bar{margin:5px 5px 0 0;background:#56697b;height:3px}
 #hud .strip-bar::after{right:-6px;top:-4px;height:12px;width:9px;background-size:6px 6px}
 #hud .strip-bar::before{content:'';position:absolute;inset:0;background:var(--signal);transform-origin:left;transform:scaleX(var(--distance,0))}
 #hud .dot{display:none}
 #hud .dot.me,#hud .dot.friend{display:block;background:var(--signal);width:10px;height:10px;margin:-5px 0 0 -5px;box-shadow:0 0 0 1.5px var(--ink)}
 #hud .dot.friend{background:white;width:6px;height:6px;margin:-3px}
 #hud .chip.coins,#hud .chip.combo,#raceCue,#approach:not(:empty){
-  position:absolute;display:flex;align-items:center;gap:5px;top:55px;left:0;padding:3px 8px 4px;
-  font:var(--race);font-size:16px;background:var(--glass);border-radius:4px;line-height:18px;text-transform:uppercase
+  position:absolute;display:flex;align-items:center;gap:5px;top:48px;left:0;padding:2px 6px;
+  font:var(--race);font-size:14px;background:var(--glass);border-radius:4px;line-height:18px;text-transform:uppercase
 }
 #hud .chip.combo{left:auto;right:0;color:var(--mint)}
 #comboNum{font:inherit}
@@ -37,7 +37,7 @@
 #banner{font:var(--race);text-transform:uppercase;font-size:clamp(40px,10vh,84px);text-shadow:0 3px 0 var(--ink);top:20%}
 #banner.small{font-size:clamp(23px,6vh,42px)}
 #banner sub{font:600 16px Barlow,sans-serif}
-#hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:46%;font:600 14px/1.2 Barlow,sans-serif;border-radius:4px;background:var(--glass);padding:7px 10px;white-space:normal;pointer-events:none}
+#hud.on ~ #toast{top:calc(env(safe-area-inset-top) + 82px);bottom:auto;max-width:80%;width:max-content;font:600 14px/1.2 Barlow,sans-serif;border-radius:4px;background:var(--glass);padding:7px 10px;white-space:normal;pointer-events:none}
 #hud.on ~ #coach{width:max-content;max-width:92vw;top:calc(env(safe-area-inset-top) + 99px);bottom:auto;flex-direction:row;background:var(--glass);border-radius:5px;gap:0}
 #coach .coach-card{box-shadow:none;padding:7px 12px;text-align:left;background:none;animation:none}
 #coachTitle{font:var(--race);font-size:18px;text-transform:uppercase}
@@ -46,77 +46,27 @@
 #coach #coachSkip{font:600 14px Barlow,sans-serif;color:var(--signal);box-shadow:none;min-height:44px;padding:8px 12px}
 #app:has(#coach:not([hidden])) #banner.pop{top:29%}
 
-/* A thumb can slide up from Go to Jump or inward to Dash without lifting. */
-#hud{--key:clamp(52px,min(16vw,14vh),68px);--gap:9px;--base:calc(env(safe-area-inset-bottom) + 19px)}
-.touch-actions{
-  display:none;position:absolute;pointer-events:none;left:calc(env(safe-area-inset-left) + 14px);bottom:var(--base);
-  grid-template:var(--key) calc(var(--key)*1.17) / calc(var(--key)*1.17) var(--key);gap:var(--gap);align-items:end
+/* Race information is passive. Every point below the pause icon is road. */
+#hud{--glass:rgba(17,18,26,.76);--signal:#ffca66}
+#telemetry{
+  pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+  font:var(--race);font-size:15px;letter-spacing:.04em;text-align:center;text-transform:uppercase;
+  color:white;text-shadow:0 1px 3px #000,0 1px 8px #000;white-space:nowrap
 }
-.joy-left .touch-actions{right:calc(env(safe-area-inset-right) + 14px);left:auto;grid-template-columns:var(--key) calc(var(--key)*1.17)}
-body.touch .touch-actions{display:grid}
-@media (hover:none),(pointer:coarse){.touch-actions{display:grid}}
-.pit-button,#hud #btnGo,#hud #btnPower,.steer-track{
-  background:var(--glass);border:1.5px solid #ffffffb8;box-shadow:0 4px 0 #08182993,inset 0 1px 0 #ffffff36;
-  color:#fff;cursor:pointer;touch-action:none
-}
-.pit-button,#hud #btnGo{
-  position:relative;inset:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:1px;width:100%;height:100%;padding:0;pointer-events:auto;font:var(--race);font-size:16px;text-transform:uppercase;overflow:hidden
-}
-.pit-button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.pit-button span{pointer-events:none}
-#hud #btnGo{background:var(--signal);color:var(--ink);border-color:#fff4b1;border-radius:50%;box-shadow:0 5px 0 #b57416;opacity:1;font-size:22px;grid-area:2/1}
-#hud #btnGo svg{width:30px;height:30px}
-#hud #btnGo small,#hud #btnGo i{display:none}
-.pit-jump{border-radius:50% 50% 12px 12px;grid-area:1/1;width:90%;justify-self:center}
-.pit-brake{min-height:44px;height:85%;border-radius:7px;border-color:#ffb6a4;grid-area:1/2}
-.pit-brake svg{color:#ff987c;width:20px;height:19px}
-.pit-dash{border-radius:13px 22px 13px 22px;height:88%;grid-area:2/2}
-.joy-left #hud #btnGo,.joy-left .pit-jump{grid-column:2}
-.joy-left :is(.pit-brake,.pit-dash){grid-column:1}
-.pit-dash.ready{border-color:#9cfff0;color:#9cfff0}
-.pit-dash i{position:absolute;inset:auto 0 0;height:5px;background:var(--mint);transform-origin:left;transform:scaleX(var(--charge,0))}
-.pit-dash.ready i{visibility:hidden}
-.pit-dash[aria-disabled=true],.pit-jump.airborne{color:#bec6ca;background:#0e2133bb;border-color:#d2dde587}
-#hud .pit-button:is(.held,:active,.pressed),#hud #btnGo:is(.held,:active),#hud #btnPower:is(:active,.pressed){translate:0 3px;box-shadow:inset 0 3px 0 #0004,0 0 0 3px #fff;color:var(--ink);background:white}
-#hud #btnGo.held{background:#ffb21f}
-#hud .steer-pad{width:min(39vw,174px);bottom:var(--base);height:70px;justify-content:center;opacity:1}
-#hud .steer-track{display:flex;align-items:center;justify-content:space-between;border-radius:32px;height:54px;padding:0 12px}
-.steer-track::before,.steer-track::after{content:'';width:10px;height:10px;border:solid white;border-width:3px 3px 0 0;transform:rotate(-135deg)}
-.steer-track::after{transform:rotate(45deg)}
-#hud .steer-track i{height:44px;width:44px;margin:-22px;border-radius:50%;background:white;box-shadow:0 2px 0 #91a4ac;display:grid;place-items:center}
-#hud .steer-track i::after{content:'';width:7px;height:14px;border:solid #586a7d;border-width:0 2px}
-#hud .steer-pad b{display:none}
-#hud #btnPower{
-  display:grid;grid-template-columns:24px 1fr;grid-template-rows:1fr 1fr;align-items:center;gap:0 3px;
-  pointer-events:auto;position:absolute;bottom:calc(var(--base) + 82px);left:50%;transform:translateX(-50%);
-  min-width:90px;height:49px;padding:4px 12px 4px 7px;border-radius:9px 26px 26px 9px;text-align:left
-}
-.touch #hud #btnPower{right:calc(env(safe-area-inset-right) + 18px);left:auto;transform:none}
-.touch.joy-left #hud #btnPower{left:calc(env(safe-area-inset-left) + 18px);right:auto}
-#powerGlyph{font-size:23px;grid-row:span 2;text-align:center}
-#powerTitle{font:var(--race);font-size:16px;text-transform:uppercase}
-#powerState{font-size:10px;line-height:1;letter-spacing:.04em}
-#hud #btnPower:disabled{pointer-events:none}
-#hud #btnPower[data-state=empty]{opacity:.85}
-#hud #btnPower[data-state=ready]{background:var(--mint);color:var(--ink);border-color:white}
-#hud #btnPower[data-state=active]{color:var(--mint);border-color:var(--mint)}
-body.touch-gestures #hud .touch-actions{grid-template:84px/84px}
-body.touch-gestures #hud #btnGo{grid-area:1/1;overflow:visible}
-body.touch-gestures #hud #btnGo .go-ring,body.touch-gestures #hud #btnGo.charged small{display:block}
-body.touch-gestures :is(.pit-jump,.pit-brake,.pit-dash){display:none}
-@media (orientation:portrait){
-  #hud.on ~ #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 100px);max-width:80%;width:max-content}
-  #app:has(#coach:not([hidden])) #hud.on ~ #toast{display:none}
-}
+#powerReadout{color:var(--mint);margin-bottom:6px;background:var(--glass);padding:3px 7px;border-radius:3px}
+#dashMeter i{display:block;width:92px;margin:4px auto 0;height:4px;background:#282127ac;box-shadow:0 1px 2px #0006}
+#dashMeter i::after{content:'';display:block;height:100%;background:var(--signal);transform-origin:left;transform:scaleX(var(--charge))}
+body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
+.touch #coachSkip,.touch #coachKeys{display:none}
+.touch #hud.on ~ #coach{top:auto;bottom:calc(env(safe-area-inset-bottom) + 93px);pointer-events:none}
+.touch #coach .coach-card{display:flex;align-items:center;gap:8px;pointer-events:none}
+.touch #coachTitle{color:var(--signal)}
+.touch #app:has(#coach:not([hidden])) #banner.pop{top:21%}
 @media (orientation:landscape) and (max-height:520px){
-  #hud{--base:calc(env(safe-area-inset-bottom) + 10px);--gap:6px}
   #hud .hud-top{max-width:none;top:calc(env(safe-area-inset-top) + 6px)}
-  #hud .strip{max-width:300px}
-  #hud.on ~ #coach{bottom:var(--base);top:auto;max-width:43vw}
-  #hud.on ~ #toast{max-width:38vw}
-  #app:has(#coach:not([hidden])) #hud.on ~ #toast{display:none}
-  #hud .steer-pad{width:min(28vw,170px)}
+  #hud .strip{max-width:282px;justify-self:center}
+  #hud.on ~ #toast{max-width:27vw;left:auto;right:10px;transform:none}
+  .touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc(env(safe-area-inset-left) + 12px);transform:none}
   #banner{top:30%}
 }
 @media(prefers-reduced-motion:reduce){#banner.pop,#banner.hold{animation-name:cueFade;animation-duration:1s}}

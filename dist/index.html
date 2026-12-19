@@ -53,62 +53,10 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .icon-btn svg{width:20px;height:20px;fill:var(--paper)}
 .icon-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink-deep)}
 
-.controls{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
-  display:flex;align-items:flex-end;gap:14px;pointer-events:auto;touch-action:none}
 #fps{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:25;
   font-weight:600;font-size:13px;letter-spacing:.04em;color:var(--paper);pointer-events:none;
   text-shadow:0 2px 0 rgba(13,16,48,.7)}
 .round{border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;position:relative}
-/* Phone race: a steering wheel on the joystick side, Go on the other. Jump, brake and dash are gestures. */
-.steer-pad{display:none;position:absolute;z-index:11;pointer-events:auto;touch-action:none;
-  right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
-  width:min(44vw,200px);height:78px;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;opacity:.9}
-body.joy-left .steer-pad{right:auto;left:calc(env(safe-area-inset-left,0px) + 16px)}
-.steer-track{position:relative;width:100%;height:48px;border-radius:99px;background:rgba(27,31,59,.5);
-  box-shadow:inset 0 0 0 3px rgba(255,247,234,.35),0 5px 0 rgba(13,16,48,.28)}
-.steer-track i{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
-  background:rgba(255,247,234,.94);box-shadow:0 4px 0 rgba(13,16,48,.4)}
-.steer-pad b{font-family:'Fredoka',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--paper);text-shadow:0 2px 0 rgba(13,16,48,.65)}
-#btnGo{--p:1;display:none;position:absolute;z-index:11;pointer-events:auto;touch-action:none;
-  left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
-  width:104px;height:104px;background:rgba(45,226,194,.78);color:var(--ink);box-shadow:0 6px 0 rgba(20,158,134,.85);
-  font-family:'Bungee',sans-serif;font-weight:400;font-size:22px;opacity:.86}
-body.joy-left #btnGo{left:auto;right:calc(env(safe-area-inset-right,0px) + 16px)}
-#btnGo span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;z-index:1}
-#btnGo small{display:none;font-family:'Fredoka',sans-serif;font-size:11px;font-weight:700;letter-spacing:.04em;margin-top:3px}
-#btnGo .go-ring{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(var(--paper) calc(var(--p)*1turn),transparent 0);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
-  mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));opacity:.95}
-#btnGo.charged{opacity:1;background:rgba(45,226,194,.94);box-shadow:0 0 0 6px rgba(45,226,194,.38),0 6px 0 #149e86}
-#btnGo.charged small{display:block}
-#btnGo:active{transform:translateY(3px)}
-#btnDash{--p:1;width:84px;height:84px;background:conic-gradient(var(--mint) calc(var(--p)*1turn),var(--ink-2) 0);
-  box-shadow:0 6px 0 var(--ink-deep)}
-#btnDash::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--ink)}
-#btnDash span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1.05;font-size:15px}
-#btnDash small{font-family:'Fredoka',sans-serif;font-size:12px;opacity:.7;margin-top:3px}
-#btnDash.ready span{color:var(--mint)}
-body.touch .steer-pad{display:flex}
-body.touch #btnGo{display:grid}
-body.touch #btnDash{display:none}
-@media (hover: none), (pointer: coarse){
-  .steer-pad{display:flex}
-  #btnGo{display:grid}
-  #btnDash{display:none}
-  .hint{display:none}
-}
-@media (max-width:400px){
-  #btnGo{width:92px;height:92px;font-size:18px}
-  .steer-pad{width:min(42vw,168px);height:70px}
-}
-@media (max-height:520px){
-  #btnDash{width:62px;height:62px}
-  #btnGo{width:78px;height:78px;font-size:16px}
-  .steer-pad{height:60px;width:min(34vw,180px)}
-  .coach{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
-}
 .hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);
   display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:15px;font-weight:500;padding:8px 16px;
   max-width:min(560px, calc(100% - 200px))}
@@ -491,19 +439,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       </div>
     </div>
     <div class="chip hint" id="hintChip"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd> faster</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span></div>
-    <div class="steer-pad" id="steerPad" role="slider" aria-label="Steer" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
-      <div class="steer-track"><i id="steerThumb"></i></div>
-      <b>Steer</b>
-    </div>
-    <div class="touch-actions" id="touchActions">
-      <button class="pit-button pit-brake" id="btnTouchBrake" type="button" aria-label="Brake (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v8H5zM2 9v6m20-6v6"/></svg><span>Brake</span></button>
-      <button class="pit-button pit-jump" id="btnTouchJump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-7 7 7M7 18h10"/></svg><span>Jump</span></button>
-      <button class="round pit-button" id="btnGo" type="button" aria-label="Accelerate (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18l5-5 5 5M7 11l5-5 5 5"/></svg><span>Go<small>Dash</small></span><i class="go-ring" aria-hidden="true"></i></button>
-      <button class="pit-button pit-dash" id="btnTouchDash" type="button" aria-label="Dash" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10M2 16h10m3-11 7 7-7 7m-6-7h13"/></svg><span id="dashLabel">Dash</span><i aria-hidden="true"></i></button>
-    </div>
-    <button id="btnPower" type="button" hidden disabled><span id="powerGlyph" aria-hidden="true">◇</span><strong id="powerTitle">Power</strong><small id="powerState">Find a pickup</small></button>
-    <div class="controls">
-      <button class="round display" id="btnDash" type="button" aria-label="Dash"><span>Dash<small>Shift</small></span></button>
+    <div id="telemetry">
+      <div id="powerReadout" hidden><span id="powerGlyph"></span> <strong id="powerTitle"></strong> · <span id="powerState"></span></div>
+      <div id="dashMeter"><span id="dashLabel"></span><i></i></div>
     </div>
   </div>
   <div class="banner display" id="banner"></div>
@@ -654,16 +592,12 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="set-row"><span>Camera shake</span><button class="tog" id="togShake" type="button" aria-pressed="true">On</button></div>
         <div class="set-row"><span>Show FPS</span><button class="tog" id="togFps" type="button" aria-pressed="false">Off</button></div>
         <h3 class="set-h">Touch controls</h3>
-        <div class="set-row"><span>Race layout</span><span class="set-seg" id="touchSeg">
-          <button type="button" data-touch-layout="buttons" aria-pressed="true">Buttons</button>
-          <button type="button" data-touch-layout="gestures" aria-pressed="false">Gestures</button>
-        </span></div>
         <div class="set-row"><span>Steering sensitivity</span><input id="sensTouch" type="range" min="50" max="160" value="100" aria-label="Touch sensitivity"></div>
-        <div class="set-row"><span>Steering side</span><span class="set-seg" id="joySeg">
+        <div class="set-row"><span>Steering priority</span><span class="set-seg" id="joySeg">
           <button type="button" data-joy="left">Left</button>
           <button type="button" data-joy="right">Right</button>
         </span></div>
-        <p class="set-quiet" id="touchHelp">Hold Go and drag the steering pad. Tap Jump or Dash, or hold Brake to slow down.</p>
+        <p class="set-quiet" id="touchHelp">Speed is automatic. Drag anywhere to steer. Swipe up to jump or down to brake. Double-tap to dash. Tap once to use a pickup. If both thumbs steer, your chosen side takes priority.</p>
         <details class="keyboard-settings">
         <summary id="ctrlHead">Keyboard & mouse</summary>
         <div class="set-row"><span>Layout</span><span class="set-seg" id="ctrlSeg">
@@ -691,16 +625,16 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <h2>How to play</h2>
       <div class="how">
         <div><i>🏁</i><span>Thirty marbles race down four tracks. Only the first 22 across stage 1 go through, then 15, then 8. First home in the final wins.</span></div>
-        <div><i>↔️</i><span id="howSteer">Steer with the arrow keys or A and D. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.</span></div>
-        <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, hold Go to accelerate. Hold Brake or swipe down in Gestures mode. Hold the right mouse button to accelerate.</span></div>
-        <div><i>🦘</i><span id="howJump">Jump with Space, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.</span></div>
-        <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.</span></div>
+        <div><i>↔️</i><span id="howSteer">Steer with the arrow keys or A and D. On a phone, drag anywhere to turn. With a mouse, drag to steer and click to jump.</span></div>
+        <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, speed is automatic. Swipe down to brake and hold to keep braking. Hold the right mouse button to accelerate.</span></div>
+        <div><i>🦘</i><span id="howJump">Jump with Space, a click, or an upward swipe. Jump at the lip of a ramp to clear the gap.</span></div>
+        <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, double-tap anywhere. The burst comes back after a few seconds.</span></div>
         <div><i>🔀</i><span>Some roads split into lanes. Boost lanes are fast but have a spinner. Honey lanes are safe but sticky. Bumper lanes are chaos.</span></div>
         <div><i>🟣</i><span>Purple pads launch you into the air. Pink bumpers knock you away, and blue blocks slide across the road.</span></div>
         <div><i>🪙</i><span>Grab coins on the track, often in risky spots or up in the air. Spend them on new marbles.</span></div>
         <div><i>✨</i><span>Pick a temporary upgrade between heats. Upgrades stack, so build a marble that suits how you race.</span></div>
         <div><i>🎯</i><span>Three daily missions pay coins and XP the moment you finish them. The daily streak pays more through day 7, then starts again at day 1. Miss a day and the current cycle starts over.</span></div>
-        <div><i>🍓</i><span id="howRival">Your rival races beside you in solo. Pick up a Shield, Magnet or Nitro and tap Power (or press E) when you need it. Only one pickup fits. Power resets each heat.</span></div>
+        <div><i>🍓</i><span id="howRival">Your rival races beside you in solo. Pick up a Shield, Magnet or Nitro and tap once (or press E) when you need it. Only one pickup fits. Power resets each heat.</span></div>
         <div><i>😅</i><span>A close graze on the rail keeps your combo going. The rank chip turns mint when you are safe, yellow near the cut, and red when you are out. “Last spot!” means one place is left.</span></div>
         <div><i>📅</i><span id="howWeek">A weekly goal sits under Daily missions. Finish it once for a bigger coin payout.</span></div>
       </div>
@@ -1395,10 +1329,10 @@ const sky = (() => {
   const top = lin(0x8fd0ff), mid = lin(0xffffff), bot = lin(0xff9a5c);
   for (let i = 0; i < pos.count; i++){ const y = pos.getY(i) / 50; const c = y > 0 ? mid.clone().lerp(top, y) : mid.clone().lerp(bot, -y); cols.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.25,.29,.34), vertexColors: true, side: THREE.BackSide })));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.14,.16,.20), vertexColors: true, side: THREE.BackSide })));
   const pmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) });
-  [[22, 26, 12], [-26, 18, -16], [0, 30, -28]].forEach(p => { const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), pmat); m.position.set(...p); m.lookAt(0, 0, 0); es.add(m); });
-  scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose();
+  [[22, 26, 12], [-26, 18, -16], [0, 30, -28]].forEach(p => { const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 5), pmat); m.position.set(...p); m.lookAt(0, 0, 0); es.add(m); });
+  scene.environment = pm.fromScene(es, 0.015).texture; pm.dispose();
 })();
 
 /* Sparks and a short speed trail. One shared point cloud, so phones stay cheap. */
@@ -1408,6 +1342,12 @@ const FX = {
   TN: 8,
   hist: [],
   init(){
+    const spark = canvasTex(48,48,g=>{
+      const light = g.createRadialGradient(24,24,0,24,24,24);
+      light.addColorStop(0,'#fff'); light.addColorStop(.24,'#fffa');
+      light.addColorStop(.5,'#fff4'); light.addColorStop(1,'#fff0');
+      g.fillStyle = light; g.fillRect(0,0,48,48);
+    });
     this.pos = new Float32Array(this.N * 3);
     this.vel = new Float32Array(this.N * 3);
     this.life = new Float32Array(this.N);
@@ -1415,7 +1355,7 @@ const FX = {
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     this.pts = new THREE.Points(this.geo, new THREE.PointsMaterial({
-      color: 0xfff6df, size: Quality.tier === 'low' ? .14 : Quality.tier === 'medium' ? .17 : .2, transparent: true, opacity: .95, depthWrite: false, sizeAttenuation: true,
+      map:spark, blending:THREE.AdditiveBlending, color: 0xfff6df, size: Quality.tier === 'low' ? .14 : Quality.tier === 'medium' ? .17 : .2, transparent: true, opacity: .95, depthWrite: false, sizeAttenuation: true,
     }));
     this.pts.frustumCulled = false; scene.add(this.pts);
     this.tpos = new Float32Array(this.TN * 3);
@@ -1423,7 +1363,7 @@ const FX = {
     this.tgeo = new THREE.BufferGeometry();
     this.tgeo.setAttribute('position', new THREE.BufferAttribute(this.tpos, 3));
     this.trail = new THREE.Points(this.tgeo, new THREE.PointsMaterial({
-      color: 0xffd23f, size: .14, transparent: true, opacity: .64, depthWrite: false, sizeAttenuation: true,
+      map:spark, blending:THREE.AdditiveBlending, color: 0xffd23f, size: .24, transparent: true, opacity: .54, depthWrite: false, sizeAttenuation: true,
     }));
     this.trail.frustumCulled = false; scene.add(this.trail);
   },
@@ -1569,7 +1509,7 @@ const WORLDS = [
     goo: { color: 0x8a2be2, glow: 0xb06bff }, ground: ['#0b0c22', '#0b0c22', '#2de2ff'],
     scenery: 'neon', add: ['jump'], neon: true, stars: true, music: { tr: 2, bpm: 8, lead: 'sawtooth', minor: true } },
   { id: 'coast', name: 'Coral Coast', icon: '◈', level: 1, blurb: 'A lighthouse causeway. Follow the arrows to anticipate each crosscurrent.',
-    sky: [0x0878d0, 0xb4e9ff, 0x98d6f1], fog: [26, 132], hemi: [0xe3f6ff, 0xf4c59b, .69], sun: [0xfff3dc, 1.03],
+    sky: [0x3e6682, 0xffd095, 0xb87e68], fog: [11, 124], hemi: [0xcadfff, 0xbca3a2, .38], sun: [0xffdbac, 1.64],
     deck: [0xc98b69, 0xe7b58d], rail: 0xf5ebca, under: 0x324a43, peg: 0xda3525, hit: 0xf33720, slider: ['#f5ebca','#46716b'],
     goo: { color: 0x356f68, glow: 0x24594b }, ground: ['#347570', '#347570', 'rgba(0,0,0,0)'], hw: .3,
     scenery: 'coast', music: { tr: 3, bpm: -4, lead: 'triangle', mallet: true } },
@@ -1687,8 +1627,10 @@ function updateSnow(dt){
 function applyWorld(id){
   const w = WORLD_BY[id] || WORLDS[0];
   curWorld = w;
+  if (!sky.userData.defaultMaterial) sky.userData.defaultMaterial = sky.material;
+  sky.material = w.id === 'coast' ? coast.sky : sky.userData.defaultMaterial;
   setSky(...w.sky);
-  scene.fog.color.copy(lin(w.sky[1])); scene.fog.near = w.fog[0]; scene.fog.far = w.fog[1];
+  scene.fog.color.copy(w.id === 'coast' ? new THREE.Color(0xffcd99) : lin(w.sky[1])); scene.fog.near = w.fog[0]; scene.fog.far = w.fog[1];
   hemi.color.copy(lin(w.hemi[0])); hemi.groundColor.copy(lin(w.hemi[1])); hemi.intensity = w.hemi[2];
   sun.color.copy(lin(w.sun[0])); sun.intensity = w.sun[1];
   MAT.rail.color.copy(lin(w.rail));
@@ -2059,6 +2001,8 @@ function buildTrackMeshes(tr){
   }
   const grp = new THREE.Group(); trackGroup = grp; scene.add(grp);
   const mesh = (geo, mat, cast = false, recv = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; grp.add(m); return m; };
+  MAT.deck.map = coast.patina;
+  MAT.rail.map = coast.patina;
   const deckA = lin(curWorld.deck[0]), deckB = lin(curWorld.deck[1]), deckC = lin(0xfff3df);
 
   // contiguous floor runs
@@ -2079,12 +2023,12 @@ function buildTrackMeshes(tr){
     }
     const hw = i => tr.HW[i];
     mesh(stripGeo(a, b, i => edge(tr, i, -hw(i), 0), i => edge(tr, i, hw(i), 0), {
-      col: i => { const s = i * DS; if (Math.abs(s - tr.finishS) < .6 || Math.abs(s - tr.startS) < .6) return deckC; return Math.floor(s / 3) % 2 ? deckA : deckB; }
+      uv: i => i*DS/7, col: i => { const s = i * DS; if (Math.abs(s - tr.finishS) < .6 || Math.abs(s - tr.startS) < .6) return deckC; return Math.floor(s / 3) % 2 ? deckA : deckB; }
     }), MAT.deck);
     mesh(stripGeo(a, b, i => edge(tr, i, -.32, .035), i => edge(tr, i, .32, .035), { uv: i => i * DS / 2.4 }), MAT.chev);
     for (const sg of [-1, 1]){
-      mesh(stripGeo(a, b, i => edge(tr, i, sg * hw(i), 0), i => edge(tr, i, sg * hw(i), RH)), MAT.rail, true);
-      mesh(stripGeo(a, b, i => edge(tr, i, sg * hw(i), RH), i => edge(tr, i, sg * (hw(i) + T), RH)), MAT.rail);
+      mesh(stripGeo(a, b, i => edge(tr, i, sg * hw(i), 0), i => edge(tr, i, sg * hw(i), RH), {uv:i=>i*DS/2}), MAT.rail, true);
+      mesh(stripGeo(a, b, i => edge(tr, i, sg * hw(i), RH), i => edge(tr, i, sg * (hw(i) + T), RH), {uv:i=>i*DS/2}), MAT.rail);
       mesh(stripGeo(a, b, i => edge(tr, i, sg * (hw(i) + T), RH), i => edge(tr, i, sg * (hw(i) + T), -DEP)), MAT.rail, true);
     }
     mesh(stripGeo(a, b, i => edge(tr, i, -hw(a) - T, -DEP), i => edge(tr, i, hw(a) + T, -DEP)), MAT.under);
@@ -2099,14 +2043,14 @@ function buildTrackMeshes(tr){
   if (tr.currents.length){
     const flowMaterials = [-1, 1].map(sign => {
       const flowTex = canvasTex(128, 64, g => {
-        g.fillStyle = '#0669a0'; g.fillRect(0,0,128,64);
+        g.fillStyle = '#115462'; g.fillRect(0,0,128,64);
         g.strokeStyle = '#edfffb'; g.lineWidth = 6;
         for (let x=10; x<128; x+=26){
           const d = sign < 0 ? -1 : 1;
           g.beginPath(); g.moveTo(x-6*d,20); g.lineTo(x+4*d,32); g.lineTo(x-6*d,44); g.stroke();
         }
       }, true);
-      return new THREE.MeshBasicMaterial({ map: flowTex, side: THREE.DoubleSide });
+      return std(0xffffff,{map:flowTex, side:THREE.DoubleSide,roughness:.27});
     });
     const own = new Set();
     for (const p of tr.currents){
@@ -2262,7 +2206,7 @@ const COLORS = [];
 for (let i = 0, k = 0; COLORS.length < COUNT; i++){
   const hue = (i * 137.508 + 200) % 360; if (hue > 32 && hue < 62) continue;
   const l = k % 3 === 0 ? 52 : k % 3 === 1 ? 62 : 45; k++;
-  COLORS.push(`hsl(${hue.toFixed(0)},80%,${l}%)`);
+  COLORS.push(`hsl(${hue.toFixed(0)},67%,${l-7}%)`);
 }
 
 function wave(g, w, col, amp, y0, lw, ph = 0, freq = 4){
@@ -2278,7 +2222,12 @@ function vwave(g, h, col, x0, amp, lw, ph = 0, freq = 3){
 
 // Every skin is drawn as a 2:1 wrap-around texture, so the same canvas paints the 3D marble and the shop preview.
 const SKINS = [
-  { id: 'sunny', name: 'Sunny', price: 0, color: '#ffc21a', draw(g, w, h){ g.fillStyle = '#ffc21a'; g.fillRect(0, 0, w, h); wave(g, w, '#1b1f3b', 26, h / 2, 12); wave(g, w, 'rgba(0,0,0,.18)', 18, h / 2 + 30, 6, 1); } },
+  { id: 'sunny', name: 'Sunny', price: 0, color: '#ffc21a', draw(g, w, h){ g.fillStyle = '#ffae14'; g.fillRect(0, 0, w, h);
+    for(let i=0;i<4;i++){
+      wave(g,w,'#ca4918',38,h/2+i*54-80,22,i*.6);
+      wave(g,w,'#231d39',38,h/2+i*54-80,13,i*.6);
+      wave(g,w,'#ffeaa1',38,h/2+i*54-65,4,i*.6);
+    } } },
   { id: 'ocean', name: 'Ocean', price: 0, color: '#2f8cff', draw(g, w, h){ g.fillStyle = '#2f8cff'; g.fillRect(0, 0, w, h); wave(g, w, '#ffffff', 24, h / 2, 12); wave(g, w, '#9fd6ff', 14, h / 2 + 32, 8, 1.4); wave(g, w, '#9fd6ff', 14, h / 2 - 32, 8, 2.2); } },
   { id: 'cherry', name: 'Cherry', price: 0, color: '#ff3d5a', draw(g, w, h){ g.fillStyle = '#ff3d5a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff7ea';
       for (let y = 10, r = 0; y < h; y += 22, r++) for (let x = (r % 2) * 16; x < w + 16; x += 32){ g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } } },
@@ -2353,8 +2302,10 @@ function skinAsset(id){
 
 const marbleGeo = new THREE.SphereGeometry(R, Quality.tier === 'high' ? 24 : Quality.tier === 'medium' ? 18 : 14, Quality.tier === 'high' ? 16 : Quality.tier === 'medium' ? 14 : 10);
 const pool = COLORS.map(col => {
-  const tex = canvasTex(256, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); wave(g, w, 'rgba(255,255,255,.9)', 26, h / 2, 12); wave(g, w, 'rgba(0,0,0,.18)', 18, h / 2 + 30, 6, 1); });
-  const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1 });
+  const tex = canvasTex(256, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); const phase = COLORS.indexOf(col) * .8;
+    for (let k=0;k<8;k++) wave(g,w,k%2 ? '#ffebbe72' : '#1a143d75',27+k,h/2+6*k-20,2+k%4,phase+.1*k,4);
+    wave(g,w,'#fff9eecc',33,h/2-14,4,phase,4); });
+  const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .07, envMapIntensity: 1.35 });
   mat.emissive = new THREE.Color(col).convertSRGBToLinear(); mat.emissiveIntensity = 0; mat.userData.base = 0;
   const mesh = new THREE.Mesh(marbleGeo, mat); mesh.castShadow = true; mesh.visible = false; scene.add(mesh);
   return { mesh, color: col, tex };
@@ -2375,20 +2326,19 @@ function dressSlot(i, skinId){
 }
 
 // player marker: a ring on the track plus a YOU tag, so the marble stays obvious in the pack
-const marker = new THREE.Mesh(new THREE.ConeGeometry(.124, .19, 12), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
+const marker = new THREE.Mesh(new THREE.ConeGeometry(.066, .105, 12), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
 marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
-const youRing = new THREE.Mesh(new THREE.TorusGeometry(.49, .028, 6, 40), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
+const youRing = new THREE.Mesh(new THREE.TorusGeometry(.415, .012, 6, 40), new THREE.MeshBasicMaterial({ color: lin(0xffd23f), fog: false }));
 youRing.rotation.x = Math.PI / 2; youRing.visible = false; scene.add(youRing);
 const youTag = (() => {
-  const tex = canvasTex(256, 72, (g, w, h) => {
-    g.font = '700 40px Fredoka, ui-rounded, sans-serif';
-    g.fillStyle = '#1b1f3b'; g.beginPath();
-    g.moveTo(56, 8); g.lineTo(200, 8); g.arc(200, 36, 28, -Math.PI / 2, Math.PI / 2);
-    g.lineTo(56, 64); g.arc(56, 36, 28, Math.PI / 2, Math.PI * 1.5); g.fill();
-    g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOU', w / 2, 38);
+  const tex = canvasTex(144, 76, (g, w, h) => {
+    g.fillStyle = '#261a18'; g.fillRect(0,0,w,h);
+    g.fillStyle = '#ffd23f'; g.fillRect(5,5,w-10,h-10);
+    g.fillStyle = '#261a18'; g.font = 'italic 900 48px sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOU', w/2-2, h/2+3);
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false, transparent: true }));
-  sp.scale.set(1.05, .30, 1); sp.visible = false; sp.renderOrder = 6; scene.add(sp); return sp;
+  sp.scale.set(.46, .245, 1); sp.visible = false; sp.renderOrder = 6; scene.add(sp); return sp;
 })();
 let rivalSprite = null;
 function setRivalTag(){
@@ -2626,12 +2576,12 @@ const POWERS = {
   nitro: { label:'Nitro', glyph:'»', color:0xf79477, glow:0x873423, detail:'One instant speed burst. Save it for a straight.', secs:0 },
 };
 function renderPower(){
-  const b = $('btnPower'), active = G.activePower, ready = G.power;
+  const b = $('powerReadout'), active = G.activePower, ready = G.power;
   const visible = G.mode === 'solo' && G.orbs?.length > 0 && !G.spectating && !G.player?.done;
   const data = POWERS[ready || active?.kind];
   const label = data?.label || 'Power';
-  const state = ready ? 'READY' : active ? Math.ceil(active.left) + 's LEFT' : 'EMPTY';
-  b.hidden = !visible; b.disabled = !visible || !ready || !canControl();
+  const state = ready ? (document.body.classList.contains('touch') ? 'Tap once' : 'Press E') : active ? Math.ceil(active.left) + 's LEFT' : 'EMPTY';
+  b.hidden = !visible || !data;
   b.dataset.state = ready ? 'ready' : active ? 'active' : 'empty';
   b.dataset.kind = ready || active?.kind || '';
   b.setAttribute('aria-label', ready ? 'Use ' + label + '. ' + data.detail : label + ', ' + state.toLowerCase());
@@ -2641,7 +2591,6 @@ function renderPower(){
 }
 function usePower(){
   if (G.mode !== 'solo' || !canControl() || !G.power || G.activePower) return false;
-  pulseKey('btnPower');
   const kind = G.power, spec = POWERS[kind], p = G.player;
   G.power = null;
   if (spec.secs > 0) G.activePower = { kind, left:spec.secs };
@@ -2651,7 +2600,6 @@ function usePower(){
   toast(spec.detail); Sfx.play(kind === 'nitro' ? 'dash' : 'buy'); renderPower();
   return true;
 }
-$('btnPower').addEventListener('click', usePower);
 function tickPower(dt){
   const active = G.activePower, p = G.player;
   if (!active || !p || G.mode !== 'solo' || G.state !== 'race') return;
@@ -2728,6 +2676,7 @@ function startHostGame(){
 }
 
 function beginStage(){
+  clearRaceInput();
   setupStage(G.stage, G.mode === 'client' ? G.pendingGrid : null);
   if (G.mode === 'host') Net.broadcast({ t: 'stage', i: G.stage, seed: G.seed, q: G.q, grid: G.grid.map(r => [r[0], +r[1].toFixed(3), +r[2].toFixed(3)]) });
   showScreen(null); setHud(true);
@@ -2889,7 +2838,7 @@ function stepMarble(m, dt){
   tr.get(m.s, SA);
 
   const active = !m.done && G.state === 'race';
-    if (active && m.input.dash && m.dashT <= 0){
+  if (active && m.input.dash && m.dashT <= 0){
     m.vs += 6.5; m.dashT = st.dashCd; m.glow = 1;
     if (m.isPlayer){ Sfx.play('dash'); m.didDash = true; m.input.dash = false; playerJuice(.4, true); coachAdvance(); }
   }
@@ -3672,23 +3621,21 @@ function renderHints(){
     `<span>${one('brake')} brake</span>` +
     `<span>${one('jump')} jump</span>` +
     `<span>${one('dash')} dash</span>`;
-  const small = $('btnDash') && $('btnDash').querySelector('small');
-  if (small) small.textContent = Controls.primary('dash') || 'Dash';
 }
 function renderHow(){
   const L = Controls.primary('left') || '←', R = Controls.primary('right') || '→';
   const A = Controls.primary('accel') || '↑', B = Controls.primary('brake') || '↓';
   const J = Controls.primary('jump') || 'Space', D = Controls.primary('dash') || 'Shift';
   const steer = $('howSteer'), acc = $('howAccel'), jump = $('howJump'), dash = $('howDash');
-  if (steer) steer.innerHTML = `Steer with ${kbd(L)} and ${kbd(R)}. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.`;
-  if (acc) acc.innerHTML = `Hold ${kbd(A)} to go faster. ${kbd(B)} brakes. On a phone, hold Go to accelerate. Hold Brake or swipe down in Gestures mode. Hold the right mouse button to accelerate.`;
-  if (jump) jump.innerHTML = `Jump with ${kbd(J)}, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.`;
-  if (dash) dash.innerHTML = `Dash with ${kbd(D)}. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.`;
+  if (steer) steer.innerHTML = `Steer with ${kbd(L)} and ${kbd(R)}. On a phone, drag anywhere to turn. With a mouse, drag to steer and click to jump.`;
+  if (acc) acc.innerHTML = `Hold ${kbd(A)} to go faster. ${kbd(B)} brakes. On a phone, speed is automatic. Swipe down to brake and hold to keep braking. Hold the right mouse button to accelerate.`;
+  if (jump) jump.innerHTML = `Jump with ${kbd(J)}, a click, or an upward swipe. Jump at the lip of a ramp to clear the gap.`;
+  if (dash) dash.innerHTML = `Dash with ${kbd(D)}. On a phone, double-tap anywhere. The burst comes back after a few seconds.`;
 }
 function stageHint(){
-  if (document.body.classList.contains('touch')) return 'The yellow ring is you. Hold Go. Drag that side to steer. Use Jump or swipe up in Gestures mode.';
+  if (document.body.classList.contains('touch')) return 'Drag to steer. Swipe up to jump or down to brake. Double-tap to dash.';
   const L = Controls.primary('left'), R = Controls.primary('right'), A = Controls.primary('accel'), J = Controls.primary('jump'), D = Controls.primary('dash');
-  return `The yellow ring is you. ${A} speeds up. ${L} and ${R} steer. ${J} jumps. ${D} dashes.`;
+  return `Follow the YOU marker. ${A} speeds up. ${L} and ${R} steer. ${J} jumps. ${D} dashes.`;
 }
 function boundTo(code, action){
   return (Controls.binds[action] || []).some(s => s && Controls.sameKey(s.code, code));
@@ -3699,27 +3646,21 @@ function inputPacket(extra){
 
 const Input = {
   codes: new Set(), touchSteer: 0, pid: null, sx: 0, sy: 0, st: 0, flicked: false,
-  mouseAccel: false, btnAccel: false, btnBrake: false, swipeBrake: false, jumpCount: 0,
+  mouseAccel: false, swipeBrake: false, brakeUntil: 0, flickUntil: 0, flick: 0, jumpCount: 0,
 };
 Input.steer = () => {
   let s = 0;
   if (Controls.isDown('left')) s -= 1;
   if (Controls.isDown('right')) s += 1;
-  return s || Input.touchSteer;
+  return s || Input.touchSteer || (performance.now() < Input.flickUntil ? Input.flick : 0);
 };
-Input.accel = () => Controls.isDown('accel') || Input.mouseAccel || Input.btnAccel;
-Input.brake = () => Controls.isDown('brake') || Input.swipeBrake || Input.btnBrake;
+Input.brake = () => Controls.isDown('brake') || Input.swipeBrake || performance.now() < Input.brakeUntil;
+Input.accel = () => Controls.isDown('accel') || Input.mouseAccel ||
+  (document.body.classList.contains('touch') && canControl() && !Input.brake());
 const canControl = () => G.mode !== 'attract' && G.player && !G.player.out && !G.player.done && !G.spectating
   && G.state === 'race' && !G.paused && G.racers.includes(G.player);
-function pulseKey(id){
-  const button = $(id);
-  button.classList.add('pressed');
-  clearTimeout(button.flash);
-  button.flash = setTimeout(()=>button.classList.remove('pressed'),140);
-}
 function doJump(){
   if (!canControl()) return false;
-  pulseKey('btnTouchJump');
   Input.jumpCount++;
   if (G.mode === 'client'){ Net.send(inputPacket({ j: 1 })); Sfx.play('jump'); }
   else G.player.jumpBuf = .15;
@@ -3727,7 +3668,6 @@ function doJump(){
 }
 function doDash(){
   if (!canControl() || G.player.dashT > 0) return;
-  pulseKey('btnTouchDash');
   const p = G.player;
   if (G.mode === 'client'){
     if (p.dashT > 0) return;
@@ -3793,130 +3733,98 @@ if (matchMedia('(pointer: coarse), (hover: none)').matches) document.body.classL
 function steerHalf(x){
   return (Opts.joy === 'left') ? x < innerWidth * 0.5 : x >= innerWidth * 0.5;
 }
-function classifyTouch(dx, dy, zone, gesture){
-  if (gesture) return gesture;
-  const adx = Math.abs(dx), ady = Math.abs(dy);
-  if (Opts.touchLayout === 'buttons') return zone === 'steer' && adx > 7 ? 'steer' : '';
-  if (zone === 'steer' && adx > 16 && adx >= ady) return 'steer';
-  if (dy > 46 && dy > adx * 1.2) return 'jump';
-  if (-dy > 46 && -dy > adx * 1.2) return 'brake';
-  if (zone === 'steer' && adx > 22) return 'steer';
-  return '';
-}
-const TouchG = { id: null, sx: 0, sy: 0, zone: '', gesture: '', jumped: false };
-function applySteer(clientX){
-  const sens = Opts.sens || 1, reach = 55 / sens, limit = 70 / sens;
-  const dx = clientX - TouchG.sx;
-  if (dx > limit) TouchG.sx = clientX - limit;
-  if (dx < -limit) TouchG.sx = clientX + limit;
-  Input.touchSteer = clamp((clientX - TouchG.sx) / reach, -1, 1);
-}
-function onTouchDown(e){
-  if (e.pointerType === 'mouse') return;
-  document.body.classList.add('touch');
-  const blocked = e.target.closest && e.target.closest('button, a, input, textarea, .screen, .coach');
-  if (blocked || TouchG.id !== null || !canControl()) return;
-  e.preventDefault();
-  TouchG.id = e.pointerId; TouchG.sx = e.clientX; TouchG.sy = e.clientY;
-  TouchG.zone = steerHalf(e.clientX) ? 'steer' : 'other';
-  TouchG.gesture = ''; TouchG.jumped = false;
-  try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
-}
-function onTouchMove(e){
-  if (e.pointerType === 'mouse' || e.pointerId !== TouchG.id) return;
-  const dx = e.clientX - TouchG.sx, dy = TouchG.sy - e.clientY;
-  TouchG.gesture = classifyTouch(dx, dy, TouchG.zone, TouchG.gesture);
-  if (TouchG.gesture === 'steer') applySteer(e.clientX);
-  else if (TouchG.gesture === 'jump'){
-    Input.touchSteer = 0;
-    if (!TouchG.jumped){ TouchG.jumped = true; doJump(); }
-  } else if (TouchG.gesture === 'brake'){
-    Input.touchSteer = 0; Input.swipeBrake = true;
-  }
-}
-function onTouchUp(e){
-  if (e.pointerType === 'mouse' || e.pointerId !== TouchG.id) return;
-  TouchG.id = null; TouchG.gesture = ''; Input.touchSteer = 0; Input.swipeBrake = false;
-}
-addEventListener('pointerdown', onTouchDown);
-addEventListener('pointermove', onTouchMove);
-addEventListener('pointerup', onTouchUp);
-addEventListener('pointercancel', onTouchUp);
-addEventListener('lostpointercapture', onTouchUp);
-
-const press = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.ensure(); fn(); });
-press($('btnDash'), doDash);
-let goLast = -Infinity, goGesture = '', goJumped = false, goX = 0, goY = 0;
-let goId = null, brakeId = null;
-const goBtn = $('btnGo'), brakeBtn = $('btnTouchBrake');
-function captureButton(e, el){
-  e.preventDefault(); e.stopPropagation(); Sfx.ensure();
-  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+// Every contact starts on the road. Only horizontal motion claims steering,
+// so a simultaneous flick or double tap never steals a held turn.
+const fingers = new Map();
+let tap = null;
+const doubleTapMs = 285;
+function forgetTap(){
+  if (tap) clearTimeout(tap.timer);
+  tap = null;
 }
 function clearRaceInput(){
-  Input.codes.clear(); Input.mouseAccel = false; Input.btnAccel = false; Input.btnBrake = false;
-  Input.swipeBrake = false; Input.touchSteer = 0; Input.pid = null;
-  TouchG.id = null; TouchG.gesture = ''; goId = null; brakeId = null; goLast = -Infinity;
-  goBtn.classList.remove('held'); brakeBtn.classList.remove('held');
+  fingers.clear(); forgetTap();
+  Input.codes.clear(); Input.mouseAccel = Input.swipeBrake = false;
+  Input.touchSteer = Input.flickUntil = Input.brakeUntil = 0;
+  Input.pid = null;
 }
-goBtn.addEventListener('pointerdown', e => {
-  if (goId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  captureButton(e, goBtn);
-  if (!canControl() && (G.state !== 'countdown' || G.paused || G.spectating)) return;
-  goId = e.pointerId; Input.btnAccel = true; goBtn.classList.add('held');
-  goGesture = ''; goJumped = false; goX = e.clientX; goY = e.clientY;
-  if (Opts.touchLayout !== 'gestures') return;
-  const now = performance.now(), charged = G.player && G.player.dashT <= 0;
-  if (charged && now - goLast < 340){ doDash(); goLast = -Infinity; }
-  else goLast = now;
-});
-goBtn.addEventListener('pointermove', e => {
-  if (e.pointerId !== goId) return;
-  if (Opts.touchLayout === 'buttons'){
-    // Keep the accelerator pressed while the same thumb rolls onto Jump or Dash.
-    const action = document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.id;
-    if (action !== goGesture){
-      if (action === 'btnTouchJump') doJump();
-      if (action === 'btnTouchDash') doDash();
-      goGesture = action;
-    }
+function readFingers(){
+  let owner = null;
+  Input.swipeBrake = false;
+  for (const f of fingers.values()){
+    if (f.braking) Input.swipeBrake = true;
+    if (f.turning && (!owner || (f.preferred && !owner.preferred))) owner = f;
+  }
+  Input.touchSteer = owner?.turn || 0;
+  return owner;
+}
+function roadTap(f,now){
+  // Use device event times. Rendering a busy pack can delay delivery.
+  if (f.secondTap){
+    doDash();
     return;
   }
-  goGesture = classifyTouch(e.clientX - goX, goY - e.clientY, 'other', goGesture);
-  if (goGesture === 'jump' && !goJumped){ goJumped = true; doJump(); }
-  if (goGesture === 'brake') Input.swipeBrake = true;
-});
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']){
-  goBtn.addEventListener(type, e => {
-    if (e.pointerId !== goId) return;
-    goId = null; Input.btnAccel = false;
-    if (goGesture === 'brake') Input.swipeBrake = false;
-    goBtn.classList.remove('held');
-  });
-  brakeBtn.addEventListener(type, e => {
-    if (e.pointerId !== brakeId) return;
-    brakeId = null; Input.btnBrake = false; brakeBtn.classList.remove('held');
-  });
+  forgetTap();
+  const held = G.power;
+  tap = {time:now,x:f.x,y:f.y};
+  if (held) tap.timer = setTimeout(()=>{
+    tap = null;
+    if (held === G.power) usePower();
+  },doubleTapMs);
 }
-brakeBtn.addEventListener('pointerdown', e => {
-  if (brakeId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  captureButton(e, brakeBtn);
-  if (!canControl()) return;
-  brakeId = e.pointerId; Input.btnBrake = true; brakeBtn.classList.add('held');
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  document.body.classList.add('touch');
+  if (!canControl() && !(G.state === 'countdown' && !G.paused && !G.spectating)) return;
+  const x = e.clientX, y = e.clientY;
+  const secondTap = tap && e.timeStamp-tap.time<=doubleTapMs && Math.hypot(x-tap.x,y-tap.y)<68;
+  if (secondTap) forgetTap();
+  fingers.set(e.pointerId,{x,y,anchor:x,line:y,lastX:x,lastY:y,preferred:steerHalf(x),start:e.timeStamp,secondTap,
+    turning:false,turn:0,braking:false,moved:false,vertical:false});
+  cv.setPointerCapture(e.pointerId);
 });
-function actionButton(id, act){
-  const button = $(id);
-  button.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    captureButton(e, button);
-    if (button.getAttribute('aria-disabled') !== 'true') act();
-  });
-  button.addEventListener('click', e => {
-    if (e.detail === 0 && button.getAttribute('aria-disabled') !== 'true'){ Sfx.ensure(); act(); }
-  });
+cv.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const dx = e.clientX-f.anchor, dy = f.line-e.clientY;
+  if (Math.hypot(e.clientX-f.x,e.clientY-f.y)>9) f.moved = true;
+  if (!f.vertical && Math.abs(dy)>=32 && (f.turning || Math.abs(dy)>Math.abs(dx))){
+    f.vertical = true;
+    if (!f.turning) f.anchor = e.clientX;
+    if (dy>0) doJump();
+    else { f.braking = true; Input.brakeUntil = performance.now()+265; }
+    f.line = e.clientY;
+  } else if (f.braking && dy>18){
+    f.braking = false; Input.brakeUntil = 0;
+  }
+  if (f.turning || (Math.abs(dx)>7 && Math.abs(dx)>Math.abs(dy) && !f.braking)){
+    const reach = 54 / Opts.sens;
+    f.turning = true;
+    f.turn = clamp(dx/reach,-1,1);
+    f.anchor = e.clientX - f.turn*reach;
+    // Follow gentle diagonal drift, retaining vertical motion over several frames.
+    if (!f.vertical && Math.abs(e.clientX-f.lastX)>Math.abs(e.clientY-f.lastY)) f.line = e.clientY;
+    Input.flickUntil = 0;
+  }
+  f.lastX = e.clientX; f.lastY = e.clientY;
+  readFingers();
+});
+function endFinger(e){
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const owner = readFingers();
+  fingers.delete(e.pointerId);
+  const next = readFingers();
+  if (e.type !== 'pointerup' || !canControl()) return;
+  const duration = e.timeStamp-f.start;
+  if (!f.moved && duration < 245 && Math.hypot(f.x-e.clientX,f.y-e.clientY)<10) roadTap(f,e.timeStamp);
+  else if (!next && owner === f && !f.vertical && duration < 175){
+    // Give quick horizontal flicks enough time to affect the physics.
+    Input.flick = f.turn;
+    Input.flickUntil = performance.now() + 185 - duration;
+  }
 }
-actionButton('btnTouchJump', doJump);
-actionButton('btnTouchDash', doDash);
+for (const name of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(name,endFinger);
 $('ctrlSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !b.dataset.layout) return;
   Sfx.ensure(); Sfx.play('click');
@@ -3972,17 +3880,9 @@ $('btnMute').addEventListener('click', toggleSound); $('btnMute2').addEventListe
 $('btnMusic').addEventListener('click', toggleMusic); $('btnMusic2').addEventListener('click', toggleMusic);
 const fpsAcc = { n: 0, t: 0 };
 const Opts = {
-  shake: false, sens: 1, joy: 'left', fps: false, touchLayout: 'buttons',
+  shake: false, sens: 1, joy: 'left', fps: false, touchLayout: 'gestures',
   apply(){
     document.body.classList.toggle('joy-left', this.joy === 'left');
-    const buttons = this.touchLayout === 'buttons';
-    document.body.classList.toggle('touch-gestures', !buttons);
-    $('btnGo').setAttribute('aria-label', buttons ? 'Accelerate (hold)' : 'Accelerate. Double-tap when charged to dash');
-    $('touchHelp').textContent = buttons ? 'Hold Go to accelerate. Drag the pad to steer. Tap Jump or Dash, or hold Brake to slow down.' : 'Drag to steer. Hold Go to accelerate, swipe up to jump, swipe down to brake, and double-tap Go to dash.';
-    document.querySelectorAll('#touchSeg button').forEach(b => {
-      const active = b.dataset.touchLayout === this.touchLayout;
-      b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
-    });
     const fps = $('fps'); if (fps) fps.hidden = !this.fps;
     const sh = $('togShake');
     if (sh){ sh.classList.toggle('on', this.shake); sh.textContent = this.shake ? 'On' : 'Off'; sh.setAttribute('aria-pressed', this.shake ? 'true' : 'false'); }
@@ -4068,7 +3968,7 @@ function renderSkins(){
   $('powerGuide').hidden = !powers;
   $('scrSkins').classList.toggle('powers',powers);
   if (powers){
-    $('powerGuide').innerHTML = '<p>Collect one on the solo track. Tap Power to use it before the heat ends.</p>' +
+    $('powerGuide').innerHTML = '<p>Collect one on the solo track. Tap once on the track or press E to use it before the heat ends.</p>' +
       Object.values(POWERS).map(o=>`<div><i style="color:#${o.color.toString(16)}">${o.glyph}</i><span><b>${o.label}</b>${o.detail}</span></div>`).join('');
     return;
   }
@@ -4760,10 +4660,6 @@ $('btnSettingsBack').addEventListener('click', () => {
   settingsFromPause = false;
   showScreen(fromPause && G.mode !== 'attract' ? 'scrPause' : 'scrMenu');
 });
-$('touchSeg').addEventListener('click', e => {
-  const b = e.target.closest('button[data-touch-layout]'); if (!b) return;
-  clearRaceInput(); Opts.touchLayout = b.dataset.touchLayout; Opts.apply(); Opts.save(); renderHow(); Sfx.play('click');
-});
 $('btnProfile').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openProfile(); });
 $('btnProfileBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
 $('inpProfile').addEventListener('change', () => applyName($('inpProfile').value));
@@ -4877,24 +4773,13 @@ function updateHUD(dt){
   const pl = G.player;
   if (pl){
     const f = pl.dashT > 0 ? 1 - pl.dashT / pl.stats.dashCd : 1;
-    const dash = $('btnDash');
-    if (dash){ dash.style.setProperty('--p', f.toFixed(3)); dash.classList.toggle('ready', f >= 1); }
-    const go = $('btnGo');
-    if (go){ go.style.setProperty('--p', f.toFixed(3)); go.classList.toggle('charged', f >= 1); }
-    const mobileDash = $('btnTouchDash'), ready = f >= 1 && canControl();
-    mobileDash.style.setProperty('--charge', Math.max(0, f).toFixed(3));
-    mobileDash.classList.toggle('ready', ready);
-    const dashLabel = pl.dashT > 0 ? Math.ceil(pl.dashT) + 's' : 'Dash';
-    if ($('dashLabel').textContent !== dashLabel) $('dashLabel').textContent = dashLabel;
-    mobileDash.setAttribute('aria-label',pl.dashT > 0 ? 'Dash ready in '+Math.ceil(pl.dashT)+' seconds' : 'Dash');
-    $('btnTouchJump').classList.toggle('airborne', !pl.grounded && pl.airLeft <= 0);
-    const disabled = String(!ready);
-    if (mobileDash.getAttribute('aria-disabled') !== disabled) mobileDash.setAttribute('aria-disabled', disabled);
+    const meter = $('dashMeter');
+    meter.style.setProperty('--charge', clamp(f,0,1).toFixed(3));
+    meter.hidden = G.spectating || pl.done;
+    const label = Input.brake() ? 'Braking' : pl.dashT > 0 ? 'Dash · ' + Math.ceil(pl.dashT) + 's'
+      : document.body.classList.contains('touch') ? 'Double-tap · Dash' : 'Dash ready';
+    if ($('dashLabel').textContent !== label) $('dashLabel').textContent = label;
   }
-  const thumb = $('steerThumb');
-  if (thumb) thumb.style.transform = `translateX(${(Input.touchSteer * Math.min(46,innerWidth*.195-24)).toFixed(0)}px)`;
-  const pad = $('steerPad');
-  if (pad) pad.setAttribute('aria-valuenow', Input.touchSteer.toFixed(2));
 }
 function bumpCoins(){ const c = $('coinChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); $('hudCoins').textContent = G.run.gems; }
 
@@ -4911,7 +4796,7 @@ function checkGems(){
   for (const o of G.orbs){
     if (o.taken || Math.abs(o.s - p.s) > 1.15 || Math.abs(o.d - p.d) > .9 || Math.abs(p.y - o.y) > 1.5) continue;
     o.taken = true; if (o.mesh) o.mesh.visible = false;
-    G.power = o.kind; toast(POWERS[o.kind].label + ' ready'); renderPower(); Sfx.play('buy'); break;
+    G.power = o.kind; renderPower(); Sfx.play('buy'); break;
   }
 }
 function forkHints(){
@@ -4990,13 +4875,13 @@ function syncMeshes(dt){
   const showYou = p && G.mode !== 'attract' && !p.out && !G.spectating && G.racers.includes(p) && p.mesh.visible;
   marker.visible = youRing.visible = youTag.visible = !!showYou;
   if (showYou){
-    marker.position.copy(p.mesh.position); marker.position.y += .61;
-    youTag.visible = G.state === 'countdown' || G.coaching;
-    youTag.position.copy(p.mesh.position); youTag.position.y += .86;
+    marker.position.copy(p.mesh.position); marker.position.y += .53;
+    youTag.visible = true;
+    youTag.position.copy(p.mesh.position); youTag.position.y += .695;
     tr.get(p.s,SA);
     youRing.rotation.set(-Math.PI/2 + Math.atan(SA.slope),SA.h,0,'YXZ');
     youRing.position.set(p.mesh.position.x,SA.y+.07,p.mesh.position.z);
-    youRing.visible = SA.floor && !p.falling;
+    youRing.visible = SA.floor && !p.falling && (!p.grounded || (p.landUntil || 0)>t);
     const landing = Math.max(0,(p.landUntil || 0)-t)/.27;
     youRing.scale.setScalar(1+landing*.55);
   }
@@ -5029,14 +4914,14 @@ function updateCamera(dt){
   // Keep the horizon and landing point stable when the marble leaves the deck.
   tr.get(m.s,SA);
   const height = SA.y + R + clamp(wp.y - SA.y - R,0,2.4)*.26;
-  const back = G.portrait ? 5.55 : 5, up = G.portrait ? 4.65 : 3.05;
-  const side = m.d * .26;
+  const back = G.portrait ? 5.65 : 5.4, up = G.portrait ? 3.15 : 2.85;
+  const side = m.d * .15;
   tmpV.set(wp.x - tx*back + tz*side, height + up, wp.z - tz*back - tx*side);
-  tmpL.set(wp.x + tx*4 + tz*side, height - .54, wp.z + tz*4 - tx*side);
+  tmpL.set(wp.x + tx*5.2 + tz*side, height - .25, wp.z + tz*5.2 - tx*side);
   const ease = camSnap ? 1 : 1 - Math.exp(-15 * dt);
   camPos.lerp(tmpV,ease); camLook.lerp(tmpL,ease);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  const fov = (G.portrait ? 67 : 56) + (REDUCE_MOTION ? 0 : clamp((m.vs-14)*.38,0,4));
+  const fov = (G.portrait ? 64 : 55) + (REDUCE_MOTION ? 0 : clamp((m.vs-14)*.38,0,4));
   if (Math.abs(camera.fov-fov)>.05){
     camera.fov += (fov-camera.fov)*(camSnap?1:1-Math.exp(-4*dt));
     camera.updateProjectionMatrix();
@@ -5049,7 +4934,9 @@ function updateCamera(dt){
     Juice.shake *= Math.exp(-7.5 * dt);
   } else Juice.shake = 0;
   sky.position.copy(camera.position);
-  sun.position.set(wp.x + 26, wp.y + 33, wp.z + 15); sun.target.position.copy(wp);
+  if (tr.world === 'coast') sun.position.set(wp.x - 26, wp.y + 21, wp.z + 44);
+  else sun.position.set(wp.x + 32, wp.y + 23, wp.z + 18);
+  sun.target.position.copy(wp);
 }
 
 /* =========================================================
@@ -5209,12 +5096,12 @@ function showCoach(step){
   const touch = document.body.classList.contains('touch');
   const keys = (...ids) => ids.map(id => Controls.primary(id)).filter(Boolean);
   const copy = touch ? {
-    steer: ['Steer', 'Hold Go and drag the steering pad.', []],
-    jump: ['Jump', Opts.touchLayout === 'buttons' ? 'Tap Jump or slide up from Go.' : 'Swipe up. Hold Go to speed up, and let go to coast.', []],
-    dash: ['Dash', Opts.touchLayout === 'buttons' ? 'Tap Dash for a burst of speed.' : 'When Go glows, double-tap it. Swipe down to brake.', []],
-    go: COACH_COPY.go,
+    steer: ['↔', 'Drag to steer · Auto speed', []],
+    jump: ['↑', 'Swipe up to jump', []],
+    dash: ['×2', 'Double-tap to dash', []],
+    go: ['↓', 'Swipe down to brake', []],
   }[step] : {
-    steer: ['This one is you', 'The yellow ring is your marble. Hold accelerate and steer.', keys('accel', 'left', 'right')],
+    steer: ['This one is you', 'Follow the YOU marker. Hold accelerate and steer.', keys('accel', 'left', 'right')],
     jump: ['Jump', 'Tap at a ramp to clear the gap. Keep holding accelerate on the straights.', keys('jump', 'accel')],
     dash: ['Dash', 'A short burst. It comes back in a few seconds. Brake scrubs speed.', keys('dash', 'brake')],
     go: COACH_COPY.go,
@@ -5236,7 +5123,7 @@ function coachAdvance(){
   if (G.coachStep === 'steer'){
     if (G.coachD == null) G.coachD = p.d;
     const moved = Math.abs(Input.steer()) > .35 || Math.abs(p.d - G.coachD) > .55;
-    if (moved || Input.accel()) showCoach('jump');
+    if (moved || (!document.body.classList.contains('touch') && Input.accel())) showCoach('jump');
   } else if (G.coachStep === 'jump' && p.didJump) showCoach('dash');
   else if (G.coachStep === 'dash' && p.didDash){
     showCoach('go');
@@ -5308,7 +5195,7 @@ function posterSetup(which){
     if (o.sens) Opts.sens = clamp(+o.sens, .5, 1.6);
     if (o.joy === 'left' || o.joy === 'right') Opts.joy = o.joy;
     if (typeof o.fps === 'boolean') Opts.fps = o.fps;
-    if (o.touchLayout === 'gestures' || o.touchLayout === 'buttons') Opts.touchLayout = o.touchLayout;
+
     Opts.apply();
   });
   load('rollout_avatar', v => { if (AVATARS.some(a => a.id === v)) G.avatar = v; });

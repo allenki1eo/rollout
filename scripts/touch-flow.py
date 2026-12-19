@@ -1,4 +1,5 @@
 """Drive a fresh player with CDP touch contacts. Install Playwright and set CHROME_BIN if needed."""
+import asyncio
 import functools
 import http.server
 import os
@@ -6,7 +7,7 @@ from pathlib import Path
 import threading
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 
 root = Path(__file__).resolve().parents[1]
 output = Path(os.getenv("ROLLOUT_SHOTS", "/tmp/rollout-flow"))
@@ -15,10 +16,10 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(
     http.server.SimpleHTTPRequestHandler, directory=root / "dist"))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"),
+async def run(pw):
+    browser = await pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"),
         args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
-    page = browser.new_page(viewport={"width": 360, "height": 740},
+    page = await browser.new_page(viewport={"width": 360, "height": 740},
                             has_touch=True, is_mobile=True)
     errors = []
     def report_error(error):
@@ -26,52 +27,57 @@ with sync_playwright() as pw:
         print(error.stack)
 
     page.on("pageerror", report_error)
-    page.route("**/*crazygames.com/**", lambda route: route.abort())
+    await page.route("**/*crazygames.com/**", lambda route: route.abort())
     page.set_default_timeout(60000)
-    page.goto(f"http://127.0.0.1:{server.server_port}/?debug=1")
-    page.wait_for_function("window.__rollout?.snap().state === 'race'")
-    cdp = page.context.new_cdp_session(page)
+    await page.goto(f"http://127.0.0.1:{server.server_port}/?debug=1")
+    await page.wait_for_function("window.__rollout?.snap().state === 'race'")
+    cdp = await page.context.new_cdp_session(page)
 
-    def point(selector, number):
-        box = page.locator(selector).bounding_box()
-        return dict(x=box["x"]+box["width"]/2, y=box["y"]+box["height"]/2, id=number)
+    async def send(kind, *points):
+        await cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=list(points)))
 
-    def send(kind, *points):
-        cdp.send("Input.dispatchTouchEvent",dict(type="touch"+kind,touchPoints=list(points)))
+    async def state():
+        return await page.evaluate("({...__rollout.snap(), cue:document.getElementById('approach').textContent})")
 
-    def state():
-        return page.evaluate("({...__rollout.snap(), cue:document.getElementById('approach').textContent})")
+    async def shot(name):
+        await page.screenshot(path=output / (name+".png"))
 
-    def shot(name):
-        page.screenshot(path=output / (name+".png"))
+    async def wait(expr):
+        await page.wait_for_function("() => {const s=__rollout.snap();return "+expr+"}")
 
-    def wait(expr):
-        page.wait_for_function("() => {const s=__rollout.snap();return "+expr+"}")
+    assert (await state())["route"] == "Breakwater" and (await state())["racers"] == 30
+    print("New player", await state())
+    pad = dict(x=90,y=510,id=1)
+    action = dict(x=274,y=535,id=2)
+    async def flick_up(steer):
+        await send("Start",steer,action)
+        await send("Move",steer,dict(action,y=435))
+        await send("End",dict(action,y=435))
 
-    assert state()["route"] == "Breakwater" and state()["racers"] == 30
-    print("New player", state())
-    go, pad = point("#btnGo", 1), point("#steerPad", 2)
-    jump, dash = point("#btnTouchJump", 1), point("#btnTouchDash", 1)
-    send("Start",go)
-    send("Start",go,pad)
-    send("Move",go,dict(pad,x=pad["x"]+25))
-    wait("s.accel && s.steer>0")
-    send("Move",go,pad)
-    send("Move",jump,pad)
-    wait("s.jumps>0")
-    send("Move",go,pad)
-    send("Move",dash,pad)
-    wait("s.dashT>0")
-    send("Move",go,pad)
-    print("Two thumbs",state())
-    shot("race")
+    async def dash(steer):
+        # Dispatch both taps in order without waiting for a GPU frame per event.
+        await asyncio.gather(send("Start",steer,action),send("End",action),
+                             send("Start",steer,action),send("End",action))
+
+    await send("Start",pad)
+    turn=dict(pad,x=119)
+    await send("Move",turn)
+    await wait("s.accel && s.steer>0")
+    await flick_up(turn)
+    await wait("s.jumps>0 && s.steer>0")
+    await send("Move",pad)
+    await dash(pad)
+    print("Double tap",await state())
+    await wait("s.dashT>0")
+    print("Two thumbs",await state())
+    await shot("race")
     deadline=time.monotonic()+360
     last=-1
     while time.monotonic()<deadline:
-        snap=state()
+        snap=await state()
         if snap["state"]=="perk":
             break
-        if snap["state"]=="done" or page.is_visible("#scrOut.on"):
+        if snap["state"]=="done" or await page.is_visible("#scrOut.on"):
             raise AssertionError(("knocked out",snap))
         if snap["s"]//25!=last:
             print("Racing",snap)
@@ -82,38 +88,45 @@ with sync_playwright() as pw:
             offset=max(-44,min(44,(target-snap["d"])*22))
             steer=dict(pad,x=pad["x"]+offset)
             cue=snap["cue"]
+            await send("Move",steer)
             if cue.startswith("Jump") and int(cue.split()[-2])<=5:
-                send("Move",jump,steer)
+                await flick_up(steer)
             elif snap["dashT"]==0 and snap["vs"]<18:
-                send("Move",dash,steer)
-            else:
-                send("Move",go,steer)
-        page.wait_for_timeout(55)
-    send("End")
-    assert state()["state"]=="perk", state()
-    print("Qualified",state())
-    shot("through")
-    page.tap("#perkList button:first-child")
-    wait("s.state==='race' && s.stage===1 && s.racers===22")
-    page.tap("#btnPause")
-    assert state()["paused"]
-    page.tap("#btnPauseSettings")
-    page.tap('[data-q="low"]')
-    page.tap('[data-joy="right"]')
-    page.tap('[data-touch-layout="gestures"]')
-    page.tap("#btnSettingsBack")
-    page.tap("#btnResume")
-    wait("!s.paused && s.quality==='low'")
-    page.set_viewport_size(dict(width=844,height=390))
-    go=point("#btnGo",1)
-    assert go["x"]<422
-    before=state()["s"]
-    send("Start",go)
-    wait(f"s.accel && s.s>{before}")
-    send("Move",dict(go,y=go["y"]-72))
-    wait("s.jumps>1")
-    send("End")
-    shot("landscape")
-    print("Heat two, resumed on Low",state())
+                await dash(steer)
+        await page.wait_for_timeout(55)
+    await send("End")
+    assert (await state())["state"]=="perk", await state()
+    print("Qualified",await state())
+    await shot("through")
+    await page.tap("#perkList button:first-child")
+    await wait("s.state==='race' && s.stage===1 && s.racers===22")
+    await page.tap("#btnPause")
+    assert (await state())["paused"]
+    await page.tap("#btnPauseSettings")
+    await page.tap('[data-q="low"]')
+    await page.tap('[data-joy="right"]')
+    await page.tap("#btnSettingsBack")
+    await page.tap("#btnResume")
+    await wait("!s.paused && s.quality==='low'")
+    await page.set_viewport_size(dict(width=844,height=390))
+    before=await state()
+    right=dict(x=680,y=235,id=1)
+    await send("Start",right)
+    await send("Move",dict(right,x=646))
+    await wait(f"s.accel && s.steer<0 && s.s>{before['s']}")
+    await send("Move",dict(right,x=646,y=160))
+    await wait(f"s.jumps>{before['jumps']}")
+    await send("End")
+    await shot("landscape")
+    print("Heat two, resumed on Low",await state())
     assert not errors, errors
-    browser.close()
+    await browser.close()
+
+
+async def main():
+    async with async_playwright() as pw:
+        await run(pw)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

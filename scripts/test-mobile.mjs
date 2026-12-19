@@ -198,15 +198,11 @@ try {
   assert(routes === 28, '28 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
-  const control = await evalJson(`(() => {
-    const r = document.getElementById('btnGo').getBoundingClientRect();
-    return { x:Math.floor(r.x + r.width/2),y:Math.floor(r.y + r.height/2) };
-  })()`);
-  await page.send('Input.dispatchTouchEvent', { type:'touchStart',touchPoints:[control] });
-  await sleep(850);
-  const during = await evalJson('window.__rollout.snap()');
-  await page.send('Input.dispatchTouchEvent', { type:'touchEnd',touchPoints:[] });
-  assert(during.accel && during.s > before.s, 'touch accelerator moves the player');
+  const tap = () => Promise.all([
+    page.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x:220,y:515}]}),
+    page.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
+  ]);
+  await waitSnap(s=>s.accel && s.s>before.s,'automatic touch acceleration');
   await evalJson("document.getElementById('coachSkip').click();true");
   await shot('rollout-race-mobile.png');
 
@@ -249,8 +245,9 @@ try {
   assert(await warpToOrb('magnet'), 'magnet spawned');
   await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'shield' && !window.__rollout.orbs().find(o=>o.kind==='magnet').taken"), 'full slot cannot consume another pickup');
-  await evalJson("document.getElementById('btnPower').click();true");
-  assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'power button arms one-hit shield');
+  await tap();
+  await sleep(350);
+  assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'single tap arms one-hit shield');
   await shot('rollout-power-mobile.png');
 
   await evalJson("localStorage.setItem('rollout_coins','250');localStorage.setItem('rollout_world','coast');true");
@@ -278,9 +275,24 @@ try {
   assert(await warpToOrb('nitro'), 'nitro spawned');
   await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'Nitro stored');
+  await Promise.all([tap(),tap()]);
+  await waitSnap(s=>s.dashT>0,'dash with power held');
+  await sleep(350);
+  assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'double tap preserves the held pickup');
+  // The pickup sits in a peg field. Isolate the burst from collisions on a clear straight.
+  await evalJson('window.__rollout.warp(42,0,1)');
   const speedBefore = await evalJson('window.__rollout.snap().vs');
-  await evalJson("document.getElementById('btnPower').click();true");
-  assert(await evalJson('window.__rollout.snap().vs') > speedBefore+5 && await evalJson('window.__rollout.power().slot === null'), 'Nitro adds a one-shot speed burst');
+  await tap();
+  const postTap = await evalJson(`new Promise(resolve=>{
+    const start=performance.now();
+    function check(){
+      const api=window.__rollout, slot=api.power().slot;
+      if(slot===null || performance.now()-start>3000) resolve({slot,speed:api.snap().vs});
+      else requestAnimationFrame(check);
+    }
+    check();
+  })`);
+  assert(postTap.speed > speedBefore+5 && postTap.slot === null, 'Nitro adds a one-shot speed burst '+JSON.stringify({speedBefore,postTap}));
   await shot('rollout-coast-race.png');
 
   await evalJson("localStorage.setItem('rollout_world','copper');true");
