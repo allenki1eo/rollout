@@ -17,7 +17,7 @@ const {routes,track,rules,R}=vm.runInNewContext([
 
 // Count what actually spawns, including the obstacles inside forks and launch lanes.
 const families = {
-  pegs:'pegs',gaps:'jump',currents:'current',spinners:'spinner',sliders:'slider',
+  bridges:'bridges',pegs:'pegs',gaps:'jump',currents:'current',spinners:'spinner',sliders:'slider',
   bumpers:'bumper',honey:'surface',launch:'launch',forks:'fork'
 };
 let runs=0, comparisons=0;
@@ -35,12 +35,22 @@ for (const [world,heats] of Object.entries(routes)){
   }
   let previous=new Set();
   for (const [heat,[name,recipe]] of heats.entries()){
-    const current=new Set();
+    const current=new Set(), orders=new Set();
     if (recipe.split(' ').includes('narrow')) current.add('narrow');
     for(let i=0;i<32;i++){
       const seed=31662+i*997+heat*977;
       const tr=track(seed,heat,world,true);
       assert.equal(tr.route,name);
+      orders.add(tr.features.join(' '));
+      if(tr.features.includes('bridges')){
+        assert.equal(tr.bridges.length,2);
+        assert.equal(tr.bridges[0].side,-tr.bridges[1].side);
+        for(const span of tr.bridges){
+          assert.equal(Math.abs(span.side),1);
+          assert(!tr.get((span.s0+span.s1)/2,{}).floor);
+          assert(tr.get(span.s0-1,{}).floor && tr.get(span.s1+1,{}).floor);
+        }
+      }
       if(heat===2) assert(tr.finishS-tr.startS>330,name);
       if(heat===3) assert(tr.finishS-tr.startS>460,name);
       assert(tr.finishS>180 && tr.HW.every(w=>Number.isFinite(w)&&w>=1.65),name);
@@ -59,6 +69,7 @@ for (const [world,heats] of Object.entries(routes)){
       }
       runs++;
     }
+    if(world!=='coast' || heat!==0)assert(orders.size>1,name+' never varies');
     const repeats=[...current].filter(id=>previous.has(id));
     assert.deepEqual(repeats,[],world+' / '+name+' repeats '+repeats);
     assert(current.size>=3,name);
@@ -66,15 +77,15 @@ for (const [world,heats] of Object.entries(routes)){
     previous=current;
   }
 }
-assert.equal(seen.size,4);
-assert.equal(runs,56*32);
+assert.equal(seen.size,7);
+assert.equal(runs,60*32);
 for(const kind of seen){
   const list=[];
   rules.section(kind,20,3.3,1,()=>0,()=>{},()=>{},list);
   const o=list[0], p=rules.pose(o,0);
-  const marble={s:o.s-.1,d:kind==='shutters'?2.4:p.d,y:0,vs:14,vd:0,grounded:true};
+  const marble={s:o.s-.1,d:kind==='shutters'?2.4:kind==='weave'?0:p.d,y:0,vs:14,vd:0,grounded:true};
   assert(rules.collide(list,marble,0,0,R),kind+' hit');
   assert(marble.vs<14 && !rules.collide(list,marble,0,0,R),kind+' duplicate hit');
   assert(!rules.collide(list,{...marble,y:2,lastHazard:null},0,0,R),kind+' clearance');
 }
-console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, all four collision and clearance checks');
+console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, all seven collision and clearance checks');

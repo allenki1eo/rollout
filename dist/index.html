@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="rollout-board" content="">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d1020">
@@ -496,6 +497,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <button id="btnZen" aria-label="Zen mode, endless solo drive"><svg width="29" height="18" viewBox="0 0 32 18" aria-hidden="true"><path d="M16 9C10-1 2 0 2 9S10 19 16 9S30-1 30 9S22 19 16 9" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>Zen</button>
       </div>
       <div class="menu-chips">
+        <button class="mission-chip" id="btnWinter" type="button" aria-label="Festive pass and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M8 3l4 4 4-4M8 21l4-4 4 4M3 11l5-1-1-5M21 13l-5 1 1 5M3 13l5 1-1 5M21 11l-5-1 1-5"/></svg>Festive</button>
         <button class="mission-chip" id="btnDailyOpen" type="button"><span aria-hidden="true">🎁</span> Daily <b id="dailyChip">Day 1</b></button>
         <button class="mission-chip" id="btnMissions" type="button"><span aria-hidden="true">🎯</span> Missions <b id="missionCount">0/3</b></button>
       </div>
@@ -588,6 +590,35 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     </div>
   </section>
 
+  <section class="screen dim" id="scrWinter">
+    <div class="winter-sheet">
+      <header><h2>Snowfall Village</h2><button class="btn ghost" id="winterBack">Done</button></header>
+      <div class="winter-body">
+        <div class="winter-cover" role="img" aria-label="Two glass marbles racing through a snowy village"></div>
+        <div class="winter-copy">
+          <div class="winter-tabs"><button id="passTab">Festive pass</button><button id="boardTab">Leaderboard</button></div>
+          <div id="passPanel">
+            <p id="passDate"></p>
+            <div class="pass-total"><strong id="passTotal"></strong><span id="passNext"></span></div>
+            <progress id="passMeter" max="180" value="0"></progress>
+            <p>Finish a knockout for 10 stars, plus 5 per heat cleared and 10 for a win. Daily runs earn 10 each. Rewards unlock automatically.</p>
+            <ol id="tierList"></ol>
+          </div>
+          <div id="boardPanel" hidden>
+            <p id="trialDate"></p>
+            <strong id="trialLast" aria-live="polite"></strong>
+            <p id="trialBest"></p>
+            <p>One course for everyone. Beat your ghost before the track changes at midnight UTC.</p>
+            <div class="board-title">Daily top 20 <button id="refreshTimes">Refresh</button></div>
+            <p id="boardNote" aria-live="polite"></p>
+            <button class="btn ghost" id="submitRun" hidden>Share best replay</button>
+            <ol id="timeList"></ol>
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="winterGo">Race Snowfall</button>
+    </div>
+  </section>
   <section class="screen dim" id="scrSettings">
     <div class="panel sheet tall settings-pit">
       <header class="pit-heading"><div><p>RACE SETUP</p><h2>Settings</h2></div><button class="btn ghost" id="btnSettingsBack" type="button">Done</button></header>
@@ -803,6 +834,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="coast.js"></script>
 <script src="hazards.js"></script>
 <script src="tabletop.js"></script>
+<script src="snowfall.js"></script>
+<script src="winter.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1747,10 +1780,21 @@ const WORLDS = [
     deck:[0xffffff,0xffffff], rail:0xef743b, under:0x252031, peg:0x5bddcc, hit:0xff9f22, slider:['#ef713b','#292333'],
     goo:{color:0xbe6851,glow:0x402c16}, ground:['#906747','#805337','rgba(255,235,218,.08)'],
     deckTex:'rack', tabletop:true, scenery:'rack', music:{tr:4,bpm:7,lead:'triangle'} },
+  { id:'snowfall', name:'Snowfall Village', icon:'❄', level:1, blurb:'Take the lantern run through the snowy pines.',
+    sky:[0x0b1946,0x546fa5,0xffad83], fog:[.013,0x637baf], hemi:[0xd0e6ff,0x848fd5,.98], sun:[0xffe2bf,1.14],
+    deck:[0xc4e4ff,0xd4eaff], rail:0xc52c39, under:0x233d67, peg:0xe5462e, hit:0xc42b44, slider:['#d33242','#203757'],
+    goo:{color:0x65b3df,glow:0x1c4680,ice:true}, ground:['#bddbff','#95bbe9','rgba(255,255,255,.18)'],
+    deckTex:'ice', snow:true, stars:true, hw:.25, scenery:'snowfall', music:{tr:2,bpm:-3,lead:'triangle',mallet:true} },
 ];
 // The sequence establishes each world's driving rhythm. The existing seed still
 // varies turns, obstacle positions, lanes and phases. Friend rooms retain classic layouts.
 const SOLO_ROUTES = {
+  snowfall: [
+    ['Lantern Run', 'boost curve rollers chicane sliders boost curve'],
+    ['Parcel Rush', 'drums icefield curve jump pegs boost narrow'],
+    ['Midnight Bells', 'swings curve shutters launchLane boost spinners chicane'],
+    ['Sleigh Bell Cup', 'jump drums curve rollers icefield boost narrow sliders'],
+  ],
   pool: [
     ['Break Shot', 'boost pinball curve pegs chicane spinners'],
     ['Corner Pocket', 'rollers narrow boost swings curve shutters jump'],
@@ -1836,15 +1880,18 @@ const SOLO_ROUTES = {
     ['Volcanic Finale', 'swings shutters launchLane rollers narrow boost curve pegs'],
   ],
 };
-// Late heats revisit their own signature obstacles in a longer closing sector.
-// Reuse only mechanics already in the heat, keeping adjacent rounds distinct.
-for (const heats of Object.values(SOLO_ROUTES)){
-  for (const stage of [2,3]){
-    const sections = heats[stage][1].split(' ');
-    const obstacles = sections.filter(k=>!['curve','chicane','boost','narrow'].includes(k));
-    const extra = stage===2 ? ['chicane',obstacles[0],obstacles[1]]
-      : ['boost',obstacles[1],'curve',obstacles[0],obstacles[2],'chicane',obstacles[1]];
-    heats[stage][1] = sections.concat(extra).join(' ');
+// Each world rotates through four different new challenges. Keep this catalog
+// stable for previews. The generator remixes the order for each actual race.
+const challenges=['bounce','punch','weave','bridges'];
+for (const [world,heats] of Object.entries(SOLO_ROUTES)){
+  const offset = world==='snowfall'?0:[...world].reduce((n,c)=>n+c.charCodeAt(0),0)%4;
+  for (const [stage,heat] of heats.entries()){
+    const sections=heat[1].split(' ');
+    const obstacles=sections.filter(k=>!['curve','chicane','boost','narrow'].includes(k));
+    const extra=[challenges[(offset+stage)%4],stage===1?'chicane':'boost'];
+    if(stage>=2) extra.push('chicane',obstacles.at(-1),obstacles[0]);
+    if(stage===3) extra.push('curve',obstacles[1],obstacles[2],'boost');
+    heat[1]=sections.concat(extra).join(' ');
   }
 }
 const WORLD_BY = Object.fromEntries(WORLDS.map(w => [w.id, w]));
@@ -2351,7 +2398,21 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   };
   const pickSign = () => h > 0.5 ? -1 : h < -0.5 ? 1 : (rnd() < .5 ? -1 : 1);
 
+  const bridges=[];
   const F_ = {
+    bridges(){
+      // Two offset spans with no floor on the open side.
+      const first=rnd()<.5?-1:1;
+      for(const side of [first,-first]){
+        straight(14);
+        const s0=sNow();
+        for(let i=0;i<20;i++)push(0,BASE_SLOPE,0);
+        const s1=sNow();
+        bridges.push({s0,s1,side});
+        gemLine(s0-5,s1,side*baseHW*.5,7);
+        straight(6);
+      }
+    },
     curve(){ const s0 = sNow(), len = 24 + rnd() * 14, a = pickSign() * (0.7 + rnd() * 0.8); curve(len, a); gemLine(s0 + len * .3, s0 + len * .7, -Math.sign(a) * baseHW * .62, 5); },
     chicane(){ curve(30 + rnd() * 6, (rnd() < .5 ? -1 : 1) * (0.55 + rnd() * .25), 2); },
     pegs(){
@@ -2491,7 +2552,21 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
     ['fork', 'fork', 'spinners', 'jump', 'jump', 'sliders', 'pinball', 'narrow'],
     ['fork', 'spinners', 'jump', 'sliders', 'pinball', 'curve', 'fork', 'pegs'],
   ][stage].slice();
-  if (route) feats = route[1].split(' ');
+  if (route){
+    feats = route[1].split(' ');
+    // Hold the opening cue. Breakwater's tutorial landmarks stay in place.
+    if (!(W.id==='coast' && stage===0)){
+      const order=mulberry32(seed^0x51f5);
+      const pool=shuffle(feats.slice(1),order);
+      feats.length=1;
+      while(pool.length){
+        const prev=feats.at(-1);
+        const ix=pool.findIndex(k=>k!==prev && !(prev==='jump' && k==='bridges') &&
+          !(k==='jump' && prev==='bridges') && !(k==='boost' && prev==='boost'));
+        feats.push(pool.splice(ix<0?0:ix,1)[0]);
+      }
+    }
+  }
   else {
     if (W.add){ feats.push(...W.add); const ci = feats.indexOf('curve'); if (ci >= 0 && feats.length > 8) feats.splice(ci, 1); }
     feats = shuffle(feats, rnd);
@@ -2533,7 +2608,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   return {
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
-    ...(zen ? {loop} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
+    ...(route ? {bridges} : {}), ...(zen ? {loop} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
       let f = s / DS; if (f < 0) f = 0; const max = n - 1.001; if (f > max) f = max;
       const i = f | 0, j = i + 1, t = f - i;
@@ -2598,6 +2673,10 @@ function buildTrackMeshes(tr){
       uv: i => i * DS / (curWorld.tabletop ? 6 : 4.2),
       col: i => { const s = i * DS; if (!tr.loop && (Math.abs(s - tr.finishS) < .65 || Math.abs(s - tr.startS) < .65)) return deckC; return Math.floor(s / 4.5) % 2 ? deckA : deckB; }
     }), MAT.deck);
+    if(tr.world==='snowfall'){
+      SnowVillage.rails(mesh,tr,a,b,stripGeo,edge,scnMat);
+      continue;
+    }
     if (curWorld.tabletop){
       Tabletop.surround(mesh,tr,a,b,stripGeo,edge,MAT,scnMat);
       continue;
@@ -2629,6 +2708,14 @@ function buildTrackMeshes(tr){
         }
       }
     }
+  }
+  for(const bridge of tr.bridges||[]){
+    const a=bridge.s0/DS-1,b=bridge.s1/DS, side=bridge.side;
+    const point=(d,h)=>i=>edge(tr,i,side*(d==='outer'?tr.HW[i]:d),h);
+    mesh(stripGeo(a,b,point(-.24,0),point('outer',0),{uv:i=>i/8,col:()=>deckA}),MAT.deck);
+    mesh(stripGeo(a,b,point(-.24,.035),point(-.08,.035)),scnMat('bridgeLip',0xffaf26,{side:THREE.DoubleSide}));
+    mesh(stripGeo(a,b,point('outer',0),point('outer',.42),{uv:i=>i/4}),MAT.rail,true);
+    mesh(stripGeo(a,b,point(-.24,0),point(-.24,-.36),{uv:i=>i/4}),MAT.under);
   }
   if (curbBlocks.length){
     const pal = curWorld.curbPal || (curWorld.id === 'savanna' ? [0xc8884e, 0xb5753d, 0x9f6434, 0xd8a36c] : curWorld.id === 'frost' ? [0x8ec5fc, 0xb8dcff, 0x6ba7e8, 0xdceeff] : curWorld.id === 'neon' ? [0x2de2ff, 0xff3df0, 0x7a6cff, 0x2de2c2] : curWorld.id === 'candy' ? [0xff6ea8, 0xffe066, 0x2de2c2, 0xb6f04a, 0xff9bd2] : curWorld.id === 'coast' ? [0xf5ebca, 0xd98b5f, 0x458b83, 0xe8c99b] : [0xc97b42, 0x8f5d38, 0x558a75, 0xe5a94c]);
@@ -2807,6 +2894,10 @@ function buildTrackMeshes(tr){
   for (let i = 0; i < tr.n; i++){ minY = Math.min(minY, tr.Y[i]); minX = Math.min(minX, tr.X[i]); maxX = Math.max(maxX, tr.X[i]); minZ = Math.min(minZ, tr.Z[i]); maxZ = Math.max(maxZ, tr.Z[i]); }
   if (tr.world === 'coast'){
     coast.shoreline(grp,tr,Quality.low);
+    return;
+  }
+  if (tr.world==='snowfall'){
+    SnowVillage.dress(grp,tr,Quality.low,lin,stripGeo,edge);
     return;
   }
   if (curWorld.tabletop){
@@ -3304,6 +3395,39 @@ SKINS.push(
       });
     } },
 );
+for(const [id,name,color,trim] of [
+  ['peppermint','Candy Twist','#da2336','#fff4cc'],
+  ['evergreen','Evergreen','#036758','#ffce60'],
+  ['solstice','Starfall','#99152e','#ffda7c']
+]){
+  SKINS.push({id,name,color,trim,cat:'classics',festive:true,price:Infinity,rough:.16,
+    draw(g,w,h){
+      g.fillStyle=color;g.fillRect(0,0,w,h);
+      g.strokeStyle=trim;g.fillStyle=trim;
+      if(id==='peppermint'){
+        g.lineWidth=w*.06;
+        for(let i=-6;i<10;i++){g.beginPath();g.moveTo(i*w/6,0);g.lineTo((i+4)*w/6,h);g.stroke();}
+      } else {
+        for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+          g.save();g.translate((i+.5)*w/6,(j+.5)*h/3);
+          if(id==='evergreen'){
+            for(let k=0;k<3;k++){
+              const v=(k-1)*h*.045;
+              g.beginPath();g.moveTo(0,v-h*.07);g.lineTo(w*.046,v+h*.035);g.lineTo(-w*.046,v+h*.035);g.fill();
+            }
+          }else{
+            g.lineWidth=w*.009;
+            for(let k=0;k<6;k++){
+              g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,h*.108);
+              g.moveTo(-w*.019,h*.072);g.lineTo(0,h*.044);g.lineTo(w*.019,h*.072);g.stroke();
+            }
+          }
+          g.restore();
+        }
+      }
+    }
+  });
+}
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -3483,6 +3607,7 @@ function setupStage(i, grid){
   buildTrackMeshes(G.track);
   const tr = G.track;
   tr.warnings = [
+    ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
     ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
     ...tr.pegs.slice(0,1).map(o=>({s:o.s,label:'Pegs'})),
@@ -3499,7 +3624,7 @@ function setupStage(i, grid){
   G.finish = []; G.stageT = 0; G.finishedAt = null; G.acc = 0; G.simT = 0; G.snapT = 0;
   G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = []; G.power = null; G.activePower = null; renderPower();
   G.run.lastPos = null;
-  G.q = G.zen ? 1 : G.mode === 'attract' ? 8 : Math.min(STAGES[i], G.racers.length - 1);
+  G.q = G.zen || G.trial ? 1 : G.mode === 'attract' ? 8 : Math.min(STAGES[i], G.racers.length - 1);
   for (const m of G.marbles) m.mesh.visible = false;
 
   let placement = grid;
@@ -3530,6 +3655,7 @@ function setupStage(i, grid){
 
 function resetRun(mode){
   clearRaceInput();
+  G.trial=null; $('hud').classList.remove('trial');
   G.zen = false;
   $('hud').classList.remove('zen-run');
   G.mode = mode; G.timers = []; G.spectating = false; G.paused = false;
@@ -3551,7 +3677,7 @@ function playerJuice(power, soft){
   if (!soft && power >= .62) Juice.hit = Math.max(Juice.hit, Math.min(.05, .028 + power * .015));
 }
 function styleHit(label){
-  if (G.zen || G.mode === 'attract' || !G.player || G.player.out || G.state !== 'race') return;
+  if (G.trial || G.zen || G.mode === 'attract' || !G.player || G.player.out || G.state !== 'race') return;
   if (label === 'Overtake' && G.simT > (G.run.passTime || 0)){
     G.run.passTime = G.simT + .8;
     const cue = $('raceCue');
@@ -3680,7 +3806,7 @@ function tickPower(dt){
 }
 function placeOrbs(){
   G.orbs = [];
-  if (G.zen || G.mode !== 'solo' || !G.track || !trackGroup) return;
+  if (G.trial || G.zen || G.mode !== 'solo' || !G.track || !trackGroup) return;
   const tr = G.track, span = tr.finishS - tr.startS;
   if (span < 28) return;
   const kinds=['freeze','shield','shatter','magnet','nitro'];
@@ -3730,6 +3856,166 @@ function startAttract(){
   G.state = 'race';
   setHud(false);
 }
+
+// Earned-only seasonal rewards. Keep the existing coin, inventory and audio saves.
+function readWinter(key){
+  try {return JSON.parse(CG.load(key))||{};} catch {return {};}
+}
+function passProgress(){
+  const season=Winter.season(Winter.day());
+  const saved=readWinter('rollout_festive');
+  if (season && saved.season!==season) return {season,stars:0};
+  return {season,stars:clamp(Number(saved.stars)||0,0,180)};
+}
+function earnStars(n){
+  const progress=passProgress();
+  if (!progress.season || progress.stars>=180) return 0;
+  const before=progress.stars;
+  progress.stars=Math.min(180,before+n);
+  for(const tier of Winter.tiers){
+    if(before>=tier.need || progress.stars<tier.need) continue;
+    if(tier.skin && !G.owned.includes(tier.skin)) G.owned.push(tier.skin);
+    if(tier.coins) G.coins+=tier.coins;
+  }
+  CG.save('rollout_owned',JSON.stringify(G.owned));
+  CG.save('rollout_coins',G.coins);
+  CG.save('rollout_festive',JSON.stringify(progress));
+  return progress.stars-before;
+}
+function renderPass(){
+  const {stars,season}=passProgress(), next=Winter.tiers.find(t=>t.need>stars);
+  $('passDate').textContent=season?'Free · 1 Dec – 6 Jan UTC':'Pass closed · Returns 1 Dec';
+  $('passTotal').textContent=stars+' stars';
+  $('passMeter').value=stars;
+  $('passNext').textContent=next?(next.need-stars)+' to next reward':'Pass complete';
+  $('tierList').innerHTML=Winter.tiers.map(t=>'<li><span>'+t.need+' ★</span>'+
+    (t.skin?'<canvas width="84" height="84" data-id="'+t.skin+'"></canvas>':'<i class="coin"></i>')+
+    '<b>'+(t.skin?SKIN_BY[t.skin].name:t.coins+' coins')+'</b><em>'+(t.need<=stars?'Earned':'')+'</em></li>').join('');
+  for(const c of $('tierList').querySelectorAll('canvas'))drawPreview(c.getContext('2d'),c.dataset.id,0);
+}
+
+const boardURL=document.querySelector('meta[name=rollout-board]')?.content ||
+  (location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.() ? '/api/winter' : '');
+function personalBest(){
+  const r=readWinter('rollout_trial');
+  return r.date===Winter.day() && Array.isArray(r.codes) && r.codes.length ? r : null;
+}
+let boardSeq=0;
+async function loadBoard(submit=false){
+  const request=++boardSeq,best=personalBest();
+  const note=$('boardNote'),button=$('submitRun');
+  button.hidden=true; $('timeList').replaceChildren();
+  const offline='Offline · Personal times stay on this device.';
+  if(!boardURL){note.textContent=offline;return;}
+  note.textContent=submit?'Checking replay…':'Getting times…';
+  const cancel=new AbortController(), timer=setTimeout(()=>cancel.abort(),6500);
+  try{
+    const options={signal:cancel.signal,credentials:'omit',cache:'no-store'};
+    if(submit && best){
+      let key=CG.load('rollout_board_key');
+      if(!key){
+        key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+        CG.save('rollout_board_key',key);
+      }
+      Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({date:best.date,key,codes:best.codes})});
+    }
+    const response=await fetch(boardURL,options);
+    if(request!==boardSeq)return;
+    if(response.status===422){note.textContent='Replay did not match. Try a fresh run.';return;}
+    if(response.status===429){note.textContent='Please wait a minute and refresh.';return;}
+    if(!response.ok)throw Error();
+    const board=await response.json();
+    if(request!==boardSeq)return;
+    if(board.date!==Winter.day()){note.textContent='The course has changed. Check your device clock.';return;}
+    if(board.me && best){
+      best.alias=board.me.name;
+      CG.save('rollout_trial',JSON.stringify(best));
+    }
+    button.hidden=!best || !!best.alias;
+    note.textContent=board.me?'Verified · '+board.me.name+' · #'+board.me.place:
+      best?.alias?'Shared as '+best.alias:best?'Sharing sends your controls and publishes your time under a daily alias.':
+      board.rows.length?'Finish a run to share your time.':'No times yet. Set the first one.';
+    for(const row of board.rows){
+      const li=document.createElement('li');
+      for(const [tag,value] of [['span','#'+row.place],['b',row.name+(row.name===best?.alias?' · You':'')],['em',Winter.time(row.ticks)]]){
+        const el=document.createElement(tag);el.textContent=value;li.append(el);
+      }
+      $('timeList').append(li);
+    }
+  }catch{if(request===boardSeq)note.textContent=offline;}
+  finally{clearTimeout(timer);}
+}
+function openWinter(board=false,last=''){
+  boardSeq++;
+  showScreen('scrWinter');
+  $('passPanel').hidden=board; $('boardPanel').hidden=!board;
+  $('passTab').setAttribute('aria-pressed',String(!board));
+  $('boardTab').setAttribute('aria-pressed',String(board));
+  $('winterGo').textContent=board?(personalBest()?'Race your ghost':'Start daily run'):'Race Snowfall';
+  if(board){
+    const best=personalBest();
+    $('trialDate').textContent='Daily run · '+Winter.day()+' UTC';
+    $('trialLast').textContent=last||'Lantern Run';
+    $('trialBest').textContent=best?'Personal best · '+Winter.time(best.codes.length):'No personal time today';
+    loadBoard();
+  } else renderPass();
+  document.querySelector('.winter-body').scrollTop=0;
+}
+function startTrial(){
+  Sfx.ensure();resetRun('solo');
+  const date=Winter.day(),best=personalBest();
+  G.trial={date,codes:[],line:[],best:best?.line};
+  $('hud').classList.add('trial');
+  G.trackWorld='snowfall';applyWorld(G.trackWorld);
+  G.marbles=createMarbles([{slot:0,name:'You',skin:G.skin,isMe:true}]);
+  G.player=G.marbles[0];G.alive=[G.player];G.rival=null;
+  G.seed=Winter.seed(date);G.stage=0;
+  setRivalTag();buildTags();beginStage();
+  Winter.position(G.player,G.track);
+  if(G.trial.best){
+    const ghost=new THREE.Mesh(new THREE.SphereGeometry(R,16,12),
+      new THREE.MeshBasicMaterial({color:0x00b8a2,transparent:true,opacity:.45,depthWrite:false}));
+    ghost.userData.ownMat=true;ghost.visible=false;
+    G.trial.ghost=ghost;trackGroup.add(ghost);
+  }
+}
+function trialStep(){
+  const t=G.trial, p=G.player,i=t.codes.length;
+  G.simT=i*STEP;
+  const code=Winter.encode(p);
+  t.codes.push(code); Winter.apply(p,code);
+  stepMarble(p,STEP);
+  if(i%8===0)t.line.push([p.s,p.d,p.y]);
+  if(t.ghost){
+    const sample=t.best[Math.floor(i/8)];
+    t.ghost.visible=!!sample && Math.abs(sample[0]-p.s)>.8;
+    if(t.ghost.visible){
+      const [s,d,y]=sample,a=G.track.get(s,{});
+      t.ghost.position.set(a.x-Math.cos(a.h)*d,y+R,a.z+Math.sin(a.h)*d);
+    }
+  }
+  if(!p.done && t.codes.length<Winter.limit)return;
+  const win=p.done && Winter.day()===t.date;
+  const best=personalBest(), improved=win && (!best || t.codes.length<best.codes.length);
+  if(improved)CG.save('rollout_trial',JSON.stringify({date:t.date,codes:t.codes,line:t.line}));
+  const stars=win?earnStars(10):0;
+  const label=win?(improved?'Best · ':'Time · ')+Winter.time(t.codes.length)+(stars?' +'+stars+' ★':''):
+    p.done?'New course available':'Time limit reached';
+  if(win)Sfx.jingle(G.skin,true);
+  CG.gameplayStop();startAttract();renderStats();openWinter(true,label);
+}
+$('btnWinter').onclick=()=>openWinter();
+$('passTab').onclick=()=>openWinter();
+$('boardTab').onclick=()=>openWinter(true);
+$('submitRun').onclick=()=>loadBoard(true);
+$('refreshTimes').onclick=()=>loadBoard();
+$('winterBack').onclick=()=>{boardSeq++;showScreen('scrMenu');};
+$('winterGo').onclick=()=>{
+  boardSeq++;
+  if(!$('boardPanel').hidden){startTrial();return;}
+  G.world='snowfall'; CG.save('rollout_world',G.world);playSelected();
+};
 
 function startZen(){
   Sfx.ensure(); resetRun('solo');
@@ -3783,7 +4069,7 @@ function startHostGame(){
   Sfx.ensure(); resetRun('host');
   // New terrain is solo-only: older builds can still join the same friend rooms.
   const selected = playableWorld();
-  G.trackWorld = (selected === 'coast' || selected === 'copper' || WORLD_BY[selected]?.tabletop) ? 'toy' : selected;
+  G.trackWorld = (selected === 'coast' || selected === 'copper' || selected === 'snowfall' || WORLD_BY[selected]?.tabletop) ? 'toy' : selected;
   applyWorld(G.trackWorld);
   const humans = Net.roster.map(r => ({ slot: r.slot, name: r.name, skin: r.skin, isMe: r.slot === 0 }));
   G.marbles = createMarbles(humans);
@@ -3818,6 +4104,7 @@ function ranking(){
 }
 
 function onFinish(m){
+  if(G.trial){m.done=true;return;}
   if (G.mode === 'solo' && G.finish.length >= G.q) return;
   m.done = true; m.finIdx = G.finish.length; G.finish.push(m);
   if (m.isPlayer && G.mode !== 'attract' && m.finIdx < G.q) showThrough(m);
@@ -3916,6 +4203,7 @@ function presentEnd(last, qual, out){
 function finishRun(place, cleared){
   if (G.run.awarded || !place) return;
   G.run.awarded = true;
+  G.run.stars=earnStars(10+5*cleared+(place===1?10:0));
   if (place === 1) G.stats.wins++;
   G.stats.played = (G.stats.played | 0) + 1;
   if (place <= 3) Missions.hit('podium');
@@ -4023,6 +4311,7 @@ function stepMarble(m, dt){
   if (m.s > tr.endS - 1){ m.s = tr.endS - 1; m.vs = 0; }
   tr.get(m.s, SA);
 
+  if (!SA.floor && tr.bridges?.some(b=>m.s>=b.s0-DS/2 && m.s<b.s1-DS/2 && m.d*b.side>=-.24)) SA.floor=true;
   if (m.grounded){
     if (!SA.floor){ m.grounded = false; m.overGap = true; m.vy = Math.max(0, -prevSlope) * m.vs; m.y = prevY; m.airLeft = st.airJumps; }
     else {
@@ -4212,6 +4501,7 @@ function collideMarbles(){
 
 function respawn(m){
   const tr = G.track; let s = m.s - 8;
+  for(const b of tr.bridges||[]) if(m.s>=b.s0-2 && m.s<=b.s1+8) s=b.s0-10;
   for (const g of tr.gaps){ if (m.s > g.s0 - 2 && m.s < g.s1 + 6){ s = g.s0 - 16; break; } }
   s = Math.max(2, s);
   m.s = s; m.d = (Math.random() - .5) * .6; m.vs = 6; m.vd = 0;
@@ -4262,6 +4552,7 @@ function botThink(m){
     const ds = s.s - m.s;
     if (ds > -.5 && ds < 7) avoid(s.d + s.A * Math.sin(s.w * (G.simT + ds / Math.max(m.vs, 4)) + s.ph), s.hd + .55);
   }
+  for(const b of tr.bridges||[]) if(m.s>=b.s0-13 && m.s<b.s1) target=b.side*1.6;
   if (tr.hazards.length) target=RaceHazards.steer(tr.hazards,m,G.simT,target);
   target = clamp(target, lo, hi);
   m.input.steer = clamp((target - m.d) * 1.6 - m.vd * .5, -1, 1) * (.6 + .4 * m.skill);
@@ -4976,7 +5267,7 @@ $('btnCtrlReset').addEventListener('click', () => { Sfx.ensure(); Sfx.play('clic
 /* =========================================================
    UI
    ========================================================= */
-const SCREENS = ['scrMissions', 'scrDaily', 'scrLoad', 'scrMenu', 'scrHow', 'scrPerk', 'scrOut', 'scrResult', 'scrPause', 'scrSkins', 'scrFriends', 'scrLobby', 'scrWait', 'scrWorlds', 'scrSettings', 'scrProfile'];
+const SCREENS = ['scrWinter','scrMissions', 'scrDaily', 'scrLoad', 'scrMenu', 'scrHow', 'scrPerk', 'scrOut', 'scrResult', 'scrPause', 'scrSkins', 'scrFriends', 'scrLobby', 'scrWait', 'scrWorlds', 'scrSettings', 'scrProfile'];
 function showScreen(id){
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
   $('coach').hidden = !!id || !G.coaching;
@@ -5120,9 +5411,9 @@ function renderSkins(){
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.skin = sk.id;
     b.className = 'skin' + (sk.id === skinSel ? ' sel' : '') + (equipped ? ' eq' : '') + (owned ? '' : ' locked');
-    b.setAttribute('aria-label', sk.name + (equipped ? ', equipped' : owned ? ', owned' : ', ' + sk.price + ' coins'));
+    b.setAttribute('aria-label', sk.name + (equipped ? ', equipped' : owned ? ', owned' : sk.festive ? ', Festive pass' : ', ' + sk.price + ' coins'));
     b.setAttribute('aria-pressed', String(sk.id === skinSel));
-    b.innerHTML = '<canvas width="112" height="112" aria-hidden="true"></canvas><span>' + esc(sk.name) + '</span><small>' + (equipped ? 'EQUIPPED' : owned ? 'OWNED' : sk.price + ' COINS') + '</small>';
+    b.innerHTML = '<canvas width="112" height="112" aria-hidden="true"></canvas><span>' + esc(sk.name) + '</span><small>' + (equipped ? 'EQUIPPED' : owned ? 'OWNED' : sk.festive ? 'FESTIVE PASS' : sk.price + ' COINS') + '</small>';
     drawPreview(b.querySelector('canvas').getContext('2d'), sk.id, 40);
     b.addEventListener('click', () => {
       Sfx.jingle(sk.id); Sfx.play('click'); skinSel = sk.id; pendingSkin = null; renderSkins();
@@ -5144,6 +5435,11 @@ function renderSkins(){
   if (G.skin === sk.id){ act.textContent = 'Equipped'; act.disabled = true; $('skinNote').textContent = 'Ready for your next race.'; }
   else if (owned){ act.textContent = 'Equip'; act.disabled = false; $('skinNote').textContent = 'In your collection.'; }
   else {
+    if(sk.festive){
+      act.disabled=true;act.textContent='Festive pass';
+      $('skinNote').textContent=Winter.tiers.find(t=>t.skin===sk.id).need+' stars to unlock';
+      return;
+    }
     act.textContent = 'Buy · ' + sk.price + ' coins'; act.disabled = G.coins < sk.price;
     $('skinNote').textContent = G.coins >= sk.price ? 'Cosmetic finish' : 'Earn ' + (sk.price - G.coins) + ' more coins to unlock it.';
   }
@@ -5287,7 +5583,7 @@ function showPerks(first, onPick){
 }
 function earnHTML(){
   const e = G.run.earned || 0, chain = G.run.bestChain || 0;
-  return `<i class="coin"></i> +${e} coins` + (G.run.gems ? `, ${G.run.gems} grabbed on the track` : '') + (chain >= 2 ? `, best combo x${chain}` : '');
+  return `<i class="coin"></i> +${e} coins` + (G.run.stars?' · +'+G.run.stars+' ★':'') + (G.run.gems ? `, ${G.run.gems} grabbed on the track` : '') + (chain >= 2 ? `, best combo x${chain}` : '');
 }
 function showOut(){
   const p = G.player;
@@ -5751,6 +6047,7 @@ function openSettings(fromPause = false){
   showScreen('scrSettings');
 }
 function resetProgress(){
+  for(const key of ['rollout_trial','rollout_festive','rollout_board_key'])CG.save(key,'');
   G.coins = 0;
   G.stats = { wins: 0, best: 0, played: 0 };
   G.xp = 0; G.stars = {};
@@ -5912,7 +6209,7 @@ function updateHUD(dt){
   // rank chip shows which side of the cut you are on
   const chip = $('rankNum').parentElement, me = G.player;
   let zone = '';
-  if (!G.zen && me && focus === me && G.state === 'race'){
+  if (!G.trial && !G.zen && me && focus === me && G.state === 'race'){
     if (me.done) zone = 'safe';
     else if (G.stage === 3) zone = pos === 1 ? 'safe' : pos <= 3 ? 'edge' : '';
     else zone = pos <= G.q - 3 ? 'safe' : pos <= G.q ? 'edge' : 'danger';
@@ -5936,7 +6233,7 @@ function updateHUD(dt){
   }
   const lb = $('liveBoard');
   if (lb){
-    const showLb = !G.zen && !document.body.classList.contains('touch') && (G.state === 'race' || G.state === 'countdown');
+    const showLb = !G.trial && !G.zen && !document.body.classList.contains('touch') && (G.state === 'race' || G.state === 'countdown');
     lb.hidden = !showLb;
     if (showLb){
       const top5 = ranked.slice(0, 5);
@@ -5949,6 +6246,10 @@ function updateHUD(dt){
       }
       lb.innerHTML = rows.join('');
     }
+  }
+  if(G.trial){
+    $('stageLbl').textContent='Daily run';
+    $('thruLbl').textContent=Winter.time(G.trial.codes.length);
   }
   if (G.zen){
     $('stageLbl').textContent = 'Zen · '+curWorld.name;
@@ -6051,7 +6352,7 @@ function syncMeshes(dt){
     if (m.fx && !m.isPlayer && G.mode === 'solo') m.fx = 0;
     if (m.fx){ FX.burst(px, py, pz, m.fx > .7 ? 14 : 8, 1.3 + m.fx * 2, m.fx > .7 ? 3.2 : 1.8); m.fx = 0; }
     // Project on the sloping deck even on Low, where shadow maps are off.
-    const sit = mesh.visible && SA.floor && !m.falling;
+    const sit = mesh.visible && !m.falling && (SA.floor || tr.bridges?.some(b=>m.s>=b.s0-.25 && m.s<b.s1 && m.d*b.side>=-.24));
     const footprint = sit ? 1/(1+.38*Math.max(0,m.y-SA.y)) : 0;
     dummy.position.set(px-.055,SA.y+.053,pz-.025);
     dummy.rotation.set(-Math.PI/2+Math.atan(SA.slope), SA.h, 0, 'YXZ');
@@ -6148,7 +6449,7 @@ function cutLine(dt){
   // Solo only: a fight for the last spots slows the world for a moment at the line
   if (G.paused || G.adPause || REDUCE_MOTION) return dt;
   const p = G.player;
-  if (G.zen || G.mode !== 'solo' || G.state !== 'race' || !G.track || !p || p.done || !G.racers.includes(p)) { G.slowT = 0; return dt; }
+  if (G.trial || G.zen || G.mode !== 'solo' || G.state !== 'race' || !G.track || !p || p.done || !G.racers.includes(p)) { G.slowT = 0; return dt; }
   if (!G.slowUsed){
     const left = G.q - G.finish.length, toLine = G.track.finishS - p.s;
     if (left <= 2 && toLine > 0 && toLine < 5){
@@ -6195,6 +6496,15 @@ function update(dt){
       G.player.input.brake = false;
     }
     G.acc += dt; let n = 0;
+    if (G.trial){
+      while(G.acc>=STEP && n<10){
+        G.acc-=STEP;n++;
+        trialStep();
+        if(!G.trial)return;
+      }
+      if(n>=10)G.acc=0;
+      return;
+    }
     while (G.acc >= STEP && n < 10){ for (const m of G.racers) stepMarble(m, STEP); collideMarbles(); G.simT += STEP; G.acc -= STEP; n++; }
     if (n >= 10) G.acc = 0;
     for (const m of G.racers) if (m.human) m.input.dash = false;
@@ -6234,6 +6544,7 @@ if (window.RolloutNative){
   window.RolloutNative.bindNativeEvents({
     toast: msg => toast(msg),
     onBack: () => {
+      if($('scrWinter').classList.contains('on')){$('winterBack').click();return true;}
       if (G.state === 'race' || G.state === 'countdown'){
         togglePause(!G.paused);
         return true;
@@ -6270,6 +6581,7 @@ function frame(now){
     return;
   }
   update(dt);
+  if(!G.track)return;
   // Finish the actual solo field off-camera at fixed physics steps after a clear.
   // Never run ahead of another human, the pause menu or an ad break.
   if (G.mode === 'solo' && G.finishedAt != null && !G.paused && !G.adPause &&
@@ -6450,7 +6762,7 @@ function posterSetup(which){
         const t = buildTrack(seed, heat, world, true), classic = buildTrack(seed, heat, world);
         return { world, name, valid: !classic.hazards.length &&
           Object.keys(RaceHazards.labels).every(k=>sequence.includes(k)===t.hazards.some(o=>o.kind===k)) &&
-          t.route === name && t.features.join(' ') === sequence && t.finishS > 180 &&
+          t.route === name && t.features.slice().sort().join(' ') === sequence.split(' ').sort().join(' ') && t.finishS > 180 &&
           t.HW.every(n => Number.isFinite(n) && n >= 1.65) && t.F[0] === 1 &&
           (!sequence.includes('mud') || t.honey.length > 3) &&
           (!sequence.includes('launchLane') || t.launch.length > 0) &&
@@ -6472,7 +6784,7 @@ function posterSetup(which){
           dashT: p ? +p.dashT.toFixed(2) : 0,
           q: G.q, through: G.finish.length, slow: +((G.slowT || 0).toFixed(2)),
           finish: G.track ? +G.track.finishS.toFixed(1) : 0,
-          zen:G.zen, metres:G.zen ? G.run.metres + p.s - G.track.startS : null,
+          trialTicks:G.trial?.codes.length,zen:G.zen, metres:G.zen ? G.run.metres + p.s - G.track.startS : null,
           route: G.track?.route, terrainPatches: G.track?.honey.length,
           mem: navigator.deviceMemory || 0, sdkMuted: Sfx.sdkMuted,
         };

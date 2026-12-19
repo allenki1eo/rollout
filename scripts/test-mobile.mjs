@@ -195,7 +195,7 @@ try {
   await go(base, 390, 844, true);
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
-  assert(routes === 56, '56 valid authored heats and multiplayer generator unchanged');
+  assert(routes === 60, '60 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const tap = () => Promise.all([
