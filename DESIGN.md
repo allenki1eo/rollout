@@ -1,20 +1,14 @@
 # Rollout design notes
 
-Rollout is still a 30-marble knockout: four heats, a shrinking qualifying field, and one winner. The toy-box look, worlds, skins, and upgrade picks stay. This pass makes the race feel like a game you restart on purpose, and makes the build something CrazyGames can review.
+Rollout is still a 30-marble knockout: four heats, a shrinking qualifying field, and one winner. Coral Coast opens at sunset. Each group of crosscurrents starts with a translucent arch and alternating arrows painted on the track. The open centre keeps the path ahead visible.
 
-## Feel
+## Driving on a phone
 
-Hits were correct and quiet. Hard landings, bumpers, pegs, and marble clashes now throw a small spark burst, kick the camera, and (on the big ones) hold the sim for a few frames. Dashes and high speed leave a short trail behind the marble you are watching. Only that marble gets a trail, and sparks come from one shared point cloud, so phones are not drawing thirty ribbons.
+New players start on Breakwater. A short countdown leads straight into the first heat. A small prompt teaches steering, jumping and dashing. The yellow marker follows the marble and its ring stays on the deck during a jump. Near a hazard the HUD gives the distance and direction. Rank and the cut stay at the top. Audio lives in Settings.
 
-Coins, close overtakes, clean gap landings, and bumper pops feed one combo. The chain fades if you go quiet for a couple of seconds. A big chain is a happy-time moment, and the best chain pays a few extra coins at the end. Place is still what knocks you out. The combo is the reason to take the risky line.
+The camera follows the road height with a fraction of the marble’s rise. Contact shadows follow the slope on every quality setting. Landing pulses the ring, a pass flashes beside the rank, and the short trail is reserved for boosts. Shake defaults off. After a solo finish the remaining bots simulate faster until the cut. Multiplayer keeps the original clock.
 
-## Difficulty
-
-Bots now have a personality (safe lane, balanced, or the fast lane with the spinner) and a skill that scales with the heat. Heat 1 is a loose pack. The final is a sharp one. In solo, bots far ahead of you ease off a little and bots buried in the back get a small shove, so the photo at the line stays crowded. They do not get a boost for being near you in multiplayer.
-
-## First thirty seconds
-
-A brand-new player skips the menu and drops into heat 1. A yellow ring and a YOU tag sit on their marble, and a named rival wears a small tag of their own. A coach card points at that ring and asks for a steer or an accelerate, then a jump, then a dash, then gets out of the way. Skip is always there. Every solo race starts the same way: Play goes straight to the countdown, and the first upgrade pick waits until heat 2, so the opening is driving, not a menu. Marbles unlock with coins only; the build has no rewarded-ad buttons, since Basic Launch serves no ads. Pause is P only, because Escape leaves CrazyGames fullscreen. The daily reward waits until that first race is over, and invite links and instant multiplayer skip it. It opens by itself at most once each day, and only when a reward is ready. The Daily chip on the menu opens the sheet any time. The streak pays through day 7, then the next day starts day 1 of the next cycle, and a week badge counts finished cycles. After that, the menu offers the streak, three missions that change with the local date, and one weekly goal. Solo races also name a rival marble, leave a shield orb and a magnet orb after the coach is done, and pay the combo for a close graze. A photo finish in solo can briefly slow down. Multiplayer does not.
+On the home screen the selected world fills the artwork area. Race now starts the countdown. Daily rewards and missions open on request. The Garage sells cosmetic finishes for earned coins. Its Powers tab describes free pickups.
 
 ## Sessions
 
@@ -22,9 +16,9 @@ Play again is on the knockout and the podium. Progress (coins, skins, level, wor
 
 ## Graphics
 
-The game picks low graphics on very small devices, medium on phones and modest memory, and high otherwise. Low uses pixel ratio 1, no shadows, and fewer sparks and scenery pieces. Medium keeps small shadows and a 1.15 pixel-ratio cap. High caps the pixel ratio at 1.5. Settings and the pause screen can switch it. Volume, camera shake, touch sensitivity, joystick side, and an FPS counter are saved there too.
+The game picks low graphics on very small devices, medium on phones and modest memory, and high otherwise. Low uses pixel ratio 1, contact shadows only, and fewer sparks and scenery pieces. Medium keeps small shadows and a 1.15 pixel-ratio cap. High caps the pixel ratio at 1.5. Settings is available from the menu and while paused. Volume, camera shake, touch sensitivity, steering priority, and an FPS counter are saved there too.
 
-Settings also stores the control layout. Arrow keys are the default: Up accelerates, Down brakes, Left and Right steer, Space jumps, Shift dashes. WASD is the same set with the letters first. Custom rebinds each action to a primary key and an optional second key. Bindings use the physical key and show the letter the keyboard prints. Holding accelerate adds a push that fades out by speed 24, and steering gets looser, so the extra speed is a line choice. Brake scrubs down to a crawl. Dash stays a separate charged burst. The course wears a dashed chevron down the middle and a line of props just outside the rails, so the chase view reads as a track. On a phone the default has dedicated Go, Brake, Jump and Dash buttons, plus a drag-to-steer pad. Go and Brake are held; Jump and Dash are tapped. The optional Gestures layout keeps the original swipe up/down and double-tap Go gestures. Both layouts can mirror the steering side. The right mouse button accelerates. Hints, the coach, and How to play read the current keys.
+Settings also stores the control layout. Arrow keys are the default: Up accelerates, Down brakes, Left and Right steer, Space jumps, Shift dashes. WASD is the same set with the letters first. Custom rebinds each action to a primary key and an optional second key. Bindings use the physical key and show the letter the keyboard prints. Holding accelerate adds a push that fades out by speed 24, and steering gets looser, so the extra speed is a line choice. Brake scrubs down to a crawl. Dash stays a separate charged burst. Coral Coast uses a timber deck and painted rails. Chevrons there mark boosts and currents. The phone course is one touch surface. Speed is automatic. Drag to turn, swipe up to jump and down to brake. A short flick slows the marble briefly. Holding down keeps braking. Double-tap to dash. A single tap uses the current pickup after the 285 ms double-tap window. A second thumb can act without interrupting an ongoing turn. If both turn, the side selected in Settings gets priority. The old layout preference is superseded by gestures for everyone. Sensitivity, handedness and storage keys stay the same. The right mouse button accelerates. Hints, the coach, and How to play read the current keys.
 
 A profile chip on the menu holds the player name, a marble color, and games, wins, best place, level, and coins. When the CrazyGames user module is available and the player is logged in, the chip uses that username and avatar. Otherwise it keeps a guest profile on the device. Sign-in is a button that calls the SDK auth prompt. It never opens by itself.
 
@@ -38,11 +32,11 @@ Friends rooms hold up to 8 people. Bots fill the rest, and the host can start wh
 
 
 ## Mobile race program
-The returning-player menu puts the course ticket and Race now near the thumb. The ticket opens a compact World view with the four solo heat names and level locks. All five worlds use original GPT Image miniature dioramas, optimized as local WebP art; the race itself is still real-time 3D.
+The returning-player menu puts the course name and Race now near the thumb. The ticket opens a compact World view with the four solo heat names and level locks. All seven worlds use original GPT Image miniature dioramas, optimized as local WebP art; the race itself is still real-time 3D.
 
 Solo worlds now have ordered obstacle recipes, while seeded variation still controls lanes, turns and obstacle phases. Toy Box teaches boost lines and bumper timing; Savanna adds alternating clay pockets; Candy Canyon chains bumpers and an aerial coin line; Frost Peak alternates ice with clean recovery sections; Neon Night alternates launch lanes and full-track gaps. Each world retains four knockout heats. Friend rooms keep the prior seeded course generator and existing race protocol.
 
 ## Garage, pickups, and new courses
 - The garage has a catalog, collection filter, and equipped state. Purchases show the remaining balance before confirming, and equipping is separate. All skins are cosmetic and use the same physics. Existing coins, purchased marbles, and equipped-skin saves are retained. Reef Glass, Patina, and Tide Pool round out the catalog.
-- In solo races after the tutorial, collect Shield, Magnet or Nitro and trigger one with Power (or E unless rebound). Only one can be held or active. Shield blocks one hard rail impact or expires in 12 seconds; Magnet attracts nearby coins for 7 seconds; Nitro is one burst. Slots reset each heat. Friend rooms do not gain any solo pickup effects.
+- In solo races collect Shield, Magnet or Nitro and trigger one with a single tap (or E unless rebound). Only one can be held or active. Shield blocks one hard rail impact or expires in 12 seconds; Magnet attracts nearby coins for 7 seconds; Nitro is one burst. Slots reset each heat. Friend rooms do not gain any solo pickup effects.
 - Coral Coast brings a lighthouse skyline, coral stacks, and marked alternating cross-current strips. Copperworks brings a foundry skyline and staggered press gates. The seven worlds offer 28 named solo heats total, in the same 30-marble knockout format. Illustrations are local WebP cards; the tracks and props are rendered in real time.

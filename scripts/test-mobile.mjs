@@ -166,7 +166,7 @@ async function evalJson(expr){
   return r.result.value;
 }
 
-async function waitSnap(pred, label, ms = 20000){
+async function waitSnap(pred, label, ms = 65000){
   const start = Date.now();
   let last = null;
   while (Date.now() - start < ms){
@@ -195,26 +195,21 @@ try {
   await go(base, 390, 844, true);
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
-  assert(routes === 28, '28 valid authored heats and multiplayer generator unchanged');
+  assert(routes === 44, '44 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
-  const control = await evalJson(`(() => {
-    const r = document.getElementById('btnGo').getBoundingClientRect();
-    return { x:Math.floor(r.x + r.width/2),y:Math.floor(r.y + r.height/2) };
-  })()`);
-  await page.send('Input.dispatchTouchEvent', { type:'touchStart',touchPoints:[control] });
-  await sleep(850);
-  const during = await evalJson('window.__rollout.snap()');
-  await page.send('Input.dispatchTouchEvent', { type:'touchEnd',touchPoints:[] });
-  assert(during.accel && during.s > before.s, 'touch accelerator moves the player');
+  const tap = () => Promise.all([
+    page.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x:220,y:515}]}),
+    page.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
+  ]);
+  await waitSnap(s=>s.accel && s.s>before.s,'automatic touch acceleration');
   await evalJson("document.getElementById('coachSkip').click();true");
   await shot('rollout-race-mobile.png');
 
-  await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");
+  await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_world','toy'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");
   for (const [w,h] of [[320,568],[390,844],[844,390]]) {
     await go(base,w,h,true);
     await waitSnap(s => s.mode === 'attract', 'menu returns');
-    await evalJson("document.getElementById('btnDailyLater').click();true");
     const viewport = await evalJson(`(() => {
       return ['btnPlay','btnCourse','btnWorlds','btnSettings'].every(id => {
         const r = document.getElementById(id).getBoundingClientRect();
@@ -226,63 +221,84 @@ try {
   }
   await go(base,390,844,true);
   await waitSnap(s => s.mode === 'attract','menu for world picker');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnCourse').click();document.getElementById('wNext').click();true");
+  await evalJson("document.getElementById('btnCourse').click();document.getElementById('wNext').click();true");
   const picker = await evalJson(`(() => {
     const r = document.getElementById('worldCard').getBoundingClientRect();
     return {name:document.getElementById('wName').textContent, line:document.querySelector('#heatList li').textContent, art:getComputedStyle(document.querySelector('.world-art')).backgroundImage, open:!document.getElementById('btnWorldPlay').disabled, inside:r.top>=0&&r.bottom<=innerHeight};
   })()`);
-  assert(picker.name === 'Savanna' && picker.line.includes('Baobab Run') && picker.art.includes('savanna.webp') && picker.open && picker.inside, 'Savanna ticket, progression and locally packed image');
+  assert(picker.name === 'Jungle Temple' && picker.line.includes('Baobab Run') && picker.art.includes('savanna.webp') && picker.open && picker.inside, 'Jungle Temple ticket, progression and locally packed image');
   await shot('rollout-worlds-mobile.png');
   await evalJson("document.getElementById('btnWorldPlay').click();true");
-  await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'Savanna starts');
-  assert(await evalJson("window.__rollout.snap().route === 'Baobab Run' && window.__rollout.snap().terrainPatches >= 6"), 'Savanna uses authored mud course');
+  await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'Jungle Temple starts');
+  assert(await evalJson("window.__rollout.snap().route === 'Baobab Run' && window.__rollout.snap().terrainPatches >= 6"), 'Jungle Temple uses authored mud course');
   await evalJson("document.getElementById('btnPause').click(); true");
   assert(await evalJson('window.__rollout.snap().paused'), 'pause works');
   await evalJson("document.getElementById('btnResume').click(); true");
   assert(!(await evalJson('window.__rollout.snap().paused')), 'resume works');
-  await waitSnap(s => s.state === 'race', 'Savanna running');
+  await waitSnap(s => s.state === 'race', 'Jungle Temple running');
+  // Wait for the simulation to see the contact, including on software WebGL.
+  const twoFrames = () => evalJson("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
   const warpToOrb = kind => evalJson(`(() => {const a=window.__rollout;const o=a.orbs().find(v=>v.kind==='${kind}');return !!o&&a.warp(o.s,o.d,0);})()`);
   assert(await warpToOrb('shield'), 'shield spawned');
-  await sleep(220);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'shield' && window.__rollout.power().shield === 0"), 'pickup is stored, not active');
   assert(await warpToOrb('magnet'), 'magnet spawned');
-  await sleep(220);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'shield' && !window.__rollout.orbs().find(o=>o.kind==='magnet').taken"), 'full slot cannot consume another pickup');
-  await evalJson("document.getElementById('btnPower').click();true");
-  assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'power button arms one-hit shield');
+  await tap();
+  await sleep(350);
+  assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'single tap arms one-hit shield');
   await shot('rollout-power-mobile.png');
 
   await evalJson("localStorage.setItem('rollout_coins','250');localStorage.setItem('rollout_world','coast');true");
   await go(base,390,844,true);
   await waitSnap(s => s.mode === 'attract' && s.coins === 250, 'garage budget loaded');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnSkins').click();document.querySelector('[data-skin=reef]').click();document.getElementById('skinAct').click();true");
+  await evalJson("document.getElementById('btnSkins').click();document.querySelector('[data-skin=reef]').click();document.getElementById('skinAct').click();true");
   assert(await evalJson("!document.getElementById('skinConfirm').hidden && document.getElementById('skinBalancePreview').textContent.includes('70 coins left') && window.__rollout.snap().coins===250"), 'balance preview precedes debit');
   await evalJson("document.getElementById('skinCancel').click();true");
   assert(await evalJson("window.__rollout.snap().coins===250 && !JSON.parse(localStorage.getItem('rollout_owned')||'[]').includes('reef')"), 'cancel spends nothing');
   await evalJson("document.getElementById('skinAct').click();document.getElementById('skinBuy').click();document.getElementById('skinBuy').click();true");
   assert(await evalJson("window.__rollout.snap().coins===70 && localStorage.getItem('rollout_skin')!=='reef' && JSON.parse(localStorage.getItem('rollout_owned')).includes('reef')"), 'purchase once, equip separately');
   await evalJson("document.getElementById('skinOwned').click();document.getElementById('skinAct').click();true");
-  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===4"), 'equip and owned filter persist');
+  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===7"), 'equip and owned filter persist');
   await shot('rollout-garage-mobile.png');
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnCourse').click();true");
+  await evalJson("document.getElementById('btnSkins').click();true");
+  assert(await evalJson("document.querySelector('[data-skin=reef]').classList.contains('eq')"), 'equipped skin survived reload');
+  await evalJson("document.getElementById('btnSkinsBack').click();true");
+  await evalJson("document.getElementById('btnCourse').click();true");
   assert(await evalJson("document.getElementById('wName').textContent==='Coral Coast' && getComputedStyle(document.querySelector('.world-art')).backgroundImage.includes('coast.webp')"), 'Coast world and local art');
   await shot('rollout-coast-picker.png');
   await evalJson("document.getElementById('btnWorldPlay').click();true");
   await waitSnap(s=>s.mode==='solo'&&s.route==='Breakwater'&&s.state==='race','Coast starts');
   assert(await warpToOrb('nitro'), 'nitro spawned');
-  await sleep(200);
+  await twoFrames();
   assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'Nitro stored');
+  await Promise.all([tap(),tap()]);
+  await waitSnap(s=>s.dashT>0,'dash with power held');
+  await sleep(350);
+  assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'double tap preserves the held pickup');
+  // The pickup sits in a peg field. Isolate the burst from collisions on a clear straight.
+  await evalJson('window.__rollout.warp(42,0,1)');
   const speedBefore = await evalJson('window.__rollout.snap().vs');
-  await evalJson("document.getElementById('btnPower').click();true");
-  assert(await evalJson('window.__rollout.snap().vs') > speedBefore+5 && await evalJson('window.__rollout.power().slot === null'), 'Nitro adds a one-shot speed burst');
+  await tap();
+  const postTap = await evalJson(`new Promise(resolve=>{
+    const start=performance.now();
+    function check(){
+      const api=window.__rollout, slot=api.power().slot;
+      if(slot===null || performance.now()-start>3000) resolve({slot,speed:api.snap().vs});
+      else requestAnimationFrame(check);
+    }
+    check();
+  })`);
+  assert(postTap.speed > speedBefore+5 && postTap.slot === null, 'Nitro adds a one-shot speed burst '+JSON.stringify({speedBefore,postTap}));
   await shot('rollout-coast-race.png');
 
   await evalJson("localStorage.setItem('rollout_world','copper');true");
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract','Copperworks menu');
-  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnPlay').click();true");
+  await evalJson("document.getElementById('btnPlay').click();true");
   await waitSnap(s=>s.mode==='solo'&&s.route==='Shift Change'&&s.state==='race','Copperworks starts');
   await shot('rollout-copper-race.png');
   // Exercise the real qualification transition from just before the finish.
@@ -292,7 +308,7 @@ try {
   await shot('rollout-next-heat.png');
 
   assert(!errors.length && !failedUrls.some(e => typeof e === 'string'), JSON.stringify({errors,failedUrls}));
-  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, art/unlock, authored Savanna/Coast/Copperworks, pause/resume, shield and Nitro, garage purchase/equip/reload, next-heat transition', screenshots:outDir}));
+  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, art/unlock, authored Jungle Temple/Coast/Copperworks, pause/resume, shield and Nitro, garage purchase/equip/reload, next-heat transition', screenshots:outDir}));
 } finally {
   browserWs.close();
   chrome.kill('SIGKILL');

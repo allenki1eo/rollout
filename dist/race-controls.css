@@ -1,72 +1,73 @@
-/* Race hardware: one thumb on steering, the other on four labeled actions. */
-.touch-actions{
-  --key-size:clamp(47px,14vw,64px);--key-gap:8px;
-  position:absolute;display:none;pointer-events:none;z-index:11;
-  left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
-  grid-template-columns:repeat(2,var(--key-size));grid-auto-rows:var(--key-size);gap:var(--key-gap);
+/* One timing strip. The road below it stays clear. */
+.hud:not(.on){visibility:hidden}
+#hud .hud-top{
+  top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);
+  display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:10px;max-width:570px;margin:auto;
+  align-items:center;isolation:isolate
 }
-body.joy-left .touch-actions{left:auto;right:calc(env(safe-area-inset-right,0px) + 12px)}
-body.touch .touch-actions{display:grid}
-@media (hover:none),(pointer:coarse){.touch-actions{display:grid}}
-.touch-actions .pit-button{
-  position:relative;display:grid;align-content:center;justify-items:center;gap:2px;box-sizing:border-box;
-  width:100%;height:100%;padding:3px;border:1px solid #ffffff50;border-radius:12px;
-  background:#243636;color:#fff4db;box-shadow:0 3px 0 #111d1d;
-  font:700 11px/1 'Fredoka',sans-serif;letter-spacing:.04em;text-transform:uppercase;
-  touch-action:none;pointer-events:auto;cursor:pointer
+#hud .chip,#hud .icon-btn{box-shadow:none;border:0;border-radius:4px;background:var(--glass);color:white;animation:none}
+#hud .rank{display:flex;align-items:baseline;justify-content:center;min-width:0;padding:0 3px;height:44px;border-bottom:3px solid var(--signal)}
+#hud .rank.safe{border-color:var(--mint)}
+#hud .rank.danger{border-color:var(--berry)}
+#hud #rankNum{font:var(--race);font-size:34px;line-height:39px;color:white}
+#hud #rankOf{display:block;color:white;margin-left:2px;font:var(--race);font-size:15px}
+#hud #rankSuf,#btnMusic,#btnMute{display:none}
+#hud .hud-btns{margin:0}
+#hud #btnPause{width:44px;height:44px}
+#hud .strip{order:0;padding:3px 9px 5px;width:100%;height:44px;max-width:none;position:relative}
+#hud .strip-head{align-items:center;font:var(--race);text-transform:uppercase;font-size:clamp(14px,4vw,16px);line-height:22px;gap:6px}
+#stageLbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#thruLbl{white-space:nowrap;color:var(--signal)}
+#hud .strip-bar{margin:5px 5px 0 0;background:#56697b;height:3px}
+#hud .strip-bar::after{right:-6px;top:-4px;height:12px;width:9px;background-size:6px 6px}
+#hud .strip-bar::before{content:'';position:absolute;inset:0;background:var(--signal);transform-origin:left;transform:scaleX(var(--distance,0))}
+#hud .dot{display:none}
+#hud .dot.me,#hud .dot.friend{display:block;background:var(--signal);width:10px;height:10px;margin:-5px 0 0 -5px;box-shadow:0 0 0 1.5px var(--ink)}
+#hud .dot.friend{background:white;width:6px;height:6px;margin:-3px}
+#hud .chip.coins,#hud .chip.combo,#raceCue,#approach:not(:empty){
+  position:absolute;display:flex;align-items:center;gap:5px;top:48px;left:0;padding:2px 6px;
+  font:var(--race);font-size:14px;background:var(--glass);border-radius:4px;line-height:18px;text-transform:uppercase
 }
-.pit-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.touch-actions #btnGo,body.touch .touch-actions #btnGo,body.joy-left .touch-actions #btnGo{
-  position:relative;inset:auto;width:100%;height:100%;background:#ffcf39;color:#182622;
-  box-shadow:0 3px 0 #9c6917;font:400 12px/1 Bungee,sans-serif;opacity:1
+#hud .chip.combo{left:auto;right:0;color:var(--mint)}
+#comboNum{font:inherit}
+#raceCue{opacity:0;color:var(--mint);top:84px;transition:opacity .15s}
+#raceCue.visible{opacity:1}
+#approach:not(:empty){width:max-content;max-width:100%;left:50%;transform:translateX(-50%);color:var(--signal);text-align:center}
+#fps{left:auto;right:12px;top:calc(env(safe-area-inset-top) + 98px);transform:none}
+#banner{font:var(--race);text-transform:uppercase;font-size:clamp(40px,10vh,84px);text-shadow:0 3px 0 var(--ink);top:20%}
+#banner.small{font-size:clamp(23px,6vh,42px)}
+#banner sub{font:600 16px Barlow,sans-serif}
+#hud.on ~ #toast{top:calc(env(safe-area-inset-top) + 82px);bottom:auto;max-width:80%;width:max-content;font:600 14px/1.2 Barlow,sans-serif;border-radius:4px;background:var(--glass);padding:7px 10px;white-space:normal;pointer-events:none}
+#hud.on ~ #coach{width:max-content;max-width:92vw;top:calc(env(safe-area-inset-top) + 99px);bottom:auto;flex-direction:row;background:var(--glass);border-radius:5px;gap:0}
+#coach .coach-card{box-shadow:none;padding:7px 12px;text-align:left;background:none;animation:none}
+#coachTitle{font:var(--race);font-size:18px;text-transform:uppercase}
+#coach .coach-card p{font-size:14px;margin:0}
+#coachKeys:empty{display:none}
+#coach #coachSkip{font:600 14px Barlow,sans-serif;color:var(--signal);box-shadow:none;min-height:44px;padding:8px 12px}
+#app:has(#coach:not([hidden])) #banner.pop{top:29%}
+
+/* Race information is passive. Every point below the pause icon is road. */
+#hud{--glass:rgba(17,18,26,.76);--signal:#ffca66}
+#telemetry{
+  pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
+  font:var(--race);font-size:15px;letter-spacing:.04em;text-align:center;text-transform:uppercase;
+  color:white;text-shadow:0 1px 3px #000,0 1px 8px #000;white-space:nowrap
 }
-.touch-actions #btnGo .go-ring,.touch-actions #btnGo small{display:none}
-.touch-actions .pit-brake{background:#713e36}
-.touch-actions .pit-dash{overflow:hidden}
-.touch-actions .pit-dash.ready{background:#b4edcf;color:#132b27}
-.touch-actions .pit-dash[aria-disabled=true]{background:#263434;color:#c3d0c8}
-.pit-dash i{position:absolute;inset:auto 0 0;height:4px;transform:scaleX(var(--charge,0));transform-origin:left;background:#78cdb0;pointer-events:none}
-.pit-dash.ready i{background:#306454}
-.touch-actions .pit-button:active,.touch-actions .pit-button.held{transform:translateY(2px);box-shadow:0 1px 0 #121b1b}
-.pit-button:focus-visible,#scrSettings button:focus-visible,#scrSettings summary:focus-visible{outline:2px solid #1ec999;outline-offset:3px}
-body.touch-gestures .touch-actions{grid-template-columns:74px;grid-auto-rows:74px}
-body.touch-gestures .pit-jump,body.touch-gestures .pit-brake,body.touch-gestures .pit-dash{display:none}
-body.touch-gestures .touch-actions #btnGo{border-radius:50%}
-body.touch-gestures .touch-actions #btnGo.charged small,body.touch-gestures .touch-actions #btnGo .go-ring{display:block}
-body.touch-gestures .touch-actions #btnGo svg{display:none}
-body:not(.touch-gestures) .steer-pad{width:min(37vw,154px);bottom:calc(env(safe-area-inset-bottom,0px) + 17px)}
-body:not(.touch-gestures) .steer-track{border-radius:12px}
-body:not(.touch-gestures) .steer-track i{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:9px}
-body.touch:not(.touch-gestures) #btnPower{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
-body.touch:not(.touch-gestures) .coach{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
-.settings-pit .pit-heading{position:sticky;z-index:2;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);text-align:left;padding-block:6px;border-bottom:1px solid #ffffff30}
-.settings-pit .pit-heading h2{margin:0}
-.settings-pit .pit-heading p{margin:0 0 4px;color:#afd1bc;font-size:10px;font-weight:700;letter-spacing:.14em}
-.settings-pit .pit-heading .btn{min-height:44px;margin:0;padding:6px 12px;font-size:13px}
-.settings-pit .set-h{font:700 10px/1.1 'Fredoka',sans-serif;text-align:left;letter-spacing:.13em;text-transform:uppercase;color:#b8d4c7;margin:12px 0 2px;padding-top:12px;border-top:1px solid #ffffff30}
-.settings-pit .set-h:first-child{border-top:0;margin-top:0;padding-top:0}
-.settings-pit .set-row{min-height:44px;gap:7px}
-.settings-pit .set-seg button,.settings-pit .tog{min-height:40px}
-.settings-pit .set-row input[type=range]{min-width:80px}
-.settings-pit .keyboard-settings{border:1px solid #ffffff40;border-radius:6px;padding:0 9px;margin-top:5px}
-.settings-pit summary{cursor:pointer;min-height:42px;padding-block:12px}
-.settings-pit .keyboard-settings[open]{padding-bottom:10px}
-@media(max-height:520px) and (orientation:landscape){
- .touch-actions{--key-size:48px;--key-gap:5px}
- body.touch:not(.touch-gestures) .coach{width:min(44vw,340px);bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}
- body.touch:not(.touch-gestures) #btnPower{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+#powerReadout{color:var(--mint);margin-bottom:6px;background:var(--glass);padding:3px 7px;border-radius:3px}
+#dashMeter i{display:block;width:92px;margin:4px auto 0;height:4px;background:#282127ac;box-shadow:0 1px 2px #0006}
+#dashMeter i::after{content:'';display:block;height:100%;background:var(--signal);transform-origin:left;transform:scaleX(var(--charge))}
+body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
+.touch #coachSkip,.touch #coachKeys{display:none}
+.touch #hud.on ~ #coach{top:auto;bottom:calc(env(safe-area-inset-bottom) + 93px);pointer-events:none}
+.touch #coach .coach-card{display:flex;align-items:center;gap:8px;pointer-events:none}
+.touch #coachTitle{color:var(--signal)}
+.touch #app:has(#coach:not([hidden])) #banner.pop{top:21%}
+@media (orientation:landscape) and (max-height:520px){
+  #hud .hud-top{max-width:none;top:calc(env(safe-area-inset-top) + 6px)}
+  #hud .strip{max-width:282px;justify-self:center}
+  #hud.on ~ #toast{max-width:27vw;left:auto;right:10px;transform:none}
+  .touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc(env(safe-area-inset-left) + 12px);transform:none}
+  #banner{top:30%}
 }
-.settings-pit .set-list{grid-template-columns:minmax(0,1fr)}
-.settings-pit .set-row{min-width:0;padding:6px 8px 6px 11px}
-.settings-pit .set-row>span:first-child{min-width:0;flex:0 1 auto}
-.settings-pit .set-row input[type=range]{width:90px;min-width:0;flex:1 1 90px}
-.settings-pit .set-row .icon-btn{width:42px;height:42px;flex:0 0 42px}
-.settings-pit .set-seg{gap:4px}
-.settings-pit .set-seg button{font-size:10px;padding-inline:8px}
-.settings-pit .set-list .set-quiet{margin:4px 3px 6px;text-align:left;font-size:13px}
-.settings-pit .set-seg:has(#btnResetYes){flex-wrap:wrap}
-@media(max-width:370px){
- .settings-pit .set-row{font-size:13px}
- .settings-pit .set-seg button{font-size:9px;padding-inline:6px}
- .settings-pit .set-row .icon-btn{width:40px;height:40px;flex-basis:40px}
-}
+@media(prefers-reduced-motion:reduce){#banner.pop,#banner.hold{animation-name:cueFade;animation-duration:1s}}
+@keyframes cueFade{0%,75%{opacity:1}100%{opacity:0}}

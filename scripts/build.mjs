@@ -9,6 +9,7 @@ process.chdir(root);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await cp('index.html', path.join(dist, 'index.html'));
+await cp('coast.js', path.join(dist, 'coast.js'));
 await cp('mobile-native.js', path.join(dist, 'mobile-native.js'));
 await cp('race-program.css', path.join(dist, 'race-program.css'));
 await cp('race-controls.css', path.join(dist, 'race-controls.css'));
