@@ -1,0 +1,27 @@
+{
+  "appId": "tz.co.hanki.rollout",
+  "appName": "Rollout",
+  "webDir": "dist",
+  "backgroundColor": "#0d1020",
+  "android": {
+    "backgroundColor": "#0d1020",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#0d1020",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0d1020",
+      "overlaysWebView": true
+    }
+  }
+}

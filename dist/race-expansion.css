@@ -38,7 +38,7 @@
 #powerGuide i{font:var(--race);text-align:center;min-width:46px;font-size:36px}
 @media (max-width:590px) and (orientation:portrait){
   #scrSkins .shop{padding-inline:14px}
-  .shop-body{grid-template-columns:1fr;gap:5px}
+  .shop-body{grid-template-columns:minmax(0,1fr);gap:5px}
   .shop-preview{display:grid;grid-template-columns:34% 1fr;gap:15px;min-height:115px;text-align:left}
   .shop-preview canvas{width:100%;height:auto;max-width:145px}
   .garage-selection{justify-items:start}
@@ -83,3 +83,14 @@
   #powerGuide b{font-size:20px}
   #powerGuide i{float:right;font-size:23px}
 }
+
+/* 4 new diorama worlds thumbnails & multi-category Garage tabs */
+[data-world="observatory"]{--art:url('art/worlds/observatory.webp')}
+[data-world="rooftops"]{--art:url('art/worlds/rooftops.webp')}
+[data-world="zen"]{--art:url('art/worlds/zen.webp')}
+[data-world="foundry"]{--art:url('art/worlds/foundry.webp')}
+:is([data-world="observatory"],[data-world="rooftops"],[data-world="zen"],[data-world="foundry"]) .world-art .wicon{display:none}
+.garage-catalog{min-width:0}
+#skinTabs{gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#skinTabs button{flex:none}
+.garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}

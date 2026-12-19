@@ -195,7 +195,7 @@ try {
   await go(base, 390, 844, true);
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
-  assert(routes === 28, '28 valid authored heats and multiplayer generator unchanged');
+  assert(routes === 44, '44 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const tap = () => Promise.all([
@@ -226,16 +226,16 @@ try {
     const r = document.getElementById('worldCard').getBoundingClientRect();
     return {name:document.getElementById('wName').textContent, line:document.querySelector('#heatList li').textContent, art:getComputedStyle(document.querySelector('.world-art')).backgroundImage, open:!document.getElementById('btnWorldPlay').disabled, inside:r.top>=0&&r.bottom<=innerHeight};
   })()`);
-  assert(picker.name === 'Savanna' && picker.line.includes('Baobab Run') && picker.art.includes('savanna.webp') && picker.open && picker.inside, 'Savanna ticket, progression and locally packed image');
+  assert(picker.name === 'Jungle Temple' && picker.line.includes('Baobab Run') && picker.art.includes('savanna.webp') && picker.open && picker.inside, 'Jungle Temple ticket, progression and locally packed image');
   await shot('rollout-worlds-mobile.png');
   await evalJson("document.getElementById('btnWorldPlay').click();true");
-  await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'Savanna starts');
-  assert(await evalJson("window.__rollout.snap().route === 'Baobab Run' && window.__rollout.snap().terrainPatches >= 6"), 'Savanna uses authored mud course');
+  await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'Jungle Temple starts');
+  assert(await evalJson("window.__rollout.snap().route === 'Baobab Run' && window.__rollout.snap().terrainPatches >= 6"), 'Jungle Temple uses authored mud course');
   await evalJson("document.getElementById('btnPause').click(); true");
   assert(await evalJson('window.__rollout.snap().paused'), 'pause works');
   await evalJson("document.getElementById('btnResume').click(); true");
   assert(!(await evalJson('window.__rollout.snap().paused')), 'resume works');
-  await waitSnap(s => s.state === 'race', 'Savanna running');
+  await waitSnap(s => s.state === 'race', 'Jungle Temple running');
   // Wait for the simulation to see the contact, including on software WebGL.
   const twoFrames = () => evalJson("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
   const warpToOrb = kind => evalJson(`(() => {const a=window.__rollout;const o=a.orbs().find(v=>v.kind==='${kind}');return !!o&&a.warp(o.s,o.d,0);})()`);
@@ -260,7 +260,7 @@ try {
   await evalJson("document.getElementById('skinAct').click();document.getElementById('skinBuy').click();document.getElementById('skinBuy').click();true");
   assert(await evalJson("window.__rollout.snap().coins===70 && localStorage.getItem('rollout_skin')!=='reef' && JSON.parse(localStorage.getItem('rollout_owned')).includes('reef')"), 'purchase once, equip separately');
   await evalJson("document.getElementById('skinOwned').click();document.getElementById('skinAct').click();true");
-  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===4"), 'equip and owned filter persist');
+  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===7"), 'equip and owned filter persist');
   await shot('rollout-garage-mobile.png');
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');
@@ -308,7 +308,7 @@ try {
   await shot('rollout-next-heat.png');
 
   assert(!errors.length && !failedUrls.some(e => typeof e === 'string'), JSON.stringify({errors,failedUrls}));
-  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, art/unlock, authored Savanna/Coast/Copperworks, pause/resume, shield and Nitro, garage purchase/equip/reload, next-heat transition', screenshots:outDir}));
+  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, art/unlock, authored Jungle Temple/Coast/Copperworks, pause/resume, shield and Nitro, garage purchase/equip/reload, next-heat transition', screenshots:outDir}));
 } finally {
   browserWs.close();
   chrome.kill('SIGKILL');
