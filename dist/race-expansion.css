@@ -86,3 +86,90 @@ body.touch #hud.on ~ #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 145px)
 #scrSkins .garage-tabs button[aria-pressed=true]{background:#253a32 !important;color:#fff5e0 !important;border-color:#253a32 !important}
 #scrSkins .garage-tabs button[aria-pressed=true] b{color:#ffcf66 !important}
 .garage-cat-badge{display:inline-block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 9px;border-radius:999px;background:rgba(37,58,50,.14);color:#253a32;margin-bottom:2px}
+
+
+/* =========================================================
+   Dark-Glass Perk Draft, HUD Perk Pills, Quick Emotes & Photo-Finish
+   ========================================================= */
+#photoFlash{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 48%,rgba(255,224,130,.12) 0%,rgba(255,184,48,.34) 70%,rgba(255,136,24,.45) 100%)}
+#photoFlash.on{animation:pfFlash .9s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes pfFlash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+
+#scrPerk{background:rgba(9,13,28,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#scrPerk .panel{background:linear-gradient(165deg,rgba(20,25,48,.96),rgba(11,15,30,.98));
+  border:1px solid rgba(255,215,120,.22);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.55);
+  color:#f8f5ec;max-width:760px}
+#scrPerk .next-heat{background:rgba(255,210,77,.14);border:1px solid rgba(255,210,77,.35);
+  color:#ffd970;border-radius:999px;padding:5px 14px;font-weight:700;letter-spacing:.14em}
+#scrPerk h2{color:#fff9eb;letter-spacing:.02em;margin-top:4px}
+#scrPerk #perkSub{color:rgba(232,238,255,.78)}
+#scrPerk .perks{gap:14px;margin-top:18px}
+#scrPerk .perk{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:linear-gradient(180deg,rgba(32,40,74,.92),rgba(18,23,44,.95));
+  border:1px solid color-mix(in srgb,var(--c,#ffd23f) 42%,rgba(255,255,255,.12));
+  border-radius:18px;padding:24px 14px 18px;color:#f8f5ec;
+  box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+#scrPerk .perk:hover{transform:translateY(-4px);border-color:var(--c,#ffd23f);
+  box-shadow:0 16px 32px rgba(0,0,0,.45),0 0 22px color-mix(in srgb,var(--c,#ffd23f) 28%,transparent)}
+#scrPerk .perk:active{transform:translateY(1px)}
+#scrPerk .perk .perk-key{position:absolute;top:10px;left:10px;width:22px;height:22px;border-radius:6px;
+  display:grid;place-items:center;font-size:11px;font-weight:800;color:#d6def5;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
+#scrPerk .perk .perk-rarity{position:absolute;top:10px;right:10px;font-size:9px;font-weight:800;
+  letter-spacing:.12em;padding:3px 7px;border-radius:999px;
+  color:var(--c,#ffd23f);background:color-mix(in srgb,var(--c,#ffd23f) 16%,rgba(10,14,28,.8));
+  border:1px solid color-mix(in srgb,var(--c,#ffd23f) 38%,transparent)}
+#scrPerk .perk .ico{width:56px;height:56px;border-radius:50%;font-size:27px;margin-top:6px;
+  background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--c,#ffd23f) 85%,#fff),var(--c,#ffd23f));
+  box-shadow:0 6px 18px color-mix(in srgb,var(--c,#ffd23f) 42%,transparent)}
+#scrPerk .perk strong{font-size:16px;color:#fff9eb;margin-top:2px}
+#scrPerk .perk span{font-size:13px;line-height:1.35;color:rgba(226,232,248,.82)}
+#scrPerk .perk em{margin-top:2px;font-size:11px;font-weight:800;letter-spacing:.08em;padding:2px 8px;
+  border-radius:999px;background:rgba(45,226,194,.16);color:#5ef2d6;border:1px solid rgba(45,226,194,.38)}
+@media (max-width:640px){
+  #scrPerk .perk{flex-direction:row;align-items:center;text-align:left;padding:14px 14px 14px 14px;gap:12px}
+  #scrPerk .perk .perk-key{display:none}
+  #scrPerk .perk .perk-rarity{top:8px;right:10px}
+  #scrPerk .perk .ico{width:46px;height:46px;font-size:22px;margin-top:0;flex:none}
+}
+
+/* Active Perk Pills in Race HUD */
+.hud-perks{position:absolute;top:calc(env(safe-area-inset-top,0px) + 114px);left:calc(env(safe-area-inset-left,0px) + 12px);
+  display:flex;flex-wrap:wrap;gap:6px;max-width:min(360px,62vw);pointer-events:none;z-index:11}
+.hud-perks:empty{display:none}
+.hud-perk-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border-radius:999px;
+  background:rgba(12,16,32,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid color-mix(in srgb,var(--pc,#ffd23f) 55%,rgba(255,255,255,.15));
+  color:#f9f6ee;font-size:11px;font-weight:700;letter-spacing:.02em;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.hud-perk-pill i{font-style:normal;font-size:13px;line-height:1}
+.hud-perk-pill em{font-style:normal;color:var(--pc,#ffd23f);font-weight:800;font-size:10px}
+.hud-perk-pill small{font-size:10px;color:#94a3b8;font-weight:700}
+.hud-perk-pill.cooling{opacity:.68;border-style:dashed}
+@media (max-width:640px){
+  .hud-perks{top:calc(env(safe-area-inset-top,0px) + 158px);max-width:68vw}
+  .hud-perk-pill b{display:none}
+  .hud-perk-pill{padding:4px 8px}
+}
+
+/* Quick In-Race Emote Dock */
+.emote-dock{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);
+  top:calc(env(safe-area-inset-top,0px) + 122px);z-index:12;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+.emote-toggle{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:rgba(14,19,38,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:#fff9eb;font-size:19px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.32);transition:transform .14s ease,border-color .14s ease}
+.emote-toggle:hover{transform:scale(1.07);border-color:#ffd23f}
+.emote-bar{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;
+  background:rgba(12,16,34,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,214,110,.28);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.emote-bar[hidden]{display:none}
+.emote-item{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:0;
+  background:rgba(255,255,255,.07);color:#fff9eb;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.emote-item:hover{background:rgba(255,210,77,.22)}
+.emote-item span{font-size:11px;letter-spacing:.06em;color:#fde68a}
+@media (max-width:640px){
+  .emote-dock{top:calc(env(safe-area-inset-top,0px) + 156px);right:12px}
+}

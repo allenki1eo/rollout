@@ -17,6 +17,7 @@ await cp('race-overhaul.css', path.join(dist, 'race-overhaul.css'));
 await cp('art', path.join(dist, 'art'), { recursive: true });
 await cp('vendor', path.join(dist, 'vendor'), { recursive: true });
 await cp('fonts', path.join(dist, 'fonts'), { recursive: true });
+try { await cp('store/play-store/privacy-policy.html', path.join(dist, 'privacy.html')); } catch (_) {}
 
 const html = await stat(path.join(dist, 'index.html'));
 const three = await stat(path.join(dist, 'vendor', 'three.min.js'));
