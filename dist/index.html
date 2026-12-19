@@ -469,6 +469,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 .next-sub{font-size:14px;opacity:.8;margin-top:4px}
 </style>
 <link rel="stylesheet" href="race-program.css">
+<link rel="stylesheet" href="race-expansion.css">
+<link rel="stylesheet" href="race-controls.css">
 </head>
 <body>
 <div id="app">
@@ -492,7 +494,13 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <div class="steer-track"><i id="steerThumb"></i></div>
       <b>Steer</b>
     </div>
-    <button class="round" id="btnGo" type="button" aria-label="Accelerate. Double-tap when charged to dash"><span>Go<small>Dash</small></span><i class="go-ring" aria-hidden="true"></i></button>
+    <div class="touch-actions" id="touchActions">
+      <button class="pit-button pit-brake" id="btnTouchBrake" type="button" aria-label="Brake (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v8H5zM2 9v6m20-6v6"/></svg><span>Brake</span></button>
+      <button class="pit-button pit-jump" id="btnTouchJump" type="button" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-7 7 7M7 18h10"/></svg><span>Jump</span></button>
+      <button class="round pit-button" id="btnGo" type="button" aria-label="Accelerate (hold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18l5-5 5 5M7 11l5-5 5 5"/></svg><span>Go<small>Dash</small></span><i class="go-ring" aria-hidden="true"></i></button>
+      <button class="pit-button pit-dash" id="btnTouchDash" type="button" aria-label="Dash" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10M2 16h10m3-11 7 7-7 7m-6-7h13"/></svg><span>Dash</span><i aria-hidden="true"></i></button>
+    </div>
+    <button id="btnPower" type="button" hidden disabled><span id="powerGlyph" aria-hidden="true">◇</span><strong id="powerTitle">Power</strong><small id="powerState">Find a pickup</small></button>
     <div class="controls">
       <button class="round display" id="btnDash" type="button" aria-label="Dash"><span>Dash<small>Shift</small></span></button>
     </div>
@@ -531,7 +539,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       </header>
       <button class="race-ticket" id="btnCourse" type="button" aria-label="Choose a world">
         <span class="race-thumb" aria-hidden="true"></span>
-        <span class="race-ticket-copy"><small id="raceWorldMeta">WORLD 01 / 05</small><strong id="raceWorldName">Toy Box</strong></span>
+        <span class="race-ticket-copy"><small id="raceWorldMeta">WORLD 01 / 07</small><strong id="raceWorldName">Toy Box</strong></span>
         <span class="race-arrow" aria-hidden="true">›</span>
       </button>
       <button class="btn big" id="btnPlay">Race now <span aria-hidden="true">→</span></button>
@@ -542,9 +550,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <p class="week-line" id="weekLine"></p>
     </div>
     <nav class="menu-dock" aria-label="More">
-      <button class="dock-btn" id="btnSkins" type="button" aria-label="Marbles">
+      <button class="dock-btn" id="btnSkins" type="button" aria-label="Marble garage">
         <span class="dock-ico"><canvas id="menuBall" width="76" height="76"></canvas></span>
-        <span class="dock-lbl">Marbles</span>
+        <span class="dock-lbl">Garage</span>
       </button>
       <button class="dock-btn" id="btnWorlds" type="button" aria-label="Worlds">
         <span class="dock-ico" id="wCap">🧸</span>
@@ -613,7 +621,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 
   <section class="screen dim" id="scrWorlds">
     <div class="panel sheet course-sheet">
-      <p class="course-overline" id="worldIndex">WORLD 01 / 05</p>
+      <p class="course-overline" id="worldIndex">WORLD 01 / 07</p>
       <h2>Worlds</h2>
       <div class="world-pick">
         <button class="icon-btn arrow" id="wPrev" type="button" aria-label="Previous world">‹</button>
@@ -629,26 +637,35 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   </section>
 
   <section class="screen dim" id="scrSettings">
-    <div class="panel sheet tall">
-      <h2>Settings</h2>
+    <div class="panel sheet tall settings-pit">
+      <header class="pit-heading"><div><p>RACE SETUP</p><h2>Settings</h2></div><button class="btn ghost" id="btnSettingsBack" type="button">Done</button></header>
       <div class="set-list">
+        <h3 class="set-h">Audio</h3>
         <div class="set-row"><span>Master</span><input id="volMaster" type="range" min="0" max="100" value="85" aria-label="Master volume"></div>
         <div class="set-row"><span>Music</span><input id="volMusic" type="range" min="0" max="100" value="100" aria-label="Music volume"><button class="icon-btn" id="btnMusic2" type="button" aria-label="Turn music off"></button></div>
         <div class="set-row"><span>Effects</span><input id="volSfx" type="range" min="0" max="100" value="100" aria-label="Effects volume"></div>
         <div class="set-row"><span>Mute</span><button class="icon-btn" id="btnMute2" type="button" aria-label="Mute sound"></button></div>
+        <h3 class="set-h">Display & motion</h3>
         <div class="set-row"><span>Graphics</span><span class="set-seg" id="qSeg">
           <button type="button" data-q="low">Low</button>
           <button type="button" data-q="medium">Medium</button>
           <button type="button" data-q="high">High</button>
         </span></div>
         <div class="set-row"><span>Camera shake</span><button class="tog" id="togShake" type="button" aria-pressed="true">On</button></div>
-        <div class="set-row"><span>Touch</span><input id="sensTouch" type="range" min="50" max="160" value="100" aria-label="Touch sensitivity"></div>
-        <div class="set-row"><span>Joystick</span><span class="set-seg" id="joySeg">
+        <div class="set-row"><span>Show FPS</span><button class="tog" id="togFps" type="button" aria-pressed="false">Off</button></div>
+        <h3 class="set-h">Touch controls</h3>
+        <div class="set-row"><span>Race layout</span><span class="set-seg" id="touchSeg">
+          <button type="button" data-touch-layout="buttons" aria-pressed="true">Buttons</button>
+          <button type="button" data-touch-layout="gestures" aria-pressed="false">Gestures</button>
+        </span></div>
+        <div class="set-row"><span>Steering sensitivity</span><input id="sensTouch" type="range" min="50" max="160" value="100" aria-label="Touch sensitivity"></div>
+        <div class="set-row"><span>Steering side</span><span class="set-seg" id="joySeg">
           <button type="button" data-joy="left">Left</button>
           <button type="button" data-joy="right">Right</button>
         </span></div>
-        <p class="set-quiet" id="touchHelp">On a phone the wheel sits on the joystick side and Go sits on the other. Drag that half of the screen to steer. Hold Go, and let go to coast. Swipe up to jump. Swipe down to brake. When Go glows, double-tap it to dash.</p>
-        <h3 class="set-h" id="ctrlHead">Controls</h3>
+        <p class="set-quiet" id="touchHelp">Hold Go and drag the steering pad. Tap Jump or Dash, or hold Brake to slow down.</p>
+        <details class="keyboard-settings">
+        <summary id="ctrlHead">Keyboard & mouse</summary>
         <div class="set-row"><span>Layout</span><span class="set-seg" id="ctrlSeg">
           <button type="button" data-layout="arrows">Arrows</button>
           <button type="button" data-layout="wasd">WASD</button>
@@ -657,16 +674,15 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div id="ctrlBinds"></div>
         <p class="set-quiet" id="ctrlListen">Click a key, then press a new one. Click it again to cancel.</p>
         <div class="actions" style="margin-top:8px"><button class="btn ghost" id="btnCtrlReset" type="button">Reset to default</button></div>
-        <div class="set-row"><span>Show FPS</span><button class="tog" id="togFps" type="button" aria-pressed="false">Off</button></div>
-        <div class="set-row dim"><span>Language</span><span class="set-val" id="langVal">English</span></div>
+        </details>
+        <h3 class="set-h">Save data</h3>
         <div class="set-row" id="resetRow"><span>Progress</span><button class="tog" id="btnReset" type="button">Reset</button></div>
         <div class="set-row" id="resetAsk" hidden>
           <span>Erase coins, level, wins, and marbles?</span>
           <span class="set-seg"><button type="button" id="btnResetYes">Reset</button><button type="button" id="btnResetNo">Cancel</button></span>
         </div>
       </div>
-      <p class="set-quiet">Saved on this device. Ads play between races. CrazyGames can mute the game from the site, and your volume sliders stay as you set them.</p>
-      <div class="actions"><button class="btn ghost" id="btnSettingsBack" type="button">Done</button></div>
+      <p class="set-quiet">Settings save automatically. CrazyGames can mute site audio without changing your levels.</p>
     </div>
   </section>
 
@@ -677,14 +693,14 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div><i>🏁</i><span>Thirty marbles race down four tracks. Only the first 22 across stage 1 go through, then 15, then 8. First home in the final wins.</span></div>
         <div><i>↔️</i><span id="howSteer">Steer with the arrow keys or A and D. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.</span></div>
         <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, hold Go and let go to coast. Swipe down to brake. Hold the right mouse button to accelerate.</span></div>
-        <div><i>🦘</i><span id="howJump">Jump with Space, a click, or a swipe up. Jump at the lip of a ramp to clear the gap.</span></div>
-        <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, double-tap Go when it glows. The burst comes back after a few seconds.</span></div>
+        <div><i>🦘</i><span id="howJump">Jump with Space, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.</span></div>
+        <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.</span></div>
         <div><i>🔀</i><span>Some roads split into lanes. Boost lanes are fast but have a spinner. Honey lanes are safe but sticky. Bumper lanes are chaos.</span></div>
         <div><i>🟣</i><span>Purple pads launch you into the air. Pink bumpers knock you away, and blue blocks slide across the road.</span></div>
         <div><i>🪙</i><span>Grab coins on the track, often in risky spots or up in the air. Spend them on new marbles.</span></div>
-        <div><i>✨</i><span>Pick an upgrade before every stage. Upgrades stack, so build a marble that suits how you race.</span></div>
+        <div><i>✨</i><span>Pick a temporary upgrade between heats. Upgrades stack, so build a marble that suits how you race.</span></div>
         <div><i>🎯</i><span>Three daily missions pay coins and XP the moment you finish them. The daily streak pays more through day 7, then starts again at day 1. Miss a day and the current cycle starts over.</span></div>
-        <div><i>🍓</i><span id="howRival">One marble is your rival in solo. Pass them, or keep them behind. Blue orbs block one wall hit. Gold orbs pull coins in for a few seconds. They show up after your first race.</span></div>
+        <div><i>🍓</i><span id="howRival">Your rival races beside you in solo. Pick up a Shield, Magnet or Nitro and tap Power (or press E) when you need it. Only one pickup fits. Power resets each heat.</span></div>
         <div><i>😅</i><span>A close graze on the rail keeps your combo going. The rank chip turns mint when you are safe, yellow near the cut, and red when you are out. “Last spot!” means one place is left.</span></div>
         <div><i>📅</i><span id="howWeek">A weekly goal sits under Daily missions. Finish it once for a bigger coin payout.</span></div>
       </div>
@@ -694,17 +710,30 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 
   <section class="screen dim" id="scrSkins">
     <div class="panel shop">
-      <div class="shop-head"><h2>Marbles</h2><span class="coinpill"><i class="coin"></i><b id="shopCoins">0</b></span></div>
+      <div class="shop-head"><div><p class="garage-overline">COLLECTION</p><h2>Garage</h2></div><span class="coinpill" aria-label="Race coin balance"><i class="coin"></i><b id="shopCoins">0</b></span></div>
+      <p class="garage-intro">Earn coins by racing. Every marble handles the same.</p>
       <div class="shop-body">
         <div class="shop-preview">
-          <canvas id="skinBig" width="360" height="360"></canvas>
-          <strong id="skinName">Sunny</strong>
-          <span id="skinNote"></span>
-          <button class="btn" id="skinAct">In use</button>
+          <canvas id="skinBig" width="360" height="360" aria-hidden="true"></canvas>
+          <div class="garage-selection">
+            <strong id="skinName">Sunny</strong>
+            <span id="skinNote" aria-live="polite"></span>
+            <button type="button" class="btn" id="skinAct">Equipped</button>
+            <div class="buy-confirm" id="skinConfirm" hidden>
+              <p id="skinBalancePreview"></p>
+              <div><button type="button" class="btn" id="skinBuy">Confirm</button><button type="button" class="btn ghost" id="skinCancel">Cancel</button></div>
+            </div>
+          </div>
         </div>
-        <div class="skin-grid" id="skinGrid"></div>
+        <div class="garage-catalog">
+          <div class="garage-tabs" aria-label="Garage view">
+            <button id="skinAll" type="button" aria-pressed="true">Catalog</button>
+            <button id="skinOwned" type="button" aria-pressed="false">My marbles <b id="skinCount"></b></button>
+          </div>
+          <div class="skin-grid" id="skinGrid" aria-label="Marbles"></div>
+        </div>
       </div>
-      <div class="actions"><button class="btn ghost" id="btnSkinsBack">Done</button></div>
+      <div class="actions"><button type="button" class="btn ghost" id="btnSkinsBack">Done</button></div>
     </div>
   </section>
 
@@ -712,6 +741,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     <div class="panel">
       <h2>Play with friends</h2>
       <p>Up to 8 players. Bots fill the rest of the 30 spots, so you can start any time.</p>
+      <p class="set-quiet">Coral Coast and Copperworks are solo courses. Friend rooms use a classic course.</p>
       <label class="field"><span>Your name</span><input id="inpName" maxlength="16" autocomplete="off" spellcheck="false"></label>
       <div class="actions"><button class="btn" id="btnHost">Create a room</button></div>
       <p class="or">Got a code from a friend?</p>
@@ -734,6 +764,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 
   <section class="screen dim" id="scrPerk">
     <div class="panel" style="width:min(720px,100%)">
+      <p class="next-heat" id="perkNextHeat" hidden></p>
       <h2 id="perkTitle">Pick an upgrade</h2>
       <p id="perkSub">Upgrades stack and last the whole show.</p>
       <div class="perks" id="perkList"></div>
@@ -787,6 +818,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <p id="pauseText">The race waits for you.</p>
       <div class="actions">
         <button class="btn" id="btnResume">Resume</button>
+        <button class="btn ghost" id="btnPauseSettings" type="button">Settings</button>
         <button class="btn ghost" id="btnQuality2" type="button">Graphics: Sharp</button>
         <button class="btn ghost" id="btnQuit">Quit to menu</button>
       </div>
@@ -1532,6 +1564,16 @@ const WORLDS = [
     deck: [0x24264e, 0x2e3062], rail: 0x2de2ff, under: 0x0e0f24, peg: 0xff3df0, hit: 0xff3d7f, slider: ['#2de2ff', '#0e0f24'],
     goo: { color: 0x8a2be2, glow: 0xb06bff }, ground: ['#0b0c22', '#0b0c22', '#2de2ff'],
     scenery: 'neon', add: ['jump'], neon: true, stars: true, music: { tr: 2, bpm: 8, lead: 'sawtooth', minor: true } },
+  { id: 'coast', name: 'Coral Coast', icon: '◈', level: 2, blurb: 'A lighthouse causeway. The teal water pushes sideways; time your crossing.',
+    sky: [0x437677, 0xd9e8d1, 0xf3b995], fog: [60, 260], hemi: [0xe8f5de, 0x357b74, .92], sun: [0xffe6c6, 1.15],
+    deck: [0xc98b69, 0xe7b58d], rail: 0xf5ebca, under: 0x324a43, peg: 0xbf654f, hit: 0xdd775f, slider: ['#f5ebca','#46716b'],
+    goo: { color: 0x356f68, glow: 0x24594b }, ground: ['#347570', '#347570', 'rgba(0,0,0,0)'], hw: .3,
+    scenery: 'coast', music: { tr: 3, bpm: -4, lead: 'triangle', mallet: true } },
+  { id: 'copper', name: 'Copperworks', icon: '◆', level: 4, blurb: 'A river of molten glass. Weave through the staggered press gates.',
+    sky: [0x273c38, 0xa27860, 0xeab06f], fog: [48, 220], hemi: [0xffd9a8, 0x223b34, .94], sun: [0xffc383, 1.1],
+    deck: [0x916748, 0xae8059], rail: 0xffc55b, under: 0x40382f, peg: 0x558a75, hit: 0xcf6642, slider: ['#e7ab53','#3a4039'],
+    goo: { color: 0x614535, glow: 0x402c22 }, ground: ['#323f36', '#3b453a', 'rgba(207,102,66,.20)'],
+    scenery: 'copper', music: { tr: -5, bpm: 6, lead: 'triangle', minor: true } },
 ];
 // The sequence establishes each world's driving rhythm. The existing seed still
 // varies turns, obstacle positions, lanes and phases. Friend rooms retain classic layouts.
@@ -1565,6 +1607,18 @@ const SOLO_ROUTES = {
     ['Signal Chase', 'boost sliders chicane jump launchLane fork jump'],
     ['Skyline Transfer', 'launchLane curve jump sliders fork jump narrow'],
     ['Midnight Circuit', 'boost jump chicane launchLane fork jump spinners boost'],
+  ],
+  coast: [
+    ['Breakwater', 'boost current curve current fork pegs jump'],
+    ['Lighthouse Bend', 'curve current narrow boost current chicane jump'],
+    ['Coral Crossing', 'current fork jump current sliders boost narrow'],
+    ['High Tide Cup', 'current chicane jump fork current narrow launchLane current'],
+  ],
+  copper: [
+    ['Shift Change', 'boost presses curve presses pegs jump fork'],
+    ['Copper Coils', 'chicane presses boost spinners presses fork launchLane'],
+    ['Smelter Run', 'presses narrow jump chicane presses boost fork'],
+    ['Last Bell', 'presses fork launchLane presses jump spinners narrow presses'],
   ],
 };
 const WORLD_BY = Object.fromEntries(WORLDS.map(w => [w.id, w]));
@@ -1734,6 +1788,31 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
       const mx = cx + Math.cos(a) * r, mz = cz + Math.sin(a) * r;
       add(cone, scnMat('rockMtn', 0x6f86a8, { roughness: 1 }), mx, groundY + s * .45, mz, s, s * 1.4, s);
       add(cone, mSnow, mx, groundY + s * .92, mz, s * .45, s * .5, s * .45); }
+  } else if (kind === 'coast'){
+    const cyl = new THREE.CylinderGeometry(.76, 1, 1, 12), cone = new THREE.ConeGeometry(1, 1, 12);
+    const reef = new THREE.DodecahedronGeometry(1, 0), block = new THREE.BoxGeometry(1, 1, 1);
+    const coral = scnMat('coastCoral', 0xe7826e), pale = scnMat('coastIvory', 0xf7e4c2), rock = scnMat('coastRock', 0x4b6860);
+    for (let k = 0; k < scaled(22); k++){
+      const [x,z] = place(28,92), size = 5 + rnd() * 12;
+      add(reef, k % 3 === 0 ? coral : rock, x, groundY + size * .25, z, size, size * .65, size, rnd() * 6);
+    }
+    for (let k = 0; k < 2; k++){
+      const [x,z] = place(44,78);
+      add(cyl, rock, x, groundY + 2.5, z, 10, 5, 10);
+      for (let b = 0; b < 5; b++) add(cyl, b % 2 ? coral : pale, x, groundY + 8 + b*6, z, 4.8-b*.35, 6, 4.8-b*.35);
+      add(block, pale, x, groundY + 37, z, 6, 3.2, 6, .35);
+      add(cone, coral, x, groundY + 41, z, 4.4, 5, 4.4);
+    }
+  } else if (kind === 'copper'){
+    const box = new THREE.BoxGeometry(1, 1, 1), pipe = new THREE.CylinderGeometry(.75, 1, 1, 10);
+    const dark = scnMat('foundryDark', 0x39463d), copper = scnMat('foundryMetal', 0xa45b36, { metalness: .25, roughness: .5 });
+    const lit = scnMat('foundryFuel', 0xffb351, { emissive: lin(0xff7822), emissiveIntensity: .8 });
+    for (let k = 0; k < scaled(18); k++){
+      const [x,z] = place(32,100), h = 8+rnd()*17, w = 3+rnd()*8;
+      add(box,dark,x,groundY+h/2,z,w,h,w*1.35);
+      add(pipe,copper,x+w*.24,groundY+h+4,z,1.8,8,1.8);
+      add(box,lit,x,groundY+h*.55,z-w*.68,w*.65,1.6,.2);
+    }
   } else if (kind === 'neon'){
     const box = new THREE.BoxGeometry(1, 1, 1), ring = new THREE.TorusGeometry(1, .08, 8, 40);
     const mBld = SCN.bld || (SCN.bld = new THREE.MeshStandardMaterial({ color: 0x14163a, map: windowTex(), emissiveMap: windowTex(), roughness: .6 }));
@@ -1771,7 +1850,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const X = [], Y = [], Z = [], H = [], C = [], HW = [], F = [], SL = [];
-  const pegs = [], pads = [], gaps = [];
+  const pegs = [], pads = [], gaps = [], currents = [];
   const spinners = [], sliders = [], bumpers = [], honey = [], launch = [], dividers = [], forks = [], gems = [];
   const gemLine = (s0, s1, d, n, arc = 0, lift = 0) => { for (let k = 0; k < n; k++){ const t = n > 1 ? k / (n - 1) : .5; gems.push({ s: lerp(s0, s1, t), d, h: lift + arc * Math.sin(Math.PI * t) }); } };
   const baseHW = 3.3 - stage * 0.12 + (W.hw || 0);
@@ -1888,6 +1967,24 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
         gemLine(s0 + 5 + k * 8, s0 + 9 + k * 8, -d, 3);
       }
     },
+    current(){
+      const s0 = sNow(); straight(34);
+      const left = rnd() < .5 ? 1 : -1;
+      for (let k = 0; k < 3; k++){
+        const flow = (k % 2 ? -left : left);
+        currents.push({ s0: s0 + 4 + k * 9, s1: s0 + 10 + k * 9, d0: -baseHW+.12, d1: baseHW-.12, flow });
+        gemLine(s0 + 5 + k * 9, s0 + 9 + k * 9, -flow * baseHW * .52, 4);
+      }
+    },
+    presses(){
+      const s0 = sNow(); straight(34);
+      for (let k = 0; k < 4; k++){
+        // Each gate has a passable side. Alternating phases stop all four from
+        // asking for the same line, even when drivers arrive in a tight pack.
+        sliders.push({ s: s0 + 5 + k * 7.5, d: 0, A: baseHW - 1.08, hs: .65, hd: 1.05, w: 1.58 + stage * .18, ph: k * Math.PI + .4 });
+      }
+      gemLine(s0 + 10, s0 + 28, 0, 5);
+    },
     launchLane(){
       const s0 = sNow(); straight(32);
       const side = rnd() < .5 ? -1 : 1, d = side * baseHW * .5;
@@ -1931,7 +2028,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false){
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, startS,
+    X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
     route: route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
@@ -2004,6 +2101,24 @@ function buildTrackMeshes(tr){
   for (const p of tr.pads) mesh(padStrip(p, .03, 1.5), MAT.pad);
   for (const p of tr.honey) mesh(padStrip(p, .025, 2), MAT.honey);
   for (const p of tr.launch) mesh(padStrip(p, .035, 2), MAT.launch);
+  if (tr.currents.length){
+    const flowMaterials = [-1, 1].map(sign => {
+      const flowTex = canvasTex(128, 64, g => {
+        g.fillStyle = '#337d74'; g.fillRect(0,0,128,64);
+        g.strokeStyle = '#cfe9d4'; g.lineWidth = 4;
+        for (let x=10; x<128; x+=26){
+          const d = sign < 0 ? -1 : 1;
+          g.beginPath(); g.moveTo(x-6*d,20); g.lineTo(x+4*d,32); g.lineTo(x-6*d,44); g.stroke();
+        }
+      }, true);
+      return new THREE.MeshBasicMaterial({ map: flowTex, side: THREE.DoubleSide });
+    });
+    const own = new Set();
+    for (const p of tr.currents){
+      const mat = flowMaterials[p.flow > 0 ? 1 : 0], panel = mesh(padStrip(p, .045, 2.2), mat);
+      panel.userData.ownMat = !own.has(mat); own.add(mat);
+    }
+  }
 
   // coins
   if (tr.gems.length){
@@ -2189,6 +2304,14 @@ const SKINS = [
   { id: 'disco', name: 'Disco', price: 800, color: '#c9d1e8', metal: .9, rough: .12, draw(g, w, h){ g.fillStyle = '#3a3f5c'; g.fillRect(0, 0, w, h); const r = mulberry32(9), q = 16;
       for (let y = 0; y < h; y += q) for (let x = 0; x < w; x += q){ const l = 62 + r() * 34, tint = r() < .15; g.fillStyle = tint ? `hsl(${(r() * 360) | 0},70%,${l}%)` : `hsl(230,12%,${l}%)`; g.fillRect(x + 1, y + 1, q - 2, q - 2); } } },
 ];
+SKINS.push(
+  { id: 'reef', name: 'Reef Glass', price: 180, color: '#308678', rough:.22,
+    draw(g,w,h){ g.fillStyle='#26786c';g.fillRect(0,0,w,h);wave(g,w,'#f1deb5',32,h*.56,16,1,6);wave(g,w,'#e17d64',32,h*.49,9,1,6);wave(g,w,'#a5d7b3',20,h*.23,7,3,7); } },
+  { id: 'patina', name: 'Patina', price: 310, color: '#a46246', metal:.76, rough:.25,
+    draw(g,w,h){ g.fillStyle='#965d49';g.fillRect(0,0,w,h);for(let k=0;k<8;k++)vwave(g,h,k%2?'#639d87':'#d99b66',k*w/8,9,k%2?7:4,k); } },
+  { id: 'tidepool', name: 'Tide Pool', price: 460, color: '#195e62', rough:.2,
+    draw(g,w,h){ g.fillStyle='#1b4e55';g.fillRect(0,0,w,h);g.lineWidth=4;g.strokeStyle='#e3c88a';const rand=mulberry32(381);for(let k=0;k<33;k++){const x=rand()*w,y=rand()*h,r=4+rand()*12;g.beginPath();g.ellipse(x,y,r,r*.75,0,0,Math.PI*2);g.stroke();} } },
+);
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -2349,7 +2472,7 @@ function setupStage(i, grid){
   G.racers = grid ? grid.map(r => G.marbles[r[0]]) : G.alive.slice();
   tuneBots();
   G.finish = []; G.stageT = 0; G.acc = 0; G.simT = 0; G.snapT = 0;
-  G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = [];
+  G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = []; G.power = null; G.activePower = null; renderPower();
   G.run.lastPos = null;
   G.q = G.mode === 'attract' ? 8 : Math.min(STAGES[i], G.racers.length - 1);
   for (const m of G.marbles) m.mesh.visible = false;
@@ -2450,30 +2573,69 @@ function pickRival(){
   }
   setRivalTag();
 }
+const POWERS = {
+  shield: { label:'Shield', glyph:'⬟', color:0x84b9ee, glow:0x264f82, detail:'Blocks your next hard rail hit for up to 12 seconds.', secs:12 },
+  magnet: { label:'Magnet', glyph:'∩', color:0xffcf5a, glow:0x77551e, detail:'Pulls nearby coins for 7 seconds.', secs:7 },
+  nitro: { label:'Nitro', glyph:'»', color:0xf79477, glow:0x873423, detail:'One instant speed burst. Save it for a straight.', secs:0 },
+};
+function renderPower(){
+  const b = $('btnPower'), active = G.activePower, ready = G.power;
+  const visible = G.mode === 'solo' && !G.coaching && G.orbs?.length > 0 && !G.spectating && !G.player?.done;
+  const data = POWERS[ready || active?.kind];
+  const label = data?.label || 'Power';
+  const state = ready ? 'READY' : active ? Math.ceil(active.left) + 's LEFT' : 'EMPTY';
+  b.hidden = !visible; b.disabled = !visible || !ready || !canControl();
+  b.dataset.state = ready ? 'ready' : active ? 'active' : 'empty';
+  b.dataset.kind = ready || active?.kind || '';
+  b.setAttribute('aria-label', ready ? 'Use ' + label + '. ' + data.detail : label + ', ' + state.toLowerCase());
+  if ($('powerGlyph').textContent !== (data?.glyph || '◇')) $('powerGlyph').textContent = data?.glyph || '◇';
+  if ($('powerTitle').textContent !== label) $('powerTitle').textContent = label;
+  if ($('powerState').textContent !== state) $('powerState').textContent = state;
+}
+function usePower(){
+  if (G.mode !== 'solo' || !canControl() || !G.power || G.activePower) return false;
+  const kind = G.power, spec = POWERS[kind], p = G.player;
+  G.power = null;
+  if (spec.secs > 0) G.activePower = { kind, left:spec.secs };
+  if (kind === 'shield') p.shield = 1;
+  else if (kind === 'magnet') p.magnet = spec.secs;
+  else { p.vs = Math.max(p.vs, Math.min(30, p.vs + 7)); p.glow = 1; playerJuice(.4, true); }
+  toast(spec.detail); Sfx.play(kind === 'nitro' ? 'dash' : 'buy'); renderPower();
+  return true;
+}
+$('btnPower').addEventListener('click', usePower);
+function tickPower(dt){
+  const active = G.activePower, p = G.player;
+  if (!active || !p || G.mode !== 'solo' || G.state !== 'race') return;
+  active.left -= dt;
+  if (active.left <= 0 || (active.kind === 'shield' && !p.shield)){
+    if (active.kind === 'shield') p.shield = 0;
+    if (active.kind === 'magnet') p.magnet = 0;
+    G.activePower = null;
+  }
+}
 function placeOrbs(){
   G.orbs = [];
   if (G.mode !== 'solo' || G.coaching || !G.track || !trackGroup) return;
   const tr = G.track, span = tr.finishS - tr.startS;
   if (span < 28) return;
   const rnd = mulberry32((G.seed + G.stage * 17) | 0);
-  ['shield', 'magnet'].forEach((kind, i) => {
-    let s = tr.startS + span * (.3 + i * .28);
+  ['shield', 'magnet', 'nitro'].forEach((kind, i) => {
+    let s = tr.startS + span * (.24 + i * .24);
     tr.get(s, SA);
     for (let n = 0; n < 16 && !SA.floor; n++){ s += 1.2; tr.get(s, SA); }
     if (!SA.floor || s > tr.finishS - 8) return;
-    const d = (i ? -1 : 1) * (.9 + rnd() * .5);
-    tr.get(s, SA);
-    const mat = new THREE.MeshStandardMaterial({
-      color: kind === 'shield' ? 0x7aa7ff : 0xffd23f,
-      emissive: kind === 'shield' ? 0x27407a : 0x8a5a00,
-      emissiveIntensity: .65, roughness: .32, metalness: .15,
-    });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10), mat);
+    const d = (i % 2 ? -1 : 1) * Math.min(SA.hw-.65, .9 + rnd() * .52), spec = POWERS[kind];
+    const mat = new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.glow, emissiveIntensity: .8, roughness: .34, metalness: .15 });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.44,.035,6,16), mat);
+    const geo = kind === 'shield' ? new THREE.IcosahedronGeometry(.31,0) : kind === 'magnet' ? new THREE.TorusGeometry(.22,.09,7,14) : new THREE.OctahedronGeometry(.32,0);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.ownMat = true; mesh.castShadow = true;
     mesh.position.set(SA.x - Math.cos(SA.h) * d, SA.y + .72, SA.z + Math.sin(SA.h) * d);
-    trackGroup.add(mesh);
+    mesh.add(rim); trackGroup.add(mesh);
     G.orbs.push({ kind, s, d, y: SA.y + .5, mesh, taken: false });
   });
+  renderPower();
 }
 
 function startAttract(){
@@ -2508,7 +2670,10 @@ function startSolo(){
 
 function startHostGame(){
   Sfx.ensure(); resetRun('host');
-  G.trackWorld = playableWorld(); applyWorld(G.trackWorld);
+  // New terrain is solo-only: older builds can still join the same friend rooms.
+  const selected = playableWorld();
+  G.trackWorld = (selected === 'coast' || selected === 'copper') ? 'toy' : selected;
+  applyWorld(G.trackWorld);
   const humans = Net.roster.map(r => ({ slot: r.slot, name: r.name, skin: r.skin, isMe: r.slot === 0 }));
   G.marbles = createMarbles(humans);
   G.player = G.marbles[0]; G.alive = G.marbles.slice();
@@ -2718,7 +2883,8 @@ function stepMarble(m, dt){
       else if (gap < -16) a += .9;
     }
     m.vs += a * dt;
-    m.vd += (ad * iceK + SA.curv * m.vs * m.vs * .55 * st.curve * tr.curveK * curveK) * dt;
+    const tide = tr.currents.find(p => inRect(m, p));
+    m.vd += ((tide ? tide.flow * 8.6 : 0) + ad * iceK + SA.curv * m.vs * m.vs * .55 * st.curve * tr.curveK * curveK) * dt;
     m.vd *= Math.exp(-(iceK < 1 ? .6 : 3.2) * dt);
   } else {
     m.vd += ad * .3 * dt;
@@ -3470,11 +3636,11 @@ function renderHow(){
   const steer = $('howSteer'), acc = $('howAccel'), jump = $('howJump'), dash = $('howDash');
   if (steer) steer.innerHTML = `Steer with ${kbd(L)} and ${kbd(R)}. On a phone, drag the wheel or that half of the screen. With a mouse, drag to steer and click to jump.`;
   if (acc) acc.innerHTML = `Hold ${kbd(A)} to go faster. ${kbd(B)} brakes. On a phone, hold Go and let go to coast. Swipe down to brake. Hold the right mouse button to accelerate.`;
-  if (jump) jump.innerHTML = `Jump with ${kbd(J)}, a click, or a swipe up. Jump at the lip of a ramp to clear the gap.`;
-  if (dash) dash.innerHTML = `Dash with ${kbd(D)}. On a phone, double-tap Go when it glows. The burst comes back after a few seconds.`;
+  if (jump) jump.innerHTML = `Jump with ${kbd(J)}, a click, or the Jump button or swipe up on touch. Jump at the lip of a ramp to clear the gap.`;
+  if (dash) dash.innerHTML = `Dash with ${kbd(D)}. On a phone, tap Dash or double-tap Go in Gestures mode. The burst comes back after a few seconds.`;
 }
 function stageHint(){
-  if (document.body.classList.contains('touch')) return 'The yellow ring is you. Hold Go. Drag that side to steer. Swipe up to jump.';
+  if (document.body.classList.contains('touch')) return 'The yellow ring is you. Hold Go. Drag that side to steer. Use Jump or swipe up in Gestures mode.';
   const L = Controls.primary('left'), R = Controls.primary('right'), A = Controls.primary('accel'), J = Controls.primary('jump'), D = Controls.primary('dash');
   return `The yellow ring is you. ${A} speeds up. ${L} and ${R} steer. ${J} jumps. ${D} dashes.`;
 }
@@ -3487,7 +3653,7 @@ function inputPacket(extra){
 
 const Input = {
   codes: new Set(), touchSteer: 0, pid: null, sx: 0, sy: 0, st: 0, flicked: false,
-  mouseAccel: false, btnAccel: false, swipeBrake: false, jumpCount: 0,
+  mouseAccel: false, btnAccel: false, btnBrake: false, swipeBrake: false, jumpCount: 0,
 };
 Input.steer = () => {
   let s = 0;
@@ -3496,7 +3662,7 @@ Input.steer = () => {
   return s || Input.touchSteer;
 };
 Input.accel = () => Controls.isDown('accel') || Input.mouseAccel || Input.btnAccel;
-Input.brake = () => Controls.isDown('brake') || Input.swipeBrake;
+Input.brake = () => Controls.isDown('brake') || Input.swipeBrake || Input.btnBrake;
 const canControl = () => G.mode !== 'attract' && G.player && !G.player.out && !G.player.done && !G.spectating
   && G.state === 'race' && !G.paused && G.racers.includes(G.player);
 function doJump(){
@@ -3523,12 +3689,13 @@ addEventListener('keydown', e => {
   Sfx.ensure();
   if (e.code) Input.codes.add(e.code);
   if (e.repeat) return;
+  if (e.code === 'KeyE' && !CTRL_ACTIONS.some(a => boundTo(e.code, a.id)) && usePower()) return;
   if (boundTo(e.code, 'jump')) doJump();
   if (boundTo(e.code, 'dash')) doDash();
   if (boundTo(e.code, 'pause')) togglePause();
 }, { passive: false });
 addEventListener('keyup', e => { if (e.code) Input.codes.delete(e.code); });
-addEventListener('blur', () => { Input.codes.clear(); Input.mouseAccel = false; Input.btnAccel = false; Input.swipeBrake = false; Input.touchSteer = 0; });
+addEventListener('blur', () => clearRaceInput());
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => {
   const sc = e.target && e.target.closest && e.target.closest('.screen, .skin-grid, .panel');
@@ -3575,6 +3742,7 @@ function steerHalf(x){
 function classifyTouch(dx, dy, zone, gesture){
   if (gesture) return gesture;
   const adx = Math.abs(dx), ady = Math.abs(dy);
+  if (Opts.touchLayout === 'buttons') return zone === 'steer' && adx > 7 ? 'steer' : '';
   if (zone === 'steer' && adx > 16 && adx >= ady) return 'steer';
   if (dy > 46 && dy > adx * 1.2) return 'jump';
   if (-dy > 46 && -dy > adx * 1.2) return 'brake';
@@ -3593,7 +3761,7 @@ function onTouchDown(e){
   if (e.pointerType === 'mouse') return;
   document.body.classList.add('touch');
   const blocked = e.target.closest && e.target.closest('button, a, input, textarea, .screen, .coach');
-  if (blocked || TouchG.id !== null) return;
+  if (blocked || TouchG.id !== null || !canControl()) return;
   e.preventDefault();
   TouchG.id = e.pointerId; TouchG.sx = e.clientX; TouchG.sy = e.clientY;
   TouchG.zone = steerHalf(e.clientX) ? 'steer' : 'other';
@@ -3620,30 +3788,71 @@ addEventListener('pointerdown', onTouchDown);
 addEventListener('pointermove', onTouchMove);
 addEventListener('pointerup', onTouchUp);
 addEventListener('pointercancel', onTouchUp);
+addEventListener('lostpointercapture', onTouchUp);
 
 const press = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.ensure(); fn(); });
 press($('btnDash'), doDash);
-let goLast = 0, goGesture = '', goJumped = false, goX = 0, goY = 0;
-const goBtn = $('btnGo');
+let goLast = -Infinity, goGesture = '', goJumped = false, goX = 0, goY = 0;
+let goId = null, brakeId = null;
+const goBtn = $('btnGo'), brakeBtn = $('btnTouchBrake');
+function captureButton(e, el){
+  e.preventDefault(); e.stopPropagation(); Sfx.ensure();
+  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function clearRaceInput(){
+  Input.codes.clear(); Input.mouseAccel = false; Input.btnAccel = false; Input.btnBrake = false;
+  Input.swipeBrake = false; Input.touchSteer = 0; Input.pid = null;
+  TouchG.id = null; TouchG.gesture = ''; goId = null; brakeId = null; goLast = -Infinity;
+  goBtn.classList.remove('held'); brakeBtn.classList.remove('held');
+}
 goBtn.addEventListener('pointerdown', e => {
-  e.preventDefault(); e.stopPropagation();
-  Sfx.ensure(); document.body.classList.add('touch');
-  Input.btnAccel = true; goGesture = ''; goJumped = false; goX = e.clientX; goY = e.clientY;
+  if (goId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  captureButton(e, goBtn);
+  if (!canControl() && (G.state !== 'countdown' || G.paused || G.spectating)) return;
+  goId = e.pointerId; Input.btnAccel = true; goBtn.classList.add('held');
+  goGesture = ''; goJumped = false; goX = e.clientX; goY = e.clientY;
+  if (Opts.touchLayout !== 'gestures') return;
   const now = performance.now(), charged = G.player && G.player.dashT <= 0;
-  if (charged && now - goLast < 340){ doDash(); goLast = 0; }
+  if (charged && now - goLast < 340){ doDash(); goLast = -Infinity; }
   else goLast = now;
-  try { goBtn.setPointerCapture(e.pointerId); } catch (_) {}
 });
 goBtn.addEventListener('pointermove', e => {
-  if (!Input.btnAccel) return;
-  const dx = e.clientX - goX, dy = goY - e.clientY;
-  goGesture = classifyTouch(dx, dy, 'other', goGesture);
+  if (e.pointerId !== goId || Opts.touchLayout !== 'gestures') return;
+  goGesture = classifyTouch(e.clientX - goX, goY - e.clientY, 'other', goGesture);
   if (goGesture === 'jump' && !goJumped){ goJumped = true; doJump(); }
   if (goGesture === 'brake') Input.swipeBrake = true;
 });
-const goUp = () => { Input.btnAccel = false; Input.swipeBrake = false; };
-goBtn.addEventListener('pointerup', goUp);
-goBtn.addEventListener('pointercancel', goUp);
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']){
+  goBtn.addEventListener(type, e => {
+    if (e.pointerId !== goId) return;
+    goId = null; Input.btnAccel = false;
+    if (goGesture === 'brake') Input.swipeBrake = false;
+    goBtn.classList.remove('held');
+  });
+  brakeBtn.addEventListener(type, e => {
+    if (e.pointerId !== brakeId) return;
+    brakeId = null; Input.btnBrake = false; brakeBtn.classList.remove('held');
+  });
+}
+brakeBtn.addEventListener('pointerdown', e => {
+  if (brakeId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  captureButton(e, brakeBtn);
+  if (!canControl()) return;
+  brakeId = e.pointerId; Input.btnBrake = true; brakeBtn.classList.add('held');
+});
+function actionButton(id, act){
+  const button = $(id);
+  button.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    captureButton(e, button);
+    if (button.getAttribute('aria-disabled') !== 'true') act();
+  });
+  button.addEventListener('click', e => {
+    if (e.detail === 0 && button.getAttribute('aria-disabled') !== 'true'){ Sfx.ensure(); act(); }
+  });
+}
+actionButton('btnTouchJump', doJump);
+actionButton('btnTouchDash', doDash);
 $('ctrlSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !b.dataset.layout) return;
   Sfx.ensure(); Sfx.play('click');
@@ -3698,9 +3907,17 @@ $('btnMute').addEventListener('click', toggleSound); $('btnMute2').addEventListe
 $('btnMusic').addEventListener('click', toggleMusic); $('btnMusic2').addEventListener('click', toggleMusic);
 const fpsAcc = { n: 0, t: 0 };
 const Opts = {
-  shake: true, sens: 1, joy: 'right', fps: false,
+  shake: true, sens: 1, joy: 'right', fps: false, touchLayout: 'buttons',
   apply(){
     document.body.classList.toggle('joy-left', this.joy === 'left');
+    const buttons = this.touchLayout === 'buttons';
+    document.body.classList.toggle('touch-gestures', !buttons);
+    $('btnGo').setAttribute('aria-label', buttons ? 'Accelerate (hold)' : 'Accelerate. Double-tap when charged to dash');
+    $('touchHelp').textContent = buttons ? 'Hold Go to accelerate. Drag the pad to steer. Tap Jump or Dash, or hold Brake to slow down.' : 'Drag to steer. Hold Go to accelerate, swipe up to jump, swipe down to brake, and double-tap Go to dash.';
+    document.querySelectorAll('#touchSeg button').forEach(b => {
+      const active = b.dataset.touchLayout === this.touchLayout;
+      b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
+    });
     const fps = $('fps'); if (fps) fps.hidden = !this.fps;
     const sh = $('togShake');
     if (sh){ sh.classList.toggle('on', this.shake); sh.textContent = this.shake ? 'On' : 'Off'; sh.setAttribute('aria-pressed', this.shake ? 'true' : 'false'); }
@@ -3709,7 +3926,7 @@ const Opts = {
     const sens = $('sensTouch'); if (sens && document.activeElement !== sens) sens.value = String(Math.round(this.sens * 100));
     document.querySelectorAll('#joySeg button').forEach(b => b.classList.toggle('on', b.dataset.joy === this.joy));
   },
-  save(){ CG.save('rollout_opts', JSON.stringify({ shake: this.shake, sens: +this.sens.toFixed(2), joy: this.joy, fps: this.fps })); },
+  save(){ CG.save('rollout_opts', JSON.stringify({ shake: this.shake, sens: +this.sens.toFixed(2), joy: this.joy, fps: this.fps, touchLayout: this.touchLayout })); },
 };
 const cycleQuality = () => { Sfx.ensure(); Quality.cycle(); };
 $('btnQuality2').addEventListener('click', cycleQuality);
@@ -3720,6 +3937,8 @@ $('btnPause').addEventListener('click', () => togglePause());
 
 function togglePause(force){
   if (G.mode === 'attract' || !['race', 'countdown', 'stageEnd'].includes(G.state)) return;
+  if (settingsFromPause && $('scrSettings').classList.contains('on')) return;
+  clearRaceInput();
   if (isMP()){
     const open = $('scrPause').classList.contains('on'), want = force !== undefined ? force : !open;
     $('pauseText').textContent = 'The race keeps going while this is open.';
@@ -3737,7 +3956,7 @@ function togglePause(force){
   Music.level();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && G.mode === 'solo' && !G.adPause) togglePause(true);
+  if (document.hidden){ clearRaceInput(); if (G.mode === 'solo' && !G.adPause) togglePause(true); }
   if (Sfx.ctx){ try { document.hidden ? Sfx.ctx.suspend() : Sfx.ctx.resume(); } catch (e) {} }
 });
 
@@ -3757,38 +3976,75 @@ function drawPreview(ctx, id, off){
 }
 
 /* ---------- Shop ---------- */
-let skinSel = 'sunny';
-function openSkins(){ skinSel = G.skin; renderSkins(); showScreen('scrSkins'); }
+let skinSel = 'sunny', skinTab = 'all', pendingSkin = null;
+function openSkins(){ skinSel = G.skin; pendingSkin = null; skinTab = 'all'; renderSkins(); showScreen('scrSkins'); }
+function selectSkinTab(next){
+  pendingSkin = null;
+  skinTab = next;
+  if (next === 'owned' && !G.owned.includes(skinSel)) skinSel = G.skin;
+  renderSkins();
+}
+$('skinAll').addEventListener('click', () => selectSkinTab('all'));
+$('skinOwned').addEventListener('click', () => selectSkinTab('owned'));
 function renderSkins(){
   $('shopCoins').textContent = G.coins;
-  const grid = $('skinGrid'); grid.innerHTML = '';
+  $('skinCount').textContent = G.owned.length + ' / ' + SKINS.length;
+  $('skinAll').setAttribute('aria-pressed', String(skinTab === 'all'));
+  $('skinOwned').setAttribute('aria-pressed', String(skinTab === 'owned'));
+  const grid = $('skinGrid'), y = grid.scrollTop;
+  grid.innerHTML = '';
   for (const sk of SKINS){
-    const owned = G.owned.includes(sk.id);
+    const owned = G.owned.includes(sk.id), equipped = sk.id === G.skin;
+    if (skinTab === 'owned' && !owned) continue;
     const b = document.createElement('button');
-    b.className = 'skin' + (sk.id === skinSel ? ' sel' : '') + (sk.id === G.skin ? ' eq' : '') + (owned ? '' : ' locked');
-    b.setAttribute('aria-label', owned ? sk.name : `${sk.name}, ${sk.price} coins`);
-    b.innerHTML = `<canvas width="112" height="112"></canvas><span>${owned ? sk.name : `<i class="coin"></i>${sk.price}`}</span>`;
+    b.type = 'button'; b.dataset.skin = sk.id;
+    b.className = 'skin' + (sk.id === skinSel ? ' sel' : '') + (equipped ? ' eq' : '') + (owned ? '' : ' locked');
+    b.setAttribute('aria-label', sk.name + (equipped ? ', equipped' : owned ? ', owned' : ', ' + sk.price + ' coins'));
+    b.setAttribute('aria-pressed', String(sk.id === skinSel));
+    b.innerHTML = '<canvas width="112" height="112" aria-hidden="true"></canvas><span>' + esc(sk.name) + '</span><small>' + (equipped ? 'EQUIPPED' : owned ? 'OWNED' : sk.price + ' COINS') + '</small>';
     drawPreview(b.querySelector('canvas').getContext('2d'), sk.id, 40);
-    b.addEventListener('click', () => { Sfx.play('click'); skinSel = sk.id; renderSkins(); });
+    b.addEventListener('click', () => {
+      Sfx.play('click'); skinSel = sk.id; pendingSkin = null; renderSkins();
+      grid.querySelector('[data-skin="' + sk.id + '"]')?.focus({preventScroll:true});
+    });
     grid.appendChild(b);
   }
+  grid.scrollTop = y;
   const sk = SKIN_BY[skinSel], owned = G.owned.includes(sk.id), act = $('skinAct');
+  const confirm = pendingSkin === sk.id && !owned && G.coins >= sk.price;
+  $('skinConfirm').hidden = !confirm;
+  act.hidden = confirm;
   $('skinName').textContent = sk.name;
-  if (G.skin === sk.id){ act.textContent = 'In use'; act.disabled = true; $('skinNote').textContent = 'This is your marble.'; }
-  else if (owned){ act.textContent = 'Use this marble'; act.disabled = false; $('skinNote').textContent = 'You own this one.'; }
-  else { act.innerHTML = `Buy for ${sk.price}`; act.disabled = G.coins < sk.price;
-    $('skinNote').textContent = G.coins >= sk.price ? `You have ${G.coins} coins.` : `You need ${sk.price - G.coins} more coins. Grab them on the track.`; }
+  if (confirm){
+    $('skinBalancePreview').textContent = G.coins + ' − ' + sk.price + ' = ' + (G.coins - sk.price) + ' coins left';
+    $('skinBuy').textContent = 'Buy ' + sk.name;
+  }
+  if (G.skin === sk.id){ act.textContent = 'Equipped'; act.disabled = true; $('skinNote').textContent = 'Ready for your next race.'; }
+  else if (owned){ act.textContent = 'Equip'; act.disabled = false; $('skinNote').textContent = 'In your collection.'; }
+  else {
+    act.textContent = 'Buy · ' + sk.price + ' coins'; act.disabled = G.coins < sk.price;
+    $('skinNote').textContent = G.coins >= sk.price ? 'Cosmetic only. Buy now, equip separately.' : 'Earn ' + (sk.price - G.coins) + ' more coins to unlock it.';
+  }
 }
 $('skinAct').addEventListener('click', () => {
   const sk = SKIN_BY[skinSel];
-  if (!G.owned.includes(sk.id)){
-    if (G.coins < sk.price) return;
-    G.coins -= sk.price; G.owned.push(sk.id);
-    CG.save('rollout_coins', String(G.coins)); CG.save('rollout_owned', JSON.stringify(G.owned));
-    Sfx.play('buy'); toast(`${sk.name} unlocked`);
-  } else Sfx.play('click');
-  G.skin = sk.id; CG.save('rollout_skin', sk.id);
-  renderSkins(); renderStats();
+  if (G.owned.includes(sk.id)){
+    if (G.skin === sk.id) return;
+    G.skin = sk.id; CG.save('rollout_skin', sk.id); Sfx.play('click'); toast(sk.name + ' equipped');
+    renderStats(); renderSkins(); return;
+  }
+  if (G.coins < sk.price) return;
+  pendingSkin = sk.id; renderSkins(); $('skinCancel').focus();
+});
+$('skinCancel').addEventListener('click', () => { pendingSkin = null; renderSkins(); $('skinAct').focus(); });
+$('skinBuy').addEventListener('click', () => {
+  const sk = SKIN_BY[skinSel];
+  if (pendingSkin !== sk.id || G.owned.includes(sk.id) || G.coins < sk.price) return;
+  pendingSkin = null;
+  G.coins -= sk.price; G.owned.push(sk.id);
+  CG.save('rollout_owned', JSON.stringify(G.owned)); CG.save('rollout_coins', String(G.coins));
+  Sfx.play('buy'); toast(sk.name + ' added to your collection');
+  renderStats(); renderSkins(); $('skinAct').focus();
 });
 /* ---------- Friends & lobby ---------- */
 let roomTimer = 0;
@@ -3884,6 +4140,10 @@ function buildChips(el, m){
 function showPerks(first, onPick){
   clearBanner();
   const p = G.player;
+  const next = G.mode === 'solo' ? SOLO_ROUTES[G.trackWorld]?.[G.stage]?.[0] : null;
+  const routeNote = $('perkNextHeat');
+  routeNote.hidden = !next;
+  routeNote.textContent = next ? (G.stage === 3 ? 'NEXT · FINAL / ' : 'NEXT · HEAT 0' + (G.stage + 1) + ' / ') + next : '';
   $('perkTitle').textContent = first ? 'Pick your first upgrade' : (G.stage === 3 ? 'One more for the final' : 'You made it. Pick an upgrade');
   const left = `${G.alive.length} marbles left. ${G.stage === 3 ? 'First across the line wins.' : `Top ${STAGES[G.stage]} go through next.`}`;
   $('perkSub').textContent = (first ? 'Upgrades stack and last the whole show.' : left) + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
@@ -4218,11 +4478,12 @@ function renderWorldPick(){
   const w = WORLD_BY[G.world] || WORLDS[0], open = isUnlocked(w.id), st = G.stars[w.id] || 0;
   $('wIcon').textContent = w.icon; $('wName').textContent = w.name;
   const worldNum = String(WORLDS.indexOf(w) + 1).padStart(2, '0');
-  $('worldIndex').textContent = 'WORLD ' + worldNum + ' / 05';
+  const totalWorlds = String(WORLDS.length).padStart(2, '0');
+  $('worldIndex').textContent = 'WORLD ' + worldNum + ' / ' + totalWorlds;
   $('worldCard').dataset.world = w.id;
   const active = WORLD_BY[playableWorld()];
   $('btnCourse').dataset.world = active.id;
-  $('raceWorldMeta').textContent = 'WORLD ' + String(WORLDS.indexOf(active) + 1).padStart(2, '0') + ' / 05';
+  $('raceWorldMeta').textContent = 'WORLD ' + String(WORLDS.indexOf(active) + 1).padStart(2, '0') + ' / ' + totalWorlds;
   $('raceWorldName').textContent = active.name;
   $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => '<li><span>' + (i === 3 ? 'FINAL' : '0' + (i + 1)) + '</span>' + esc(name) + '</li>').join('');
   const cap = $('wCap'); if (cap) cap.textContent = w.icon;
@@ -4354,10 +4615,11 @@ function langLabel(){
   } catch (e) {}
   return names[code] || 'English';
 }
-function openSettings(){
+let settingsFromPause = false;
+function openSettings(fromPause = false){
+  settingsFromPause = fromPause; clearRaceInput();
   paintAudio(); Opts.apply(); Controls.render();
   document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === Quality.tier));
-  const lang = $('langVal'); if (lang) lang.textContent = langLabel();
   $('resetAsk').hidden = true; $('resetRow').hidden = false;
   showScreen('scrSettings');
 }
@@ -4413,7 +4675,16 @@ $('btnWorlds').addEventListener('click', openWorlds);
 $('btnCourse').addEventListener('click', openWorlds);
 $('btnWorldsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
 $('btnSettings').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSettings(); });
-$('btnSettingsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
+$('btnPauseSettings').addEventListener('click', () => { Sfx.play('click'); openSettings(true); });
+$('btnSettingsBack').addEventListener('click', () => {
+  Sfx.play('click'); Controls.cancel(); const fromPause = settingsFromPause;
+  settingsFromPause = false;
+  showScreen(fromPause && G.mode !== 'attract' ? 'scrPause' : 'scrMenu');
+});
+$('touchSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-touch-layout]'); if (!b) return;
+  clearRaceInput(); Opts.touchLayout = b.dataset.touchLayout; Opts.apply(); Opts.save(); renderHow(); Sfx.play('click');
+});
 $('btnProfile').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openProfile(); });
 $('btnProfileBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
 $('inpProfile').addEventListener('change', () => applyName($('inpProfile').value));
@@ -4439,7 +4710,7 @@ $('togFps').addEventListener('click', () => { Opts.fps = !Opts.fps; Opts.apply()
 $('sensTouch').addEventListener('input', () => { Opts.sens = clamp($('sensTouch').valueAsNumber / 100, .5, 1.6); Opts.save(); });
 $('joySeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  Opts.joy = b.dataset.joy === 'left' ? 'left' : 'right'; Opts.apply(); Opts.save(); Sfx.play('click');
+  clearRaceInput(); Opts.joy = b.dataset.joy === 'left' ? 'left' : 'right'; Opts.apply(); Opts.save(); Sfx.play('click');
 });
 $('btnReset').addEventListener('click', () => { $('resetRow').hidden = true; $('resetAsk').hidden = false; Sfx.play('click'); });
 $('btnResetNo').addEventListener('click', () => { $('resetAsk').hidden = true; $('resetRow').hidden = false; Sfx.play('click'); });
@@ -4489,6 +4760,7 @@ let hudT = 0;
 function updateHUD(dt){
   if (G.mode === 'attract' || !G.track) return;
   hudT -= dt; if (hudT > 0) return; hudT = .1;
+  renderPower();
   const tr = G.track, ranked = ranking();
   const focus = (G.player && G.racers.includes(G.player) && !G.spectating) ? G.player : G.camTarget;
   const pos = ranked.indexOf(focus) + 1;
@@ -4517,6 +4789,11 @@ function updateHUD(dt){
     if (dash){ dash.style.setProperty('--p', f.toFixed(3)); dash.classList.toggle('ready', f >= 1); }
     const go = $('btnGo');
     if (go){ go.style.setProperty('--p', f.toFixed(3)); go.classList.toggle('charged', f >= 1); }
+    const mobileDash = $('btnTouchDash'), ready = f >= 1 && canControl();
+    mobileDash.style.setProperty('--charge', Math.max(0, f).toFixed(3));
+    mobileDash.classList.toggle('ready', ready);
+    const disabled = String(!ready);
+    if (mobileDash.getAttribute('aria-disabled') !== disabled) mobileDash.setAttribute('aria-disabled', disabled);
   }
   const thumb = $('steerThumb');
   if (thumb) thumb.style.transform = `translateX(${(Input.touchSteer * 46).toFixed(0)}px)`;
@@ -4534,13 +4811,11 @@ function checkGems(){
     if (g.taken || Math.abs(g.s - p.s) > rs) continue;
     if (Math.abs(g.d - p.d) < rd && Math.abs(p.y + R - g.y) < ry){ g.taken = true; G.run.gems++; Missions.hit('coin'); Sfx.play('coin'); p.fx = Math.max(p.fx || 0, .55); styleHit('Coin'); bumpCoins(); }
   }
-  if (G.mode !== 'solo' || !G.orbs) return;
+  if (G.mode !== 'solo' || !G.orbs || G.power || G.activePower) return;
   for (const o of G.orbs){
     if (o.taken || Math.abs(o.s - p.s) > 1.15 || Math.abs(o.d - p.d) > .9 || Math.abs(p.y - o.y) > 1.5) continue;
     o.taken = true; if (o.mesh) o.mesh.visible = false;
-    if (o.kind === 'shield'){ p.shield = (p.shield || 0) + 1; toast('Shield. The next wall clip is free.'); }
-    else { p.magnet = 7; toast('Magnet. Coins pull in for a few seconds.'); }
-    Sfx.play('buy');
+    G.power = o.kind; toast(POWERS[o.kind].label + ' ready'); renderPower(); Sfx.play('buy'); break;
   }
 }
 function forkHints(){
@@ -4561,6 +4836,7 @@ const qRoll = new THREE.Quaternion(), axis = new THREE.Vector3(), dummy = new TH
 function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
+  for (const [i,o] of (G.orbs || []).entries()) if (!o.taken){ o.mesh.position.y = o.y + .23 + Math.sin(t*3+i)*.15; o.mesh.rotation.y = t*1.6+i; }
   for (const d of tr.dyn){
     const r = d.r;
     if (d.k === 'spin') d.o.rotation.y = -(r.ph + r.w * t);
@@ -4722,7 +4998,7 @@ function update(dt){
     while (G.acc >= STEP && n < 10){ for (const m of G.racers) stepMarble(m, STEP); collideMarbles(); G.simT += STEP; G.acc -= STEP; n++; }
     if (n >= 10) G.acc = 0;
     for (const m of G.racers) if (m.human) m.input.dash = false;
-    if (G.mode !== 'attract'){ checkGems(); forkHints(); tickStyle(dt); checkPass(); coachAdvance(); }
+    if (G.mode !== 'attract'){ tickPower(dt); checkGems(); forkHints(); tickStyle(dt); checkPass(); coachAdvance(); }
     if (G.mode === 'host' && (G.state === 'race' || G.state === 'stageEnd')){
       G.snapT -= dt; if (G.snapT <= 0){ G.snapT = .05; Net.broadcast(makeSnap()); }
     }
@@ -4808,8 +5084,8 @@ function showCoach(step){
   const keys = (...ids) => ids.map(id => Controls.primary(id)).filter(Boolean);
   const copy = touch ? {
     steer: ['This one is you', 'The yellow ring is your marble. Hold Go, and drag that side to steer.', []],
-    jump: ['Jump', 'Swipe up. Hold Go to speed up, and let go to coast.', []],
-    dash: ['Dash', 'When Go glows, double-tap it. Swipe down to brake.', []],
+    jump: ['Jump', Opts.touchLayout === 'buttons' ? 'Tap Jump. Hold Go to speed up.' : 'Swipe up. Hold Go to speed up, and let go to coast.', []],
+    dash: ['Dash', Opts.touchLayout === 'buttons' ? 'Tap Dash when ready. Hold Brake to slow down.' : 'When Go glows, double-tap it. Swipe down to brake.', []],
     go: COACH_COPY.go,
   }[step] : {
     steer: ['This one is you', 'The yellow ring is your marble. Hold accelerate and steer.', keys('accel', 'left', 'right')],
@@ -4905,6 +5181,7 @@ function posterSetup(which){
     if (o.sens) Opts.sens = clamp(+o.sens, .5, 1.6);
     if (o.joy === 'left' || o.joy === 'right') Opts.joy = o.joy;
     if (typeof o.fps === 'boolean') Opts.fps = o.fps;
+    if (o.touchLayout === 'gestures' || o.touchLayout === 'buttons') Opts.touchLayout = o.touchLayout;
     Opts.apply();
   });
   load('rollout_avatar', v => { if (AVATARS.some(a => a.id === v)) G.avatar = v; });
@@ -4930,7 +5207,9 @@ function posterSetup(which){
           t.HW.every(n => Number.isFinite(n) && n >= 1.65) && t.F[0] === 1 &&
           (!sequence.includes('mud') || t.honey.length > 3) &&
           (!sequence.includes('launchLane') || t.launch.length > 0) &&
-          (!sequence.includes('icefield') || t.ice && t.honey.length > 0) && classic.route === null };
+          (!sequence.includes('icefield') || t.ice && t.honey.length > 0) &&
+          (!sequence.includes('current') || t.currents.some(o => o.flow === 1) && t.currents.some(o => o.flow === -1)) &&
+          (!sequence.includes('presses') || t.sliders.length >= 4) && classic.route === null };
       })),
       snap: () => {
         const p = G.player;
@@ -4972,6 +5251,7 @@ function posterSetup(which){
       missions: () => ({ day: Missions.day, list: JSON.parse(JSON.stringify(Missions.list)) }),
       week: () => ({ key: Week.key, id: Week.id, done: Week.done }),
       portrait: () => !!G.portrait,
+      power: () => ({ slot:G.power, active:G.activePower?.kind, left:G.activePower?.left, shield:G.player?.shield, magnet:G.player?.magnet }),
       orbs: () => (G.orbs || []).map(o => ({ kind: o.kind, s: +o.s.toFixed(2), d: +o.d.toFixed(2), taken: !!o.taken, shield: G.player ? G.player.shield : 0, magnet: G.player ? +((G.player.magnet || 0).toFixed(1)) : 0 })),
       rival: () => G.rival ? G.rival.name : '',
       warp: (s, d, vs) => {

@@ -195,7 +195,7 @@ try {
   await go(base, 390, 844, true);
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
-  assert(routes === 20, '20 valid authored heats and multiplayer generator unchanged');
+  assert(routes === 28, '28 valid authored heats and multiplayer generator unchanged');
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const control = await evalJson(`(() => {
@@ -240,8 +240,59 @@ try {
   assert(await evalJson('window.__rollout.snap().paused'), 'pause works');
   await evalJson("document.getElementById('btnResume').click(); true");
   assert(!(await evalJson('window.__rollout.snap().paused')), 'resume works');
+  await waitSnap(s => s.state === 'race', 'Savanna running');
+  const warpToOrb = kind => evalJson(`(() => {const a=window.__rollout;const o=a.orbs().find(v=>v.kind==='${kind}');return !!o&&a.warp(o.s,o.d,0);})()`);
+  assert(await warpToOrb('shield'), 'shield spawned');
+  await sleep(220);
+  assert(await evalJson("window.__rollout.power().slot === 'shield' && window.__rollout.power().shield === 0"), 'pickup is stored, not active');
+  assert(await warpToOrb('magnet'), 'magnet spawned');
+  await sleep(220);
+  assert(await evalJson("window.__rollout.power().slot === 'shield' && !window.__rollout.orbs().find(o=>o.kind==='magnet').taken"), 'full slot cannot consume another pickup');
+  await evalJson("document.getElementById('btnPower').click();true");
+  assert(await evalJson("window.__rollout.power().active === 'shield' && window.__rollout.power().shield === 1"), 'power button arms one-hit shield');
+  await shot('rollout-power-mobile.png');
+
+  await evalJson("localStorage.setItem('rollout_coins','250');localStorage.setItem('rollout_world','coast');true");
+  await go(base,390,844,true);
+  await waitSnap(s => s.mode === 'attract' && s.coins === 250, 'garage budget loaded');
+  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnSkins').click();document.querySelector('[data-skin=reef]').click();document.getElementById('skinAct').click();true");
+  assert(await evalJson("!document.getElementById('skinConfirm').hidden && document.getElementById('skinBalancePreview').textContent.includes('70 coins left') && window.__rollout.snap().coins===250"), 'balance preview precedes debit');
+  await evalJson("document.getElementById('skinCancel').click();true");
+  assert(await evalJson("window.__rollout.snap().coins===250 && !JSON.parse(localStorage.getItem('rollout_owned')||'[]').includes('reef')"), 'cancel spends nothing');
+  await evalJson("document.getElementById('skinAct').click();document.getElementById('skinBuy').click();document.getElementById('skinBuy').click();true");
+  assert(await evalJson("window.__rollout.snap().coins===70 && localStorage.getItem('rollout_skin')!=='reef' && JSON.parse(localStorage.getItem('rollout_owned')).includes('reef')"), 'purchase once, equip separately');
+  await evalJson("document.getElementById('skinOwned').click();document.getElementById('skinAct').click();true");
+  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===4"), 'equip and owned filter persist');
+  await shot('rollout-garage-mobile.png');
+  await go(base,390,844,true);
+  await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');
+  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnCourse').click();true");
+  assert(await evalJson("document.getElementById('wName').textContent==='Coral Coast' && getComputedStyle(document.querySelector('.world-art')).backgroundImage.includes('coast.webp')"), 'Coast world and local art');
+  await shot('rollout-coast-picker.png');
+  await evalJson("document.getElementById('btnWorldPlay').click();true");
+  await waitSnap(s=>s.mode==='solo'&&s.route==='Breakwater'&&s.state==='race','Coast starts');
+  assert(await warpToOrb('nitro'), 'nitro spawned');
+  await sleep(200);
+  assert(await evalJson("window.__rollout.power().slot === 'nitro'"), 'Nitro stored');
+  const speedBefore = await evalJson('window.__rollout.snap().vs');
+  await evalJson("document.getElementById('btnPower').click();true");
+  assert(await evalJson('window.__rollout.snap().vs') > speedBefore+5 && await evalJson('window.__rollout.power().slot === null'), 'Nitro adds a one-shot speed burst');
+  await shot('rollout-coast-race.png');
+
+  await evalJson("localStorage.setItem('rollout_world','copper');true");
+  await go(base,390,844,true);
+  await waitSnap(s=>s.mode==='attract','Copperworks menu');
+  await evalJson("document.getElementById('btnDailyLater').click();document.getElementById('btnPlay').click();true");
+  await waitSnap(s=>s.mode==='solo'&&s.route==='Shift Change'&&s.state==='race','Copperworks starts');
+  await shot('rollout-copper-race.png');
+  // Exercise the real qualification transition from just before the finish.
+  await evalJson("(()=>{const a=window.__rollout;const run=a.snap();a.armCut();return a.warp(run.finish-1.6,0,15);})()");
+  await waitSnap(s=>s.state==='perk'&&s.stage===1,'qualified for next heat');
+  assert(await evalJson("!document.getElementById('perkNextHeat').hidden && document.getElementById('perkNextHeat').textContent.includes('Copper Coils')"), 'next course appears on upgrade screen');
+  await shot('rollout-next-heat.png');
+
   assert(!errors.length && !failedUrls.some(e => typeof e === 'string'), JSON.stringify({errors,failedUrls}));
-  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, world art/unlock, authored Savanna, pause/resume', screenshots:outDir}));
+  console.log(JSON.stringify({routes, sizes:['320x568','390x844','844x390'], tested:'fresh solo, touch throttle, art/unlock, authored Savanna/Coast/Copperworks, pause/resume, shield and Nitro, garage purchase/equip/reload, next-heat transition', screenshots:outDir}));
 } finally {
   browserWs.close();
   chrome.kill('SIGKILL');
