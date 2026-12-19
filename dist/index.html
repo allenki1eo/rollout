@@ -611,6 +611,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
             <p id="trialBest"></p>
             <p>One course for everyone. Beat your ghost before the track changes at midnight UTC.</p>
             <div class="board-title">Daily top 20 <button id="refreshTimes">Refresh</button></div>
+            <button type="button" class="btn ghost" id="boardConnect" hidden>Connect to leaderboard</button>
             <p id="boardNote" aria-live="polite"></p>
             <button class="btn ghost" id="submitRun" hidden>Share best replay</button>
             <ol id="timeList"></ol>
@@ -660,8 +661,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <details class="set-quiet" style="line-height:1.45">
           <summary style="cursor:pointer;padding:12px 0">Privacy policy</summary>
           <p>Rollout saves your progress, settings and best daily replay on this device. Reset progress below to clear race progress, the best replay and your leaderboard key.</p>
-          <p>Joining a friend room uses PeerJS and direct connections. Other players receive your race name, marble and race actions. Network addresses may be visible to peers. Use a nickname.</p>
-          <p>Opening the leaderboard checks for shared scores if connected. Sharing sends a random installation key and your inputs for verification. The board keeps a daily identifier and best time. Old scores are removed on the next active day. Resetting progress does not retract a shared time.</p>
+          <p>The Android online check discards your birth month and year immediately. Joining uses PeerJS and direct connections. Other players receive a room alias on Android, your marble and race actions. Network addresses may be visible to peers. Use a nickname.</p>
+          <p>Connecting to the leaderboard checks for shared scores. Sharing sends a random daily key and your inputs for verification. The board keeps a daily identifier and best time. Old scores are removed on the next active day. Resetting progress does not retract a shared time.</p>
           <p id="adsInfo" hidden>Google AdMob may process device identifiers, IP address, ad interactions, and diagnostics for ads, measurement and fraud prevention. Where available, use Ad privacy choices below.</p>
           <p>For privacy questions, use the developer contact on Rollout’s Google Play listing.</p>
         </details>
@@ -736,12 +737,27 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     </div>
   </section>
 
+  <dialog id="onlineDialog" aria-labelledby="accessTitle">
+    <form method="dialog" class="panel" autocomplete="off">
+      <h2 id="accessTitle">Online play</h2>
+      <p>Enter your birth month and year to check which online features are available. This stays on your device and is discarded after the check.</p>
+      <div class="ageInput">
+        <label>Month<select id="birthMonth" required><option value="">Month</option></select></label>
+        <label>Year<input id="birthYear" placeholder="YYYY" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+      </div>
+      <p class="err" role="alert" id="ageError"></p>
+      <div class="actions">
+        <button class="btn" type="submit" value="check">Continue</button>
+        <button class="btn ghost" type="button" id="offlineOnly">Stay offline</button>
+      </div>
+    </form>
+  </dialog>
   <section class="screen dim" id="scrFriends">
     <div class="panel">
       <h2>Play with friends</h2>
       <p>Up to 8 players. Bots fill the rest of the 30 spots, so you can start any time.</p>
-      <p class="set-quiet">Coral Coast and Copperworks are solo courses. Friend rooms use a classic course.</p>
-      <label class="field"><span>Your name</span><input id="inpName" maxlength="16" autocomplete="off" spellcheck="false"></label>
+      <p class="set-quiet">Only share codes with people you know. Your room alias and network address may be visible to peers.</p>
+      <label class="field"><span id="roomNameLabel">Your name</span><input id="inpName" maxlength="16" autocomplete="off" spellcheck="false"></label>
       <div class="actions"><button class="btn" id="btnHost">Create a room</button></div>
       <p class="or">Got a code from a friend?</p>
       <div class="joinrow"><input id="inpCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn" id="btnJoin">Join</button></div>
@@ -3905,6 +3921,37 @@ function renderPass(){
   for(const c of $('tierList').querySelectorAll('canvas'))drawPreview(c.getContext('2d'),c.dataset.id,0);
 }
 
+// Android starts offline. Only the access decision lives in memory for this session.
+const familyApp = !!window.RolloutNative?.isNative;
+let access = familyApp ? 'unknown' : 'online';
+const accessDialog = $('onlineDialog');
+for (const [i,name] of 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').entries()){
+  $('birthMonth').add(new Option(name,i+1));
+}
+function checkOnline(next){
+  if(access==='online'){next();return;}
+  if(access==='local'){toast('Offline play is available on this profile');return;}
+  if(accessDialog.open)return;
+  const form=accessDialog.querySelector('form');
+  $('ageError').textContent='';
+  accessDialog.onclose=()=>{form.reset();};
+  $('offlineOnly').onclick=()=>accessDialog.close();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const today=new Date(),y=Number($('birthYear').value),m=Number($('birthMonth').value);
+    const months=(today.getFullYear()-y)*12+today.getMonth()+1-m;
+    if(months<0 || months>120*12 || !m){$('ageError').textContent='Check your birth month and year.';return;}
+    // A partial month doesn't establish the day of a birthday.
+    access=months>18*12?'online':'local';
+    form.reset();accessDialog.close();
+    if(access==='online')next();
+    else {
+      toast('Online features are unavailable. Keep racing offline.');
+      if($('scrWinter').classList.contains('on'))loadBoard();
+    }
+  };
+  accessDialog.showModal();
+}
 const boardURL=document.querySelector('meta[name=rollout-board]')?.content ||
   (location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.() ? '/api/winter' : '');
 function personalBest(){
@@ -3918,15 +3965,19 @@ async function loadBoard(submit=false){
   button.hidden=true; $('timeList').replaceChildren();
   const offline='Offline · Personal times stay on this device.';
   if(!boardURL){note.textContent=offline;return;}
+  $('boardConnect').hidden=access!=='unknown';
+  $('refreshTimes').hidden=access!=='online';
+  if(access!=='online'){note.textContent='Personal times stay on this device.';return;}
   note.textContent=submit?'Checking replay…':'Getting times…';
   const cancel=new AbortController(), timer=setTimeout(()=>cancel.abort(),6500);
   try{
     const options={signal:cancel.signal,credentials:'omit',cache:'no-store'};
     if(submit && best){
-      let key=CG.load('rollout_board_key');
+      const saved=readWinter('rollout_board_key');
+      let key=saved.date===best.date && saved.key;
       if(!key){
         key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-        CG.save('rollout_board_key',key);
+        CG.save('rollout_board_key',JSON.stringify({date:best.date,key}));
       }
       Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({date:best.date,key,codes:best.codes})});
@@ -4021,6 +4072,7 @@ $('passTab').onclick=()=>openWinter();
 $('boardTab').onclick=()=>openWinter(true);
 $('submitRun').onclick=()=>loadBoard(true);
 $('refreshTimes').onclick=()=>loadBoard();
+$('boardConnect').onclick=()=>checkOnline(()=>loadBoard());
 $('winterBack').onclick=()=>{boardSeq++;showScreen('scrMenu');};
 $('winterGo').onclick=()=>{
   boardSeq++;
@@ -4604,6 +4656,7 @@ const Net = {
   role: null, peer: null, code: '', slot: 0, roster: [], conns: new Map(), host: null, lastS: 0, lastA: 0, lastB: 0, lastT: 0,
   live: false, reconnecting: false, signalGen: 0,
   async lib(){
+    if(access!=='online')return false;
     if (window.Peer) return true;
     return (await loadScript('vendor/peerjs.min.js', 8000)) && !!window.Peer;
   },
@@ -4670,7 +4723,7 @@ const Net = {
     this.role = 'host'; this.slot = 0; this.conns.clear();
     this.peer.on('connection', c => this.accept(c));
     this.markLive();
-    this.roster = [{ slot: 0, name: displayName(), skin: G.skin, host: true }];
+    this.roster = [{ slot: 0, name: roomAlias(), skin: G.skin, host: true }];
     syncCrazyRoom();
   },
   accept(c){
@@ -4744,7 +4797,7 @@ const Net = {
     c.on('close', hostGone);
     c.on('error', () => {});
     this.markLive();
-    this.send({ t: 'hello', name: displayName(), skin: G.skin });
+    this.send({ t: 'hello', name: roomAlias(), skin: G.skin });
   },
   leave(){
     if (this.role === 'host') this.broadcast({ t: 'bye' });
@@ -5492,10 +5545,13 @@ function syncCrazyRoom(){
   if (!CG.roomLive) run();
   else roomTimer = setTimeout(run, 280);
 }
+const androidAlias='Racer '+Math.floor(1000+Math.random()*9000);
+function roomAlias(){return familyApp ? androidAlias : displayName();}
 function showFriends(code){
   const linked = !!(CG.cgUser && CG.cgUser.name);
-  $('inpName').value = linked ? CG.cgUser.name : G.name;
-  $('inpName').readOnly = linked;
+  $('inpName').value = roomAlias();
+  $('roomNameLabel').textContent=familyApp?'Room alias':'Your name';
+  $('inpName').readOnly = linked || familyApp;
   $('inpCode').value = code || ''; $('netErr').textContent = '';
   setNetBusy(false); showScreen('scrFriends');
 }
@@ -5504,7 +5560,7 @@ function setNetBusy(on, which){
   $('btnHost').textContent = on && which === 'host' ? 'Creating…' : 'Create a room';
   $('btnJoin').textContent = on && which === 'join' ? 'Joining…' : 'Join';
 }
-function readName(){ applyName($('inpName').value); }
+function readName(){ if(!familyApp)applyName($('inpName').value); }
 async function hostRoom(){
   readName(); $('netErr').textContent = ''; setNetBusy(true, 'host');
   try { await Net.create(); showLobby(); }
@@ -6119,7 +6175,7 @@ function playSelected(){
 $('btnZen').addEventListener('click', startZen);
 $('btnPlay').addEventListener('click', playSelected);
 $('btnWorldPlay').addEventListener('click', playSelected);
-$('btnFriends').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); showFriends(''); });
+$('btnFriends').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); checkOnline(()=>showFriends('')); });
 $('btnSkins').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openSkins(); });
 function selectedWorld(){
   const saved = CG.load('rollout_world');
@@ -6570,6 +6626,7 @@ if (window.RolloutNative){
   window.RolloutNative.bindNativeEvents({
     toast: msg => toast(msg),
     onBack: () => {
+      if(accessDialog.open){accessDialog.close();return true;}
       if(G.adPause) return true;
       if($('scrSettings').classList.contains('on')){ $('btnSettingsBack').click();return true; }
       if($('scrWinter').classList.contains('on')){$('winterBack').click();return true;}
@@ -6884,7 +6941,11 @@ function posterSetup(which){
   }
   const invite = roomCodeOf(CG.inviteParam());
   if (poster){ posterSetup(poster); return; }
-  if (invite.length === 5){ await enterInvite(invite); return; }
+  if (invite.length === 5){
+    if(familyApp){startAttract();showScreen('scrMenu');checkOnline(()=>showFriends(invite));}
+    else await enterInvite(invite);
+    return;
+  }
   if (CG.instantMultiplayer()){ await enterInstant(); return; }
   if (!G.coachDone){ setLoad(.94, 'Lining up the marbles…'); startSolo(); }
   else { startAttract(); showScreen('scrMenu'); }
