@@ -1,0 +1,69 @@
+// Exercise the shipped generator without a browser or a second set of course definitions.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const src=read('index.html');
+function extract(a,b){
+  const start=src.indexOf(a), end=src.indexOf(b,start);
+  assert(start>=0 && end>start);
+  return src.slice(start,end);
+}
+const {routes,track,rules,R}=vm.runInNewContext([
+  read('hazards.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+  extract('const DS =','/* ---------- Track meshes'),
+  '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R})'
+].join('\n'));
+
+// Count what actually spawns, including the obstacles inside forks and launch lanes.
+const families = {
+  pegs:'pegs',gaps:'jump',currents:'current',spinners:'spinner',sliders:'slider',
+  bumpers:'bumper',honey:'surface',launch:'launch',forks:'fork'
+};
+let runs=0, comparisons=0;
+const seen=new Set();
+for (const [world,heats] of Object.entries(routes)){
+  assert.equal(heats.length,4);
+  let previous=new Set();
+  for (const [heat,[name,recipe]] of heats.entries()){
+    const current=new Set();
+    if (recipe.split(' ').includes('narrow')) current.add('narrow');
+    for(let i=0;i<32;i++){
+      const seed=31662+i*997+heat*977;
+      const tr=track(seed,heat,world,true);
+      assert.equal(tr.route,name);
+      assert(tr.finishS>180 && tr.HW.every(w=>Number.isFinite(w)&&w>=1.65),name);
+      for(const [list,family] of Object.entries(families)) if(tr[list].length) current.add(family);
+      assert.equal(track(seed,heat,world,false).hazards.length,0);
+      for(const o of tr.hazards){
+        seen.add(o.kind);
+        current.add(o.kind);
+        const at=tr.get(o.s,{});
+        assert(at.floor && o.s<tr.finishS);
+        for(let j=0;j<24;j++){
+          const p=rules.pose(o,j*.19);
+          const safe=rules.steer([o],{s:o.s-5,vs:10},j*.19-.5,0);
+          assert(Math.abs(safe)+R<at.hw && !rules.contact(o,p,safe,0,R),name+' blocked '+o.kind);
+        }
+      }
+      runs++;
+    }
+    const repeats=[...current].filter(id=>previous.has(id));
+    assert.deepEqual(repeats,[],world+' / '+name+' repeats '+repeats);
+    assert(current.size>=3,name);
+    if(heat) comparisons++;
+    previous=current;
+  }
+}
+assert.equal(seen.size,4);
+assert.equal(runs,44*32);
+for(const kind of seen){
+  const list=[];
+  rules.section(kind,20,3.3,1,()=>0,()=>{},()=>{},list);
+  const o=list[0], p=rules.pose(o,0);
+  const marble={s:o.s-.1,d:kind==='shutters'?2.4:p.d,y:0,vs:14,vd:0,grounded:true};
+  assert(rules.collide(list,marble,0,0,R),kind+' hit');
+  assert(marble.vs<14 && !rules.collide(list,marble,0,0,R),kind+' duplicate hit');
+  assert(!rules.collide(list,{...marble,y:2,lastHazard:null},0,0,R),kind+' clearance');
+}
+console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, all four collision and clearance checks');
