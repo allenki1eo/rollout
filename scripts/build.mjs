@@ -13,13 +13,21 @@ await cp('index.html', path.join(dist, 'index.html'));
 await cp('race-program.css', path.join(dist, 'race-program.css'));
 await cp('race-controls.css', path.join(dist, 'race-controls.css'));
 await cp('race-expansion.css', path.join(dist, 'race-expansion.css'));
+await cp('race-overhaul.css', path.join(dist, 'race-overhaul.css'));
 await cp('art', path.join(dist, 'art'), { recursive: true });
 await cp('vendor', path.join(dist, 'vendor'), { recursive: true });
 await cp('fonts', path.join(dist, 'fonts'), { recursive: true });
 
 const zipPath = path.join(root, 'rollout-crazygames.zip');
 await rm(zipPath, { force: true });
-execSync('zip -r -9 -X ../rollout-crazygames.zip .', { cwd: dist, stdio: 'inherit' });
+try {
+  execSync('zip -r -9 -X ../rollout-crazygames.zip .', { cwd: dist, stdio: 'inherit' });
+} catch {
+  execSync(
+    'python3 -c "import os, zipfile; z=zipfile.ZipFile(\'../rollout-crazygames.zip\', \'w\', zipfile.ZIP_DEFLATED, compresslevel=9); [z.write(os.path.join(r,f), os.path.relpath(os.path.join(r,f), \'.\')) for r,_,fs in os.walk(\'.\') for f in sorted(fs)]; z.close()"',
+    { cwd: dist, stdio: 'inherit' }
+  );
+}
 
 const zip = await stat(zipPath);
 const html = await stat(path.join(dist, 'index.html'));

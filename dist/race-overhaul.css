@@ -1,0 +1,308 @@
+/* =========================================================
+   Rollout Gameplay & Visual Overhaul — Arcade Glass HUD
+   ========================================================= */
+
+/* Radial speed lines overlay (active at high speed / boost / dash) */
+#speedLines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.16s ease-out;
+  background:
+    repeating-conic-gradient(
+      from 0deg at 50% 52%,
+      rgba(255, 248, 225, 0) 0deg 6.5deg,
+      rgba(255, 248, 225, 0.16) 6.5deg 7.2deg,
+      rgba(255, 248, 225, 0) 7.2deg 15deg
+    );
+  -webkit-mask-image: radial-gradient(circle at 50% 52%, transparent 46%, rgba(0,0,0,0.45) 70%, #000 100%);
+  mask-image: radial-gradient(circle at 50% 52%, transparent 46%, rgba(0,0,0,0.45) 70%, #000 100%);
+}
+#speedLines.boost {
+  opacity: 0.72;
+}
+#speedLines.fast {
+  opacity: 0.34;
+}
+
+/* Sleek dark translucent glassmorphic HUD chips */
+.hud .chip {
+  background: rgba(13, 16, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 14px;
+}
+
+.hud .chip.rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  min-width: 118px;
+}
+.hud .chip.rank #rankNum {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1;
+  color: #fff8eb;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+.hud .chip.rank #rankSuf {
+  font-size: 14px;
+  color: #f5a623;
+  margin-left: -4px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.hud .chip.rank .rank-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.hud .chip.rank #rankOf {
+  font-size: 11px;
+  color: rgba(255, 248, 235, 0.68);
+  font-weight: 600;
+  line-height: 1;
+}
+.hud .rank-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f5a623;
+  color: #15120c;
+  line-height: 1.2;
+}
+.hud .chip.rank.safe .rank-pill {
+  background: #2dd4a8;
+  color: #091d17;
+}
+.hud .chip.rank.edge .rank-pill {
+  background: #f5a623;
+  color: #15120c;
+}
+.hud .chip.rank.danger .rank-pill {
+  background: #ff4d6d;
+  color: #fff;
+}
+
+/* Speed & Timer pill right beside/below rank */
+.hud-telemetry {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 6;
+}
+.hud-speed-pill,
+.hud-time-pill {
+  background: rgba(13, 16, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 248, 235, 0.9);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.hud-speed-pill b {
+  font-size: 15px;
+  color: #f5a623;
+  font-style: italic;
+}
+.hud-speed-pill.boosting b {
+  color: #4ef2d2;
+}
+.hud-speed-pill span {
+  font-size: 10px;
+  color: rgba(255, 248, 235, 0.58);
+  letter-spacing: 0.06em;
+}
+
+/* Live compact Top-5 Leaderboard (desktop right rail, inspired by Lost Marbles 2) */
+.live-board {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 66px);
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  width: 176px;
+  background: rgba(13, 16, 26, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 8px 10px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-board[hidden] {
+  display: none !important;
+}
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 248, 235, 0.86);
+  padding: 2px 5px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.lb-row.me {
+  background: rgba(245, 166, 35, 0.24);
+  color: #ffd875;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(245, 166, 35, 0.45);
+}
+.lb-pos {
+  width: 16px;
+  text-align: right;
+  font-size: 11px;
+  color: rgba(255, 248, 235, 0.56);
+}
+.lb-row.me .lb-pos {
+  color: #f5a623;
+}
+.lb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--c, #fff);
+  box-shadow: inset -2px -2px 3px rgba(0,0,0,0.35), inset 2px 2px 3px rgba(255,255,255,0.55);
+}
+.lb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.lb-sep {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 2px 4px;
+}
+
+/* Strip bar polish */
+.hud .chip.strip {
+  padding: 8px 14px 10px;
+}
+.hud .strip-bar {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.hud .icon-btn {
+  background: rgba(13, 16, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 12px;
+}
+
+/* Non-blocking Coach Card: dock cleanly near upper-center so it NEVER blocks your marble! */
+.coach {
+  top: calc(env(safe-area-inset-top, 0px) + 74px) !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  gap: 8px !important;
+}
+.coach-card {
+  background: rgba(13, 16, 26, 0.86) !important;
+  border: 1px solid rgba(245, 166, 35, 0.36) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 10px 18px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38) !important;
+  max-width: min(440px, 88vw) !important;
+}
+.coach-card b {
+  font-size: 15px !important;
+  color: #f5a623 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.coach-card p {
+  font-size: 13px !important;
+  margin: 2px 0 6px !important;
+  color: rgba(255, 248, 235, 0.88) !important;
+}
+.coach-keys kbd {
+  font-size: 13px !important;
+  min-width: 30px !important;
+  padding: 3px 8px !important;
+}
+#coachSkip {
+  background: rgba(13, 16, 26, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  font-size: 12px !important;
+  padding: 5px 12px !important;
+}
+
+/* Home screen polish: warm editorial contrast over live 3D wooden-block marble run */
+#scrMenu {
+  background: radial-gradient(ellipse 80% 58% at 50% 34%, rgba(15, 16, 26, 0.44) 0%, rgba(15, 16, 26, 0.14) 60%, rgba(10, 12, 20, 0.36) 100%) !important;
+}
+#scrMenu #btnPlay {
+  background: linear-gradient(180deg, #ffbe46 0%, #f59e1b 100%) !important;
+  color: #161108 !important;
+  border: 1px solid rgba(255, 236, 180, 0.55) !important;
+  box-shadow: 0 12px 32px rgba(245, 158, 27, 0.38), 0 4px 0 #b86c08 !important;
+  text-shadow: none !important;
+}
+#scrMenu #btnPlay:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(245, 158, 27, 0.48), 0 6px 0 #b86c08 !important;
+}
+#scrMenu .race-ticket,
+#scrMenu .mission-chip,
+#scrMenu .profile-chip,
+#scrMenu .menu-meta {
+  background: rgba(13, 16, 26, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff8eb !important;
+}
+#scrMenu .race-ticket strong {
+  color: #fff8eb !important;
+}
+#scrMenu .race-ticket small,
+#scrMenu .race-ticket .race-arrow {
+  color: rgba(255, 248, 235, 0.72) !important;
+}
+
+/* Mobile responsiveness: hide desktop leaderboard so portrait view stays clean & open */
+@media (max-width: 780px) {
+  .live-board {
+    display: none !important;
+  }
+  .hud-telemetry {
+    top: calc(env(safe-area-inset-top, 0px) + 168px);
+    left: 12px;
+  }
+  .coach {
+    top: calc(env(safe-area-inset-top, 0px) + 106px) !important;
+  }
+}
