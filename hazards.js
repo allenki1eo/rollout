@@ -140,10 +140,15 @@ const RaceHazards = (() => {
       part.castShadow=true;part.receiveShadow=true;parent.add(part);
       return part;
     }
-    for (const o of tr.hazards){
+    const models=tr.rotations ? tr.rotations.flatMap(slot=>slot.options.flat()) : tr.hazards;
+    for (const o of models){
       const at=tr.get(o.s,{}), base=new THREE.Group(), moving=new THREE.Group();
       base.position.set(at.x,at.y,at.z);
       base.rotation.set(Math.atan(at.slope),at.h,0,'YXZ');
+      if(tr.rotations){
+        o.base=base;
+        base.visible=tr.hazards.includes(o);
+      }
       base.add(moving);group.add(base);
       const {width,radius,length}=o;
       if (o.kind==='bounce'){

@@ -433,6 +433,10 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <div class="hud" id="hud">
     <div class="hud-top">
       <span id="raceCue" aria-live="polite"></span>
+      <button type="button" id="zenRecover" aria-label="Unstuck">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+        Unstuck
+      </button>
       <div class="chip rank"><span id="rankNum" class="display">1</span><span id="rankSuf" class="display">st</span><span id="rankOf">of 30</span></div>
       <div class="chip strip">
         <div class="strip-head"><span id="stageLbl">Heat 1</span><span id="thruLbl">0 of 22 through</span></div>
@@ -683,7 +687,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <h2>How to play</h2>
       <div class="how">
         <div><i>🏁</i><span>Thirty marbles race down four tracks. Only the first 22 across stage 1 go through, then 15, then 8. First home in the final wins.</span></div>
-        <div><i>∞</i><span>Zen lets you roll endlessly in your selected world with no rivals, rewards or time limit. Pause to leave.</span></div>
+        <div><i>∞</i><span>Zen is an endless obstacle run without rivals, rewards or a timer. Tap Unstuck to pass a jam. Falls recover automatically.</span></div>
         <div><i>↔️</i><span id="howSteer">Steer with the arrow keys or A and D. On a phone, drag anywhere to turn. With a mouse, drag to steer and click to jump.</span></div>
         <div><i>⚡</i><span id="howAccel">Hold Up or W to go faster. Down or S brakes. On a phone, speed is automatic. Swipe down to brake and hold to keep braking. Hold the right mouse button to accelerate.</span></div>
         <div><i>🦘</i><span id="howJump">Jump with Space, a click, or an upward swipe. Jump at the lip of a ramp to clear the gap.</span></div>
@@ -833,6 +837,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       <p id="pauseText">The race waits for you.</p>
       <div class="actions">
         <button class="btn" id="btnResume">Resume</button>
+        <button class="btn ghost" id="btnUnstuck" type="button">Unstuck</button>
         <button class="btn ghost" id="btnPauseSettings" type="button">Settings</button>
         <button class="btn ghost" id="btnQuality2" type="button">Graphics: Sharp</button>
         <button class="btn ghost" id="btnQuit">Quit to menu</button>
@@ -1925,6 +1930,7 @@ for (const [world,heats] of Object.entries(SOLO_ROUTES)){
     if(stage>=2) extra[3]=signature;
     else if(extra[0]!=='bridges') extra[0]=signature;
     else extra[1]=signature;
+    if(world==='coast' && stage%2===0) extra.push('tidewheel');
     heat[1]=sections.concat(extra).join(' ');
   }
 }
@@ -2419,9 +2425,38 @@ function forkSignTex(label, fill){
 const DS = 0.5, R = 0.36, PEG_R = 0.3, BASE_SLOPE = 0.1;
 const SA = {}, SB = {};
 
+// Shared by the wheel model and fixed-step sphere vs rotating blade test.
+// Local coordinates are centred on the axle, positive z down the track.
+const paddle = {height:2.36,radius:2.08,thickness:.22,depth:.54,count:5};
+function paddleHit(o,m,t){
+  const z=m.s-o.s, d=m.d*o.side;
+  if(Math.abs(z)>3 || d<o.inside-R || m.lastPaddle===o) return false;
+  const y=m.y+R-o.axle;
+  for(let i=0;i<paddle.count;i++){
+    const a=o.phase-o.speed*t+i*Math.PI*2/paddle.count, c=Math.cos(a), sn=Math.sin(a);
+    const dx=Math.max(0,o.inside-d,d-o.outside);
+    const dy=Math.max(0,Math.abs(y*c+z*sn+paddle.radius)-paddle.thickness/2);
+    const dz=Math.max(0,Math.abs(z*c-y*sn)-paddle.depth/2);
+    if(dx*dx+dy*dy+dz*dz<=R*R) return true;
+  }
+  return false;
+}
+
+function rotateZenHazards(tr){
+  tr.hazards.length=0;
+  for(const slot of tr.rotations){
+    slot.index=(slot.index+1)%slot.options.length;
+    for(const [index,group] of slot.options.entries()){
+      for(const o of group) if(o.base) o.base.visible=index===slot.index;
+    }
+    tr.hazards.push(...slot.options[slot.index]);
+  }
+}
+
 function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
+  const banks = authored && W.id==='coast' ? [] : null, paddles=[];
   const X = [], Y = [], Z = [], H = [], C = [], HW = [], F = [], SL = [];
   const pegs = [], pads = [], gaps = [], currents = [], hazards = [];
   const spinners = [], sliders = [], bumpers = [], honey = [], launch = [], dividers = [], forks = [], gems = [];
@@ -2431,18 +2466,36 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   const sNow = () => X.length * DS;
   const push = (curv, slope, floor) => {
     hw += (hwT - hw) * 0.1;
+    if(banks) banks.push(clamp(curv*3.8,-.29,.29));
     X.push(x); Y.push(y); Z.push(z); H.push(h); C.push(curv); HW.push(hw); F.push(floor ? 1 : 0); SL.push(slope);
     h += curv * DS; x += Math.sin(h) * DS; z += Math.cos(h) * DS; y -= slope * DS;
   };
   const straight = (len, slope = BASE_SLOPE) => { const n = Math.round(len / DS); for (let k = 0; k < n; k++) push(0, slope, 1); };
   const curve = (len, angle, wave = 1) => {
     const n = Math.round(len / DS), k = angle * Math.PI / (2 * len) * (wave === 2 ? 2 : 1);
-    for (let i = 0; i < n; i++) push(k * Math.sin(Math.PI * wave * (i + .5) / n), BASE_SLOPE + .02, 1);
+    for (let i = 0; i < n; i++){
+      const phase = Math.PI * (i + .5) / n;
+      push(k * Math.sin(wave * phase), BASE_SLOPE + .02 + (banks ? .085*Math.sin(2*phase) : 0), 1);
+    }
   };
   const pickSign = () => h > 0.5 ? -1 : h < -0.5 ? 1 : (rnd() < .5 ? -1 : 1);
 
   const bridges=[],machines=[];
   const F_ = {
+    tidewheel(){
+      // High outside line feeds a launch. The inside line stays open.
+      const side=rnd()<.5?-1:1;
+      curve(42,-side*.91,2);
+      for(let i=0;i<(stage>=2?2:1);i++){
+        const dir=i?-side:side;
+        straight(9);
+        paddles.push({s:sNow(),side:dir,inside:.28,outside:baseHW+.32,
+          axle:y+paddle.height,speed:2.35+.19*stage,phase:rnd()*Math.PI*2});
+        gemLine(sNow()-7,sNow()-2,dir*baseHW*.54,4);
+        gemLine(sNow()+1,sNow()+13,dir*baseHW*.54,6,1.55,.24);
+        straight(18);
+      }
+    },
     bridges(){
       // Two offset spans with no floor on the open side.
       const first=rnd()<.5?-1:1;
@@ -2589,7 +2642,9 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
     F_[kind] = () => RaceHazards.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,hazards);
   }
   const signature=WorldObstacles.kindFor(W.id,stage);
-  F_[signature]=()=>WorldObstacles.section(signature,sNow(),baseHW,stage,rnd,straight,gemLine,machines);
+  for(const kind of WorldObstacles.worlds[W.id]){
+    F_[kind]=()=>WorldObstacles.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,machines);
+  }
   const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
     ['curve', 'fork', 'spinners', 'jump', 'pegs', 'sliders', 'pinball'],
@@ -2621,20 +2676,53 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
 
   const startS = 12;
   let finishS, loop = 0;
+  const recoveries = [], rotations = [];
   if (zen){
-    // Bake two identical rolling sections. Wrap inside the straight, with
-    // road behind the camera and a full section still visible ahead.
-    const bends = Array.from({length:6},(_,i)=>(i%2 ? -1 : 1)*(.35+rnd()*.42));
-    for (let lap=0;lap<2;lap++){
-      for (const [i,a] of bends.entries()){
-        const s=sNow();
-        straight(24);
-        if (i%2===0) pads.push({s0:s+13,s1:s+17,d0:-1,d1:1});
-        curve(36,a,2);
+    // Leave a clear run-out after each challenge. The next obstacle is
+    // always far enough away to get steering back after a recovery.
+    const [first,second] = shuffle([...WorldObstacles.worlds[W.id]],rnd);
+    const shared = shuffle(Object.keys(RaceHazards.labels),rnd);
+    const surface = W.id==='coast' ? 'tidewheel' : W.goo.ice ? 'icefield' : 'fork';
+    feats = [first,'chicane',shared[0],'jump',surface,second,'chicane',shared[1],
+      'boost','bridges',shared[2]];
+    straight(26);
+    for (const kind of feats){
+      const from = sNow();
+      if(kind in RaceHazards.labels){
+        // Reserve a flat stretch for the longest alternative. Prebuild each
+        // mechanism once so an endless run never accumulates new meshes.
+        const options = [];
+        let length=0;
+        for(let i=rotations.length; i<shared.length; i+=3){
+          const list=[];
+          RaceHazards.section(shared[i],from,baseHW,stage,rnd,
+            len=>{length=Math.max(length,len);},()=>{},list);
+          options.push(list);
+        }
+        rotations.push({options,index:0});
+        hazards.push(...options[0]);
+        straight(length);
+      } else F_[kind]();
+      straight(5);
+      if (kind!=='chicane' && kind!=='boost'){
+        const entry=kind==='tidewheel' ? paddles[0].s-9 : from;
+        recoveries.push({from:entry,at:sNow()});
       }
-      if (!lap) loop=sNow();
+      straight(12);
     }
-    finishS = loop + startS;
+    gems.length=0;
+    // All turns are paired. Extend the first bend and moving props across
+    // the seam, so wrapping needs only a translation, never a scene rebuild.
+    h=0; hw=hwT=baseHW;
+    straight(20);
+    loop=sNow();
+    finishS=loop+startS;
+    const overlap=120;
+    for(let i=0;i<overlap/DS;i++){
+      hwT=HW[i];
+      push(C[i],SL[i],F[i]);
+    }
+    for(const o of machines.filter(o=>o.s<overlap)) machines.push({...o,s:o.s+loop});
   } else {
     straight(20);
     for (const f of feats){ F_[f](); straight(4 + rnd() * 3); }
@@ -2647,19 +2735,21 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   const n = X.length;
   const pegB = {};
   for (const p of pegs){ const b = Math.floor(p.s); (pegB[b] = pegB[b] || []).push(p); }
-  for (const g of gems){ const i = Math.min(n - 1, Math.round(g.s / DS)), hh = H[i]; g.x = X[i] - Math.cos(hh) * g.d; g.z = Z[i] + Math.sin(hh) * g.d; g.y = Y[i] + R + .1 + g.h; g.taken = false; }
+  for (const g of gems){ const i = Math.min(n - 1, Math.round(g.s / DS)), hh = H[i]; g.x = X[i] - Math.cos(hh) * g.d; g.z = Z[i] + Math.sin(hh) * g.d; g.y = Y[i] + (banks?.[i] || 0)*g.d + R + .1 + g.h; g.taken = false; }
   const bumpB = {};
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
+    ...(banks ? {banks,paddles} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
-    ...(route ? {bridges,machines} : {}), ...(zen ? {loop} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
+    ...(route || zen ? {bridges,machines} : {}), ...(zen ? {loop,recoveries,rotations} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
       let f = s / DS; if (f < 0) f = 0; const max = n - 1.001; if (f > max) f = max;
       const i = f | 0, j = i + 1, t = f - i;
       o.x = lerp(X[i], X[j], t); o.y = lerp(Y[i], Y[j], t); o.z = lerp(Z[i], Z[j], t);
       o.h = lerp(H[i], H[j], t); o.curv = C[i]; o.hw = lerp(HW[i], HW[j], t);
+      o.bank = banks ? lerp(banks[i],banks[j],t) : 0;
       o.floor = F[Math.round(f)] === 1; o.slope = SL[i];
       return o;
     },
@@ -2676,7 +2766,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
 
 /* ---------- Track meshes ---------- */
 let trackGroup = null;
-function edge(tr, i, d, dy){ const hh = tr.H[i]; return [tr.X[i] - Math.cos(hh) * d, tr.Y[i] + dy, tr.Z[i] + Math.sin(hh) * d]; }
+function edge(tr, i, d, dy){ const hh = tr.H[i]; return [tr.X[i] - Math.cos(hh) * d, tr.Y[i] + dy + (tr.banks?.[i] || 0)*d, tr.Z[i] + Math.sin(hh) * d]; }
 function stripGeo(i0, i1, fa, fb, opt = {}){
   const pos = [], idx = [], uv = [], col = [];
   for (let i = i0; i <= i1; i++){
@@ -2948,6 +3038,7 @@ function buildTrackMeshes(tr){
   for (let i = 0; i < tr.n; i++){ minY = Math.min(minY, tr.Y[i]); minX = Math.min(minX, tr.X[i]); maxX = Math.max(maxX, tr.X[i]); minZ = Math.min(minZ, tr.Z[i]); maxZ = Math.max(maxZ, tr.Z[i]); }
   if (tr.world === 'coast'){
     coast.shoreline(grp,tr,Quality.low);
+    for(const o of tr.paddles||[]) coast.waterwheel(grp,tr,o,paddle);
     return;
   }
   if (tr.world==='snowfall'){
@@ -3654,13 +3745,9 @@ const later = (t, fn) => G.timers.push({ t, fn });
 const isMP = () => G.mode === 'host' || G.mode === 'client';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function setupStage(i, grid){
-  G.stage = i;
-  hudT = 0; FX.hist.length = 0;
-  G.track = buildTrack(G.seed + i * 977, i, G.trackWorld, G.mode === 'solo', G.zen);
-  buildTrackMeshes(G.track);
-  const tr = G.track;
+function refreshWarnings(tr){
   tr.warnings = [
+    ...(tr.paddles||[]).map(o=>({s:o.s,label:o.side>0?'Paddle lift →':'← Paddle lift'})),
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
     ...(tr.machines||[]).map(o=>({s:o.s,label:WorldObstacles.notes[o.kind][0]+
       (o.kind==='shoji'?'':o.side===1?' ←':' →')})),
@@ -3673,8 +3760,16 @@ function setupStage(i, grid){
     ...tr.honey.filter(o=>!tr.forks.some(f=>f.s0<=o.s0 && o.s0<f.s1)).map(o=>({s:o.s0,label:tr.ice?'Ice':'Mud'})),
     ...tr.bumpers.filter((o,i,a)=>!i || o.s-a[i-1].s>6).map(o=>({s:o.s,label:'Bumpers'})),
     ...tr.spinners.map(o=>({s:o.s,label:'Sweeper'})),
-    {s:tr.finishS,label:'Finish'}
+    ...(tr.loop ? [] : [{s:tr.finishS,label:'Finish'}])
   ].sort((a,b)=>a.s-b.s);
+}
+function setupStage(i, grid){
+  G.stage = i;
+  hudT = 0; FX.hist.length = 0;
+  G.track = buildTrack(G.seed + i * 977, i, G.trackWorld, G.mode === 'solo', G.zen);
+  buildTrackMeshes(G.track);
+  const tr = G.track;
+  refreshWarnings(tr);
   G.racers = grid ? grid.map(r => G.marbles[r[0]]) : G.alive.slice();
   tuneBots();
   G.finish = []; G.stageT = 0; G.finishedAt = null; G.acc = 0; G.simT = 0; G.snapT = 0;
@@ -3697,7 +3792,7 @@ function setupStage(i, grid){
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
-    m.lastMachine = null; m.lastHazard = null; m.ice = null; m.stun = 0; m.broken = false;
+    m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; m.stun = 0; m.broken = false;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
     m.input.steer = 0; m.input.dash = false; m.input.accel = false; m.input.brake = false; m.shield = 0; m.magnet = 0; m.jumpRoll = false; m.forkId = -1; m.buf = [];
@@ -3878,7 +3973,7 @@ function placeOrbs(){
       if (!SA.floor || s>tr.finishS-8 || s<tr.startS+9 ||
           G.orbs.some(o=>Math.abs(o.s-s)<9) ||
           tr.gaps.some(g=>s>g.s0-5&&s<g.s1+3) ||
-          tr.hazards.some(o=>Math.abs(o.s-s)<2.5) || tr.machines.some(o=>Math.abs(o.s-s)<5) ||
+          tr.paddles?.some(o=>Math.abs(o.s-s)<5) || tr.hazards.some(o=>Math.abs(o.s-s)<2.5) || tr.machines.some(o=>Math.abs(o.s-s)<5) ||
           tr.sliders.some(o=>Math.abs(o.s-s)<2) ||
           tr.spinners.some(o=>Math.abs(o.s-s)<2.5)) continue;
       const side=i%2?-1:1;
@@ -3895,11 +3990,11 @@ function placeOrbs(){
       kind==='shatter' ? new THREE.TetrahedronGeometry(.39,0) : kind === 'shield' ? new THREE.IcosahedronGeometry(.31,0) : kind === 'magnet' ? new THREE.TorusGeometry(.22,.09,7,14) : new THREE.OctahedronGeometry(.32,0);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.ownMat = true; mesh.castShadow = true;
-    mesh.position.set(SA.x - Math.cos(SA.h) * d, SA.y + .72, SA.z + Math.sin(SA.h) * d);
+    mesh.position.set(SA.x - Math.cos(SA.h) * d, SA.y + SA.bank*d + .72, SA.z + Math.sin(SA.h) * d);
     if (kind==='freeze') mesh.scale.y=1.28;
     if (kind==='shatter') rim.rotation.x=Math.PI*.36;
     mesh.add(rim); trackGroup.add(mesh);
-    G.orbs.push({ kind, s, d, y: SA.y + .5, mesh, taken: false });
+    G.orbs.push({ kind, s, d, y: SA.y + SA.bank*d + .5, mesh, taken: false });
   });
   renderPower();
 }
@@ -4121,18 +4216,46 @@ function startZen(){
   beginStage();
   const p = G.player;
   p.s = G.track.startS; p.d = 0; p.y = G.track.get(p.s,SA).y;
-  G.run.metres = 0;
+  G.run.metres = 0; G.run.recoveries = 0;
   G.state = 'race';
-  toast('Endless · Drag to steer, swipe up to jump');
+  toast('Swipe up to jump · Tap Unstuck for help');
 }
 function zenDistance(){
   const m = G.run.metres + G.player.s - G.track.startS;
   return m < 1000 ? Math.floor(m)+' m' : (m/1000).toFixed(2)+' km';
 }
+function recoverZen(){
+  if(!G.zen || G.mode!=='solo' || G.state!=='race') return;
+  const p=G.player, tr=G.track;
+  const exit=tr.recoveries.find(zone=>p.s>=zone.from-5 && p.s<zone.at);
+  // Between challenges the centre is clear. Don't award skipped distance.
+  if(exit){
+    G.run.metres-=exit.at-p.s;
+    p.s=exit.at;
+  }
+  G.run.recoveries++;
+  clearRaceInput();
+  Object.assign(p.input,{steer:0,dash:false,accel:false,brake:false});
+  Object.assign(p,{d:0,y:tr.get(p.s,{}).y,vs:8,vy:0,vd:0,grounded:true,falling:false,
+    jumpRoll:false,jumpBuf:0,airLeft:p.stats.airJumps,overGap:false,onPad:false,
+    stun:0,slowT:0,ghost:0,lastMachine:null,lastHazard:null,landUntil:0});
+  camSnap=true; FX.hist.length=0; Juice.shake=0;
+  if(G.paused) togglePause(false);
+  toast('Back on track');
+}
 function wrapZen(m,tr){
   const before = tr.get(m.s,SA);
   m.s -= tr.loop;
   G.run.metres += tr.loop;
+  m.lastPaddle=m.lastHazard=m.lastMachine=null;
+  // Reverse the later pair beyond the camera horizon, keeping the entry
+  // pair and their duplicate poses identical across the seam.
+  for(const o of tr.machines) if(o.s>120 && o.s<tr.loop){
+    o.side*=-1;
+    o.base.scale.x=-o.side;
+  }
+  rotateZenHazards(tr);
+  refreshWarnings(tr);
   const after = tr.get(m.s,SB);
   const shift = tmpV.set(after.x-before.x,after.y-before.y,after.z-before.z);
   m.y += shift.y;
@@ -4339,7 +4462,7 @@ function stepMarble(m, dt){
   if (m.magnet > 0) m.magnet -= dt;
   if (m.jumpBuf > 0) m.jumpBuf -= dt;
   if (m.glow > 0) m.glow -= dt * 1.6;
-  tr.get(m.s, SA);
+  tr.get(m.s, SA); SA.y+=SA.bank*m.d;
 
   const active = !m.done && G.state === 'race';
   if (active && m.input.dash && m.dashT <= 0){
@@ -4383,7 +4506,7 @@ function stepMarble(m, dt){
     }
     m.vs += a * dt;
     const tide = tr.currents.find(p => inRect(m, p));
-    m.vd += ((tide ? tide.flow * 8.6 : 0) + ad * iceK + SA.curv * m.vs * m.vs * .55 * st.curve * tr.curveK * curveK) * dt;
+    m.vd += ((tide ? tide.flow * 8.6 : 0) + ad * iceK - SA.bank*GRAV + SA.curv * m.vs * m.vs * .55 * st.curve * tr.curveK * curveK) * dt;
     m.vd *= Math.exp(-(iceK < 1 ? .6 : 3.2) * dt);
   } else {
     m.vd += ad * .3 * dt;
@@ -4401,7 +4524,7 @@ function stepMarble(m, dt){
   const prevSlope = SA.slope, prevY = SA.y, prevD = m.d;
   m.s += m.vs * dt; m.d += m.vd * dt;
   if (m.s > tr.endS - 1){ m.s = tr.endS - 1; m.vs = 0; }
-  tr.get(m.s, SA);
+  tr.get(m.s, SA); SA.y+=SA.bank*m.d;
 
   if (!SA.floor && tr.bridges?.some(b=>m.s>=b.s0-DS/2 && m.s<b.s1-DS/2 && m.d*b.side>=-.24)) SA.floor=true;
   if (m.grounded){
@@ -4433,6 +4556,11 @@ function stepMarble(m, dt){
     else if (m.d < -lim){ m.d = -lim; if (m.vd < 0) wallHit(m); }
   }
 
+  if (!m.falling && !m.done && tr.paddles) for(const o of tr.paddles){
+    if(!paddleHit(o,m,G.simT)) continue;
+    m.lastPaddle=o; m.grounded=false; m.vy=7.6; m.vs+=4.5; m.airLeft=st.airJumps;
+    if(m.isPlayer){ Sfx.play('boing'); playerJuice(.3,true); }
+  }
   if (!m.falling && !m.done && tr.machines?.length){
     const hit=WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
     if(hit && m.isPlayer){
@@ -4453,7 +4581,7 @@ function stepMarble(m, dt){
     if (tr.loop) wrapZen(m,tr);
     else onFinish(m);
   }
-  if (m.y < SA.y - 7) respawn(m);
+  if (m.y < SA.y - (tr.loop ? 2 : 7)) respawn(m);
 }
 
 function wallHit(m){
@@ -4599,12 +4727,13 @@ function collideMarbles(){
 }
 
 function respawn(m){
+  if (G.zen && m.isPlayer){ recoverZen(); return; }
   const tr = G.track; let s = m.s - 8;
   for(const b of tr.bridges||[]) if(m.s>=b.s0-2 && m.s<=b.s1+8) s=b.s0-10;
   for (const g of tr.gaps){ if (m.s > g.s0 - 2 && m.s < g.s1 + 6){ s = g.s0 - 16; break; } }
   s = Math.max(2, s);
   m.s = s; m.d = (Math.random() - .5) * .6; m.vs = 6; m.vd = 0;
-  tr.get(s, SA); m.y = SA.y; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 1.4; m.jumpRoll = false;
+  tr.get(s, SA); m.y = SA.y+SA.bank*m.d; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 1.4; m.jumpRoll = false;
   if (m.isPlayer){ Sfx.play('fall'); playerJuice(.9); m.overGap = false; toast('You fell. Hit the boost and jump at the lip.'); }
 }
 
@@ -6211,6 +6340,8 @@ function playSelected(){
   startSolo();
 }
 $('btnZen').addEventListener('click', startZen);
+$('zenRecover').addEventListener('click',recoverZen);
+$('btnUnstuck').addEventListener('click',recoverZen);
 $('btnPlay').addEventListener('click', playSelected);
 $('btnWorldPlay').addEventListener('click', playSelected);
 $('btnFriends').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); checkOnline(()=>showFriends('')); });
@@ -6374,7 +6505,6 @@ function updateHUD(dt){
   if (G.zen){
     $('stageLbl').textContent = 'Zen · '+curWorld.name;
     $('thruLbl').textContent = zenDistance();
-    cue.textContent = '';
   }
   $('hudCoins').textContent = G.run.gems;
   const span = tr.finishS - tr.startS;
@@ -6429,7 +6559,10 @@ function syncMeshes(dt){
   const t = G.simT, now = performance.now();
   RaceHazards.animate(tr.hazards,t);
   if(tr.machines?.length)WorldModels.animate(tr.machines,t,G.camTarget?.s ?? 0,Quality.low);
-  if (tr.world === 'coast') coast.update(t, Quality.low);
+  if (tr.world === 'coast'){
+    coast.update(t, Quality.low);
+    for(const o of tr.paddles||[]) o.rotor.rotation.x=o.phase-t*o.speed;
+  }
   else padTex.offset.y = -(now * 0.0024) % 1;
   launchTex.offset.y = -(now * 0.0028) % 1;
   for (const [i,o] of (G.orbs || []).entries()) if (!o.taken){ o.mesh.position.y = o.y + .23 + Math.sin(t*3+i)*.15; o.mesh.rotation.y = t*1.6+i; }
@@ -6450,7 +6583,7 @@ function syncMeshes(dt){
     tr.gemIM.instanceMatrix.needsUpdate = true;
   }
   for (const m of G.racers){
-    tr.get(m.s, SA);
+    tr.get(m.s, SA); SA.y+=SA.bank*m.d;
     const rx = -Math.cos(SA.h), rz = Math.sin(SA.h), tx = Math.sin(SA.h), tz = Math.cos(SA.h);
     const mesh = m.mesh, px = SA.x + rx * m.d, pz = SA.z + rz * m.d, py = m.y + R;
     const dx = px - mesh.position.x, dz = pz - mesh.position.z;
@@ -6476,7 +6609,7 @@ function syncMeshes(dt){
     const sit = mesh.visible && !m.falling && (SA.floor || tr.bridges?.some(b=>m.s>=b.s0-.25 && m.s<b.s1 && m.d*b.side>=-.24));
     const footprint = sit ? 1/(1+.38*Math.max(0,m.y-SA.y)) : 0;
     dummy.position.set(px-.055,SA.y+.053,pz-.025);
-    dummy.rotation.set(-Math.PI/2+Math.atan(SA.slope), SA.h, 0, 'YXZ');
+    dummy.rotation.set(-Math.PI/2+Math.atan(SA.slope), SA.h, -Math.atan(SA.bank), 'YZX');
     dummy.scale.set(footprint, footprint, 1);
     dummy.updateMatrix(); blobs.setMatrixAt(m.id, dummy.matrix);
   }
@@ -6500,8 +6633,8 @@ function syncMeshes(dt){
     marker.position.copy(p.mesh.position); marker.position.y += .53;
     youTag.visible = true;
     youTag.position.copy(p.mesh.position); youTag.position.y += .695;
-    tr.get(p.s,SA);
-    youRing.rotation.set(-Math.PI/2 + Math.atan(SA.slope),SA.h,0,'YXZ');
+    tr.get(p.s,SA); SA.y+=SA.bank*p.d;
+    youRing.rotation.set(-Math.PI/2 + Math.atan(SA.slope),SA.h,-Math.atan(SA.bank),'YZX');
     youRing.position.set(p.mesh.position.x,SA.y+.07,p.mesh.position.z);
     youRing.visible = SA.floor && !p.falling && (!p.grounded || (p.landUntil || 0)>t);
     const landing = Math.max(0,(p.landUntil || 0)-t)/.27;
@@ -6527,18 +6660,19 @@ function updateCamera(dt){
   const tr = G.track; if (!tr) return;
   G.camTarget = pickCamTarget();
   const m = G.camTarget; if (!m) return;
-  tr.get(m.s + 5, SB);
+  const ahead = (tr.banks || tr.loop) && !REDUCE_MOTION ? clamp((m.vs-8)*.18,0,2.8) : 0;
+  tr.get(m.s + 5 + ahead, SB);
   const wp = m.mesh.position;
   if (tr.startGate) tr.startGate.visible = G.state === 'countdown';
   const k = camSnap ? 1 : 1 - Math.exp(-3.5 * dt);
   camH = camSnap ? SB.h : camH + (SB.h - camH) * k;
   const tx = Math.sin(camH), tz = Math.cos(camH);
   // Keep the horizon and landing point stable when the marble leaves the deck.
-  tr.get(m.s,SA);
+  tr.get(m.s,SA); SA.y+=SA.bank*m.d;
   const height = SA.y + R + clamp(wp.y - SA.y - R,0,2.4)*.26;
   const back = G.portrait ? 5.65 : 5.4, up = G.portrait ? 3.15 : 2.85;
   const side = m.d * .15;
-  tmpV.set(wp.x - tx*back + tz*side, height + up, wp.z - tz*back - tx*side);
+  tmpV.set(wp.x - tx*back + tz*side, height + up + ahead*.13, wp.z - tz*back - tx*side);
   tmpL.set(wp.x + tx*5.2 + tz*side, height - .25, wp.z + tz*5.2 - tx*side);
   const ease = camSnap ? 1 : 1 - Math.exp(-15 * dt);
   camPos.lerp(tmpV,ease); camLook.lerp(tmpL,ease);
@@ -6909,6 +7043,7 @@ function posterSetup(which){
           dashT: p ? +p.dashT.toFixed(2) : 0,
           q: G.q, through: G.finish.length, slow: +((G.slowT || 0).toFixed(2)),
           finish: G.track ? +G.track.finishS.toFixed(1) : 0,
+          grounded:p?.grounded, falling:p?.falling, recoveries:G.run.recoveries,
           trialTicks:G.trial?.codes.length,zen:G.zen, metres:G.zen ? G.run.metres + p.s - G.track.startS : null,
           route: G.track?.route, terrainPatches: G.track?.honey.length,
           mem: navigator.deviceMemory || 0, sdkMuted: Sfx.sdkMuted,
@@ -6941,9 +7076,11 @@ function posterSetup(which){
       power: () => ({ slot:G.power, active:G.activePower?.kind, left:G.activePower?.left, shield:G.player?.shield, magnet:G.player?.magnet }),
       orbs: () => (G.orbs || []).map(o => ({ kind: o.kind, s: +o.s.toFixed(2), d: +o.d.toFixed(2), taken: !!o.taken, shield: G.player ? G.player.shield : 0, magnet: G.player ? +((G.player.magnet || 0).toFixed(1)) : 0 })),
       rival: () => G.rival ? G.rival.name : '',
+      course: () => ({gaps:G.track.gaps,bridges:G.track.bridges,recoveries:G.track.recoveries,
+        paddles:G.track.paddles?.map(({s,side})=>({s,side}))}),
       warp: (s, d, vs) => {
         const p = G.player; if (!p || !G.track) return false;
-        p.s = s; p.d = d || 0; G.track.get(s, SA); p.y = SA.y; p.grounded = true; p.vd = 0; p.vs = vs == null ? 16 : +vs; p.falling = false; camSnap = true;
+        p.s = s; p.d = d || 0; G.track.get(s, SA); p.y = SA.y+SA.bank*p.d; p.grounded = true; p.vd = 0; p.vs = vs == null ? 16 : +vs; p.falling = false; camSnap = true;
         return true;
       },
       armCut: () => {
