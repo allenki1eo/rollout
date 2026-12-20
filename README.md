@@ -10,7 +10,9 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 ## Tabletop racing and Zen
 
 - In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. All four heats have extra sections, with longer combinations in the last two heats.
-- From the home screen tap Zen to ride alone in your selected world. The track loops without a timer or qualifying cut. Steering, jumping, braking and dash still work. Pause and choose End Zen to leave. There are no coin or XP rewards in Zen.
+- Tap **Zen** on the home screen for an endless solo run in the selected world. Both signature obstacles, jumps and offset bridges stay in play. Three more sections change on each circuit, cycling through seven shared obstacle types. There is no timer, elimination, coin collection or XP.
+- Tap **Unstuck** at the top left or in Pause to pass the current challenge and roll on. On clear road it recentres you. A fall recovers automatically. The distance counter excludes skipped track. Choose **End Zen** in Pause to leave.
+- In Coral Coast solo races and Zen the wooden deck banks through bends. Watch for the gold paddle on Breakwater and Coral Crossing. Ride it for a lift or stay on the open side.
 - Collect a power on the solo racing line. Tap once or press E to activate it. Freeze stops up to three nearby bots for 1.2 seconds. Shatter breaks one for two seconds. Racers ahead have priority within 18 metres. A missed attack stays in your slot. Neither effect changes qualification counts or applies in friend rooms.
 - Settings → Christmas jingles controls the synthesised bells in Garage previews, solo starts and celebrations. The default is on in December. An explicit choice persists with your existing audio levels. The effects volume and master mute apply.
 
@@ -60,6 +62,8 @@ For a packaged mobile smoke test, build first with `node scripts/build.mjs`, the
 Run `node scripts/build.mjs`, then `node scripts/preview.mjs /tmp/Rollout-Preview.html` to make a local single-file build. Open it in a WebGL browser. Solo play works offline. Online rooms still require signalling and a working peer connection.
 
 A new profile starts on Breakwater in Coral Coast. On a phone, acceleration is automatic. Drag anywhere to steer. Swipe up to jump, swipe down to brake, or keep the downward swipe held for a longer stop. Double-tap to dash. Tap once to spend a held pickup. You can steer with one thumb and use the other for any action. Pause → Settings lets you adjust sensitivity and which side wins when both thumbs turn. Use the daily button on the home screen to collect a reward.
+
+Run `CHROME_BIN=/path/to/chromium python3 scripts/test-zen.py /tmp/Rollout-Preview.html` with Python Playwright to check recovery, loop transitions and obstacle changes. The test uses debug positioning to reach hazards and touch input to operate the controls.
 
 With Python Playwright and WebGL Chromium installed, run `CHROME_BIN=/path/to/chromium python3 scripts/touch-flow.py` after building. The test drives a fresh profile through a real first heat using CDP touch contacts. It reads telemetry and the visible hazard cue, picks a perk, then changes quality and steering priority in heat two. The separate Node mobile suite uses debug shortcuts for isolated pickup and final-slot checks.
 

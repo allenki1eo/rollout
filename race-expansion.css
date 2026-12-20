@@ -165,3 +165,18 @@
 #onlineDialog input,#onlineDialog select { display:block; font:inherit; width:100%; height:46px; color:white; background:#173652; border:1px solid #a1b5c5; padding:6px; border-radius:6px; margin-top:5px; touch-action:manipulation; user-select:text }
 #onlineDialog .err:empty {display:none}
 #scrWinter #boardConnect[hidden],#adChoices[hidden] {display:none!important}
+
+/* Zen reuses the rank slot, leaving the road available for gestures. */
+#zenRecover,#scrPause #btnUnstuck{display:none}
+#hud.zen-run #zenRecover{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  height:46px;grid-area:1/1;background:var(--glass);border:0;border-radius:4px;
+  font:var(--race);font-size:13px;line-height:14px;text-transform:uppercase;color:white;
+  pointer-events:auto;touch-action:manipulation;cursor:pointer
+}
+#zenRecover svg{color:var(--mint)}
+#hud.zen-run #zenRecover:active{background:var(--ink-2);transform:translateY(2px)}
+#hud.zen-run ~ #scrPause #btnUnstuck{display:flex}
+@media (orientation:landscape) and (max-height:520px){
+  #hud.zen-run ~ #scrPause #btnResume{grid-column:auto}
+}

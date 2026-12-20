@@ -169,6 +169,36 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
   });
   const sceneryMat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
   const stone = new THREE.MeshLambertMaterial({map:noise,color:lin(0xffeed9)});
+  // The red rim stays outboard. Only the gold paddles enter the racing line.
+  const enamel=std(0xdc472b,{roughness:.42}), brass=std(0xffba37,{roughness:.4}),
+    ivory=std(0xfff2c6), hub=std(0x164551);
+  function waterwheel(grp,tr,o,spec){
+    const at=tr.get(o.s,{}), frame=new THREE.Group(), rotor=o.rotor=new THREE.Group();
+    frame.position.set(at.x,o.axle,at.z);
+    frame.rotation.y=at.h;
+    frame.scale.x=-o.side;
+    grp.add(frame); frame.add(rotor);
+    const box=new THREE.BoxGeometry(1,1,1);
+    function part(parent,geo,mat,x,y,z,w=1,h=1,d=1){
+      const m=new THREE.Mesh(geo,mat);
+      m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);
+      return m;
+    }
+    const x=o.outside+.2, r=spec.radius;
+    part(frame,box,hub,x+.55,-2.8,0,.46,6.5,.64);
+    part(frame,box,ivory,x+.55,-.8,0,.5,.27,.68);
+    part(rotor,new THREE.CylinderGeometry(.42,.42,1.55,16),hub,x+.18,0,0).rotation.z=Math.PI/2;
+    part(rotor,new THREE.CylinderGeometry(.29,.29,.1,16),brass,x-.6,0,0).rotation.z=Math.PI/2;
+    const rim=new THREE.TorusGeometry(r,.16,8,40);
+    for(const dx of [-.18,.18]) part(rotor,rim,enamel,x+dx,0,0).rotation.y=Math.PI/2;
+    for(let i=0;i<spec.count;i++){
+      const spoke=new THREE.Group();
+      spoke.rotation.x=i*2*Math.PI/spec.count; rotor.add(spoke);
+      part(spoke,box,ivory,x,-r*.5,0,.28,r,.19);
+      part(spoke,box,brass,(o.inside+o.outside)/2,-r,0,o.outside-o.inside,spec.thickness,spec.depth);
+      part(spoke,box,hub,o.inside+.15,-r,0,.15,spec.thickness+.01,spec.depth+.01);
+    }
+  }
   function shoreline(grp,tr,low){
     // Gently grade the ocean with the downhill course. Extend it past both gates.
     const rows=[[-410,0]];
@@ -281,5 +311,5 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       mesh.castShadow=geo===post || (!low && geo===frond);mesh.frustumCulled=false;grp.add(mesh);
     }
   }
-  return {causeway,shoreline,sky,patina,update(t,low){time.value=t;simple.value=low;}};
+  return {causeway,waterwheel,shoreline,sky,patina,update(t,low){time.value=t;simple.value=low;}};
 }

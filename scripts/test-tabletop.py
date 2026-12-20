@@ -30,6 +30,7 @@ with sync_playwright() as pw:
     page.evaluate('window.bellNotes=0')
     page.tap('#togBells')
     assert page.evaluate('bellNotes>=18 && __rollout.audio().bells')
+    page.wait_for_function('JSON.parse(localStorage.rollout_audio).bells===true')
     page.reload()
     page.wait_for_selector('#scrMenu.on')
     assert page.evaluate('__rollout.audio().bells && __rollout.audio().sfx===.65')
@@ -38,9 +39,10 @@ with sync_playwright() as pw:
     page.wait_for_function('__rollout.snap().zen && __rollout.snap().metres>2')
     assert page.evaluate('__rollout.snap().racers===1 && !__rollout.orbs().length')
     assert not page.locator('#coinChip').is_visible()
+    loop=page.evaluate('__rollout.snap().finish-12')
     for lap in range(1,4):
         page.evaluate('__rollout.warp(__rollout.snap().finish-1,0,15)')
-        page.wait_for_function(f'__rollout.snap().metres>{360*lap} && __rollout.snap().s<70')
+        page.wait_for_function(f'__rollout.snap().metres>{loop*lap} && __rollout.snap().s<70')
     page.tap('#btnPause')
     before = page.evaluate('__rollout.snap().metres')
     page.wait_for_timeout(450)
@@ -54,6 +56,7 @@ with sync_playwright() as pw:
     page.set_viewport_size(dict(width=740,height=360))
     page.tap('#btnPlay')
     page.wait_for_function('__rollout.snap().state==="race" && __rollout.snap().mode==="solo" && !__rollout.snap().zen')
+    assert not page.is_visible('#zenRecover')
     assert page.evaluate('__rollout.snap().racers===30 && __rollout.orbs().length===5')
     for kind in ['freeze','shatter']:
         page.evaluate("""k=>{let a=__rollout,o=a.orbs().find(v=>v.kind===k);a.warp(o.s,o.d,0)}""",kind)
