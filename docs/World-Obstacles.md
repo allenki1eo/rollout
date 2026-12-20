@@ -22,6 +22,32 @@ Watch the arrow beside the obstacle name. The teal chevrons and outer coin line 
 | Shoe Rack | Skip a swinging shoelace | Stay off the stamping shoe's tread marks |
 | Snowfall Village | Cut behind a snowplow | Thread the gap between revolving presents |
 
+## Shortcuts
+
+Heat two and the final each contain one split. Zen includes it on every circuit. Choose a lane before the divider. The outside bend is longer and stays clear. Mint arrows mark the shortcut, where a clean pass or a launch adds speed. Jumping after the divider keeps you in your chosen lane.
+
+| World | Shortcut | Driving tip |
+|---|---|---|
+| Pool Hall | Ball return | Take the glass tube and steer around the rolling eight ball. |
+| Office Desk | Paper feed | Counter the fan and jump the sliding printer tray. |
+| Shoe Rack | Spring sole | Stay grounded at the heel for a bounce over the moving lace. |
+| Coral Coast | Tide bridge | Follow the glass channel down to the rising bridge. Stay on it to launch across the opening. |
+| Toy Box | Block lift | Catch the platform on the upswing for the strongest boost. |
+| Snowfall Village | Sleigh run | Jump the marked ice seam and look for the crossing sleigh. |
+| Jungle Temple | River ford | Jump the rolling log as it comes toward you. |
+| Candy Canyon | Waffle press | Wait for the press to lift and dash underneath. |
+| Frost Peak | Ice chute | Avoid oversteering and jump between the hazard stripes. |
+| Neon Night | Phase tunnel | Jump the pulse when it drops near the floor. |
+| Copperworks | Flux rail | Stay close to the centre between the magnetic coils for maximum speed. |
+| Orbital Observatory | Orbit sling | Steer against the sideways pull on the way to the launch. |
+| Hero Rooftops | Air duct | Stay on the grate and ride the gust. |
+| Zen Courtyard | Water mill | Pass while the bamboo scoop is raised. |
+| Molten Foundry | Cast iron | Steer past the swinging ladle or jump over its rim. |
+
+For a quick drive, run `node scripts/build.mjs` then `node scripts/preview.mjs /tmp/Shortcuts.html --splits`. The tour opens the world picker with every route available and keeps progress in memory. Select a world, tap **Try shortcut**, then pause and choose **Shortcuts** to change worlds. The ordinary build retains progression and first-run coaching.
+
+Run `node scripts/test-detours.mjs` to simulate both lanes, commitment at the divider, moving contacts and the rejoin. Run `python scripts/test-split-tour.py /tmp/Shortcuts.html` with Playwright to check touch input, recovery and profile isolation. Run `python scripts/test-splits.py /tmp/Rollout-Preview.html` on the ordinary single-file build for a camera check at each mechanism.
+
 ## Shared obstacles
 
 Pendulums, rising drums, rollers, shutters, bouncing balls, side punches and slalom gates still appear in the course rotation. Tracks also use pegs, bumpers, spinners, sliding blocks, presses, gaps, half-width bridges, crosscurrents, slick ice and sticky surfaces. Narrow lanes, forks, bends, chicanes, launch pads and boosts shape the approach. Breakwater teaches touch controls before its first harbour boom.
@@ -56,4 +82,4 @@ The Python checks need Playwright. The first captures each obstacle from seven m
 
 ## Compatibility
 
-Classic friend rooms and endless Zen omit the new mechanisms. Rendering, bot guidance and collision checks use the same timed course definitions. The daily replay verifier reads the same source. Rebuild the optional Worker physics with `node scripts/worker-physics.mjs` before using it with this client. Switch clients and server together at a UTC day boundary to avoid mixing layouts. The device ignores pre-update daily ghosts on the revised course. Save keys, coins, unlocks and owned marbles are unchanged.
+Classic friend rooms retain their previous courses. Zen includes both signature mechanisms and the split. The Snowfall daily trial stays on its original first heat. Rendering, bot guidance and collision checks use the same timed course definitions. The daily replay verifier reads the same source. Rebuild the optional Worker physics with `node scripts/worker-physics.mjs` before using it with this client. Switch clients and server together at a UTC day boundary to avoid mixing layouts. The device ignores pre-update daily ghosts on the revised course. Save keys, coins, unlocks and owned marbles are unchanged.

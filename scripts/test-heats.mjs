@@ -10,7 +10,7 @@ function extract(a,b){
   return src.slice(start,end);
 }
 const {routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
-  read('hazards.js'),read('world-obstacles.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+  read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
   extract('const DS =','/* ---------- Track meshes'),
   '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
 ].join('\n'));

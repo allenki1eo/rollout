@@ -865,7 +865,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="vendor/three.min.js"></script>
 <script src="coast.js"></script>
 <script src="hazards.js"></script>
+<script src="detours.js"></script>
 <script src="world-obstacles.js"></script>
+<script src="split-models.js"></script>
 <script src="world-models.js"></script>
 <script src="tabletop.js"></script>
 <script src="snowfall.js"></script>
@@ -1676,6 +1678,7 @@ function createBeveledBoxGeo(w, h, d, b = 0.035){
 }
 
 const MAT = {
+  splitTrim:new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.62}),
   deck: new THREE.MeshStandardMaterial({ map: DECK_TEX.wood, bumpMap: DECK_BUMP.wood, bumpScale: .035, vertexColors: true, roughness: .74, metalness: .02, envMapIntensity: .35, side: THREE.DoubleSide }),
   rail: std(0xd8bc98, { map: BLOCK_TEX, bumpMap: BLOCK_BUMP, bumpScale: .018, roughness: .68, metalness: .02, envMapIntensity: .32, side: THREE.DoubleSide }),
   under: std(0x5c3c22, { roughness: .78, side: THREE.DoubleSide }),
@@ -1931,6 +1934,7 @@ for (const [world,heats] of Object.entries(SOLO_ROUTES)){
     else if(extra[0]!=='bridges') extra[0]=signature;
     else extra[1]=signature;
     if(world==='coast' && stage%2===0) extra.push('tidewheel');
+    if(stage%2===1) extra.push('detour');
     heat[1]=sections.concat(extra).join(' ');
   }
 }
@@ -2481,7 +2485,17 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   const pickSign = () => h > 0.5 ? -1 : h < -0.5 ? 1 : (rnd() < .5 ? -1 : 1);
 
   const bridges=[],machines=[];
+  let split=null;
   const F_ = {
+    detour(){
+      hwT=Detours.width; straight(15); hw=hwT;
+      split=Detours.create(W.id,sNow()+Detours.half,rnd()<.5?-1:1,rnd()*Math.PI*2,stage);
+      gemLine(sNow()-12,sNow()-2,split.side*2.1,5);
+      // Keep only the two endpoints of the usual deck. The split supplies
+      // both the surface and the meshes between those stations.
+      for(let i=0;i<2*Detours.half/DS;i++)push(0,BASE_SLOPE,i===0);
+      hwT=baseHW; push(0,BASE_SLOPE,1); straight(13);
+    },
     tidewheel(){
       // High outside line feeds a launch. The inside line stays open.
       const side=rnd()<.5?-1:1;
@@ -2684,7 +2698,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
     const shared = shuffle(Object.keys(RaceHazards.labels),rnd);
     const surface = W.id==='coast' ? 'tidewheel' : W.goo.ice ? 'icefield' : 'fork';
     feats = [first,'chicane',shared[0],'jump',surface,second,'chicane',shared[1],
-      'boost','bridges',shared[2]];
+      'detour','boost','bridges',shared[2]];
     straight(26);
     for (const kind of feats){
       const from = sNow();
@@ -2740,23 +2754,25 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    ...(banks ? {banks,paddles} : {}),
+    ...(banks ? {banks,paddles} : {}), ...(split ? {split} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
     ...(route || zen ? {bridges,machines} : {}), ...(zen ? {loop,recoveries,rotations} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
-    get(s, o){
+    get(s, o, d, time=0){
       let f = s / DS; if (f < 0) f = 0; const max = n - 1.001; if (f > max) f = max;
       const i = f | 0, j = i + 1, t = f - i;
       o.x = lerp(X[i], X[j], t); o.y = lerp(Y[i], Y[j], t); o.z = lerp(Z[i], Z[j], t);
       o.h = lerp(H[i], H[j], t); o.curv = C[i]; o.hw = lerp(HW[i], HW[j], t);
       o.bank = banks ? lerp(banks[i],banks[j],t) : 0;
-      o.floor = F[Math.round(f)] === 1; o.slope = SL[i];
+      o.floor = F[Math.round(f)] === 1; o.slope = SL[i]; o.turn=0;
+      if(split && s>=split.s0 && s<=split.s1 && d!=null) Detours.sample(split,s,d,time,o);
       return o;
     },
     clearView(x,z,radius){
       // Samples every two metres, with a metre to cover the intervals.
       for(let i=0;i<n;i+=4){
-        if((X[i]-x)**2+(Z[i]-z)**2 < (HW[i]+radius+1)**2)return false;
+        const extra=split && i*DS>=split.s0 && i*DS<=split.s1 ? 6.2 : 0;
+        if((X[i]-x)**2+(Z[i]-z)**2 < (HW[i]+extra+radius+1)**2)return false;
       }
       return true;
     },
@@ -2945,7 +2961,10 @@ function buildTrackMeshes(tr){
     nose.position.set(SA.x - Math.cos(SA.h) * v.d, SA.y + .3, SA.z + Math.sin(SA.h) * v.d); grp.add(nose);
   }
 
-  if(tr.machines?.length)WorldModels.build(tr,grp,Quality.low);
+  if(tr.machines?.length)WorldModels.build(tr,grp,Quality.low,{
+    mat:tr.world==='coast'?coast.timber:MAT.deck,colors:curWorld.deck,trim:MAT.splitTrim,
+    scale:tr.world==='coast'?9.6:curWorld.tabletop?6:4.2
+  });
   if (tr.hazards.length){
     RaceHazards.build(tr,grp,{
       paint:MAT.spinner, ink:MAT.under, metal:MAT.pillar,
@@ -3747,6 +3766,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 function refreshWarnings(tr){
   tr.warnings = [
+    ...(tr.split ? [{s:tr.split.s0,label:tr.split.label+(tr.split.side>0?' →':' ←')}] : []),
     ...(tr.paddles||[]).map(o=>({s:o.s,label:o.side>0?'Paddle lift →':'← Paddle lift'})),
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
     ...(tr.machines||[]).map(o=>({s:o.s,label:WorldObstacles.notes[o.kind][0]+
@@ -3792,6 +3812,7 @@ function setupStage(i, grid){
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
+    m.branch=0; m.launched=m.clipped=m.express=false;
     m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; m.stun = 0; m.broken = false;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
@@ -3972,6 +3993,7 @@ function placeOrbs(){
       tr.get(s,SA);
       if (!SA.floor || s>tr.finishS-8 || s<tr.startS+9 ||
           G.orbs.some(o=>Math.abs(o.s-s)<9) ||
+          (tr.split && s>tr.split.s0-6 && s<tr.split.s1+4) ||
           tr.gaps.some(g=>s>g.s0-5&&s<g.s1+3) ||
           tr.paddles?.some(o=>Math.abs(o.s-s)<5) || tr.hazards.some(o=>Math.abs(o.s-s)<2.5) || tr.machines.some(o=>Math.abs(o.s-s)<5) ||
           tr.sliders.some(o=>Math.abs(o.s-s)<2) ||
@@ -4238,7 +4260,7 @@ function recoverZen(){
   Object.assign(p.input,{steer:0,dash:false,accel:false,brake:false});
   Object.assign(p,{d:0,y:tr.get(p.s,{}).y,vs:8,vy:0,vd:0,grounded:true,falling:false,
     jumpRoll:false,jumpBuf:0,airLeft:p.stats.airJumps,overGap:false,onPad:false,
-    stun:0,slowT:0,ghost:0,lastMachine:null,lastHazard:null,landUntil:0});
+    branch:0,stun:0,slowT:0,ghost:0,lastMachine:null,lastHazard:null,landUntil:0});
   camSnap=true; FX.hist.length=0; Juice.shake=0;
   if(G.paused) togglePause(false);
   toast('Back on track');
@@ -4247,6 +4269,7 @@ function wrapZen(m,tr){
   const before = tr.get(m.s,SA);
   m.s -= tr.loop;
   G.run.metres += tr.loop;
+  m.branch=0; m.launched=m.clipped=m.express=false;
   m.lastPaddle=m.lastHazard=m.lastMachine=null;
   // Reverse the later pair beyond the camera horizon, keeping the entry
   // pair and their duplicate poses identical across the seam.
@@ -4462,7 +4485,7 @@ function stepMarble(m, dt){
   if (m.magnet > 0) m.magnet -= dt;
   if (m.jumpBuf > 0) m.jumpBuf -= dt;
   if (m.glow > 0) m.glow -= dt * 1.6;
-  tr.get(m.s, SA); SA.y+=SA.bank*m.d;
+  tr.get(m.s, SA, m.d, G.simT); SA.y+=SA.bank*m.d;
 
   const active = !m.done && G.state === 'race';
   if (active && m.input.dash && m.dashT <= 0){
@@ -4483,6 +4506,7 @@ function stepMarble(m, dt){
   if (m.grounded){
     const slope = Math.max(SA.slope, -0.12);
     let a = G_ALONG * slope - 0.25 - st.drag * m.vs * Math.abs(m.vs);
+    if (m.branch && tr.split) a+=Detours.drive(tr.split,m,G.simT,dt);
     if (m.done) a -= 7;
     else {
       for (const p of tr.pads){
@@ -4522,9 +4546,20 @@ function stepMarble(m, dt){
   else if (m.grounded && m.vs < .8) m.vs += (.8 - m.vs) * Math.min(1, 4 * dt);
 
   const prevSlope = SA.slope, prevY = SA.y, prevD = m.d;
-  m.s += m.vs * dt; m.d += m.vd * dt;
+  // The outside bend travels farther for each metre of centreline.
+  m.s += m.vs * dt * (SA.turn ? Math.cos(SA.turn) : 1); m.d += m.vd * dt;
+  // Commit at the fork, including airborne marbles. No lateral teleport
+  // between independent roads or collision across opposite rails.
+  const fork=tr.split;
+  if(fork && m.s>=fork.s0 && m.s<=fork.s1){
+    if(!m.branch)m.branch=Math.sign(m.d)||-fork.side;
+    if(m.branch*m.d<Detours.inset+R){
+      m.d=m.branch*(Detours.inset+R);
+      if(m.vd*m.branch<0)m.vd*=-.22;
+    }
+  } else m.branch=0;
   if (m.s > tr.endS - 1){ m.s = tr.endS - 1; m.vs = 0; }
-  tr.get(m.s, SA); SA.y+=SA.bank*m.d;
+  tr.get(m.s, SA, m.d, G.simT); SA.y+=SA.bank*m.d;
 
   if (!SA.floor && tr.bridges?.some(b=>m.s>=b.s0-DS/2 && m.s<b.s1-DS/2 && m.d*b.side>=-.24)) SA.floor=true;
   if (m.grounded){
@@ -4556,6 +4591,14 @@ function stepMarble(m, dt){
     else if (m.d < -lim){ m.d = -lim; if (m.vd < 0) wallHit(m); }
   }
 
+  if(m.branch && !m.falling && !m.done){
+    const effect=Detours.step(fork,m,G.simT,R,SA.y);
+    if(effect && m.isPlayer){
+      Sfx.play(effect==='hit'?'whack':effect==='lift'?'boing':'boost');
+      if(effect!=='hit')m.glow=.65;
+      playerJuice(.24,true);
+    }
+  }
   if (!m.falling && !m.done && tr.paddles) for(const o of tr.paddles){
     if(!paddleHit(o,m,G.simT)) continue;
     m.lastPaddle=o; m.grounded=false; m.vy=7.6; m.vs+=4.5; m.airLeft=st.airJumps;
@@ -4591,7 +4634,7 @@ function wallHit(m){
     toast('Shield popped'); Sfx.play('boing');
     return;
   }
-  if (m.isPlayer && imp > 1.4 && imp < 3.6 && performance.now() - (G.nearAt || 0) > 2400){
+  if (!G.zen && m.isPlayer && imp > 1.4 && imp < 3.6 && performance.now() - (G.nearAt || 0) > 2400){
     G.nearAt = performance.now();
     styleHit('Close');
     if (!G.run.nearTold){ G.run.nearTold = true; toast('Close! A graze keeps the combo going.'); }
@@ -4704,6 +4747,7 @@ function collideMarbles(){
     for (let j = i + 1; j < sorted.length; j++){
       const b = sorted[j], ds = b.s - a.s; if (ds > D) break;
       if (b.ghost > 0 || b.falling || Math.abs(a.y - b.y) > .6) continue;
+      if(a.branch && b.branch && a.branch!==b.branch)continue;
       const dd = b.d - a.d, d2 = ds * ds + dd * dd;
       if (d2 >= D2 || d2 < 1e-8) continue;
       const dist = Math.sqrt(d2), nx = ds / dist, ny = dd / dist, ov = D - dist;
@@ -4731,6 +4775,9 @@ function respawn(m){
   const tr = G.track; let s = m.s - 8;
   for(const b of tr.bridges||[]) if(m.s>=b.s0-2 && m.s<=b.s1+8) s=b.s0-10;
   for (const g of tr.gaps){ if (m.s > g.s0 - 2 && m.s < g.s1 + 6){ s = g.s0 - 16; break; } }
+  if(tr.split && m.s>=tr.split.s0 && m.s<tr.split.s1+8){
+    s=tr.split.s0-10; m.branch=0;m.launched=m.clipped=m.express=false;
+  }
   s = Math.max(2, s);
   m.s = s; m.d = (Math.random() - .5) * .6; m.vs = 6; m.vd = 0;
   tr.get(s, SA); m.y = SA.y+SA.bank*m.d; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 1.4; m.jumpRoll = false;
@@ -4783,6 +4830,12 @@ function botThink(m){
   for(const b of tr.bridges||[]) if(m.s>=b.s0-13 && m.s<b.s1) target=b.side*1.6;
   if (tr.hazards.length) target=RaceHazards.steer(tr.hazards,m,G.simT,target);
   if (tr.machines?.length) target=WorldObstacles.steer(tr.machines,m,G.simT,target);
+  if(tr.split && m.s>tr.split.s0-15 && m.s<tr.split.s1){
+    const o=tr.split;
+    target=2.1*(m.branch || (m.lane>.1 ? o.side : -o.side));
+    if(m.branch===o.side && m.grounded && m.s>o.s-6 && m.s<o.s-4 &&
+      ['snowfall','frost','foundry','savanna','desk','neon'].includes(o.world)) m.jumpBuf=.12;
+  }
   target = clamp(target, lo, hi);
   m.input.steer = clamp((target - m.d) * 1.6 - m.vd * .5, -1, 1) * (.6 + .4 * m.skill);
 
@@ -6455,6 +6508,9 @@ function updateHUD(dt){
       message = next.label + ' · ' + Math.ceil(next.s-focus.s) + ' m';
     }
   }
+  if(tr.split && focus?.branch===tr.split.side && focus.s<tr.split.s-1){
+    message=tr.split.hint+' · '+Math.ceil(tr.split.s-focus.s)+' m';
+  }
   if (cue.textContent !== message) cue.textContent = message;
   $('stripBar').style.setProperty('--distance',clamp((focus.s-tr.startS)/(tr.finishS-tr.startS),0,1));
   // rank chip shows which side of the cut you are on
@@ -6558,6 +6614,7 @@ function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
   RaceHazards.animate(tr.hazards,t);
+  if(tr.split) SplitModels.update(tr.split,t,G.camTarget?.s??0,Quality.low);
   if(tr.machines?.length)WorldModels.animate(tr.machines,t,G.camTarget?.s ?? 0,Quality.low);
   if (tr.world === 'coast'){
     coast.update(t, Quality.low);
@@ -6583,7 +6640,7 @@ function syncMeshes(dt){
     tr.gemIM.instanceMatrix.needsUpdate = true;
   }
   for (const m of G.racers){
-    tr.get(m.s, SA); SA.y+=SA.bank*m.d;
+    tr.get(m.s, SA, m.d, G.simT); SA.y+=SA.bank*m.d;
     const rx = -Math.cos(SA.h), rz = Math.sin(SA.h), tx = Math.sin(SA.h), tz = Math.cos(SA.h);
     const mesh = m.mesh, px = SA.x + rx * m.d, pz = SA.z + rz * m.d, py = m.y + R;
     const dx = px - mesh.position.x, dz = pz - mesh.position.z;
@@ -6633,7 +6690,7 @@ function syncMeshes(dt){
     marker.position.copy(p.mesh.position); marker.position.y += .53;
     youTag.visible = true;
     youTag.position.copy(p.mesh.position); youTag.position.y += .695;
-    tr.get(p.s,SA); SA.y+=SA.bank*p.d;
+    tr.get(p.s,SA,p.d,t); SA.y+=SA.bank*p.d;
     youRing.rotation.set(-Math.PI/2 + Math.atan(SA.slope),SA.h,-Math.atan(SA.bank),'YZX');
     youRing.position.set(p.mesh.position.x,SA.y+.07,p.mesh.position.z);
     youRing.visible = SA.floor && !p.falling && (!p.grounded || (p.landUntil || 0)>t);
@@ -6661,14 +6718,15 @@ function updateCamera(dt){
   G.camTarget = pickCamTarget();
   const m = G.camTarget; if (!m) return;
   const ahead = (tr.banks || tr.loop) && !REDUCE_MOTION ? clamp((m.vs-8)*.18,0,2.8) : 0;
-  tr.get(m.s + 5 + ahead, SB);
+  tr.get(m.s + 5 + ahead, SB,m.d,G.simT);
+  if(m.branch)SB.h+=SB.turn;
   const wp = m.mesh.position;
   if (tr.startGate) tr.startGate.visible = G.state === 'countdown';
   const k = camSnap ? 1 : 1 - Math.exp(-3.5 * dt);
   camH = camSnap ? SB.h : camH + (SB.h - camH) * k;
   const tx = Math.sin(camH), tz = Math.cos(camH);
   // Keep the horizon and landing point stable when the marble leaves the deck.
-  tr.get(m.s,SA); SA.y+=SA.bank*m.d;
+  tr.get(m.s,SA,m.d,G.simT); SA.y+=SA.bank*m.d;
   const height = SA.y + R + clamp(wp.y - SA.y - R,0,2.4)*.26;
   const back = G.portrait ? 5.65 : 5.4, up = G.portrait ? 3.15 : 2.85;
   const side = m.d * .15;
@@ -7076,11 +7134,16 @@ function posterSetup(which){
       power: () => ({ slot:G.power, active:G.activePower?.kind, left:G.activePower?.left, shield:G.player?.shield, magnet:G.player?.magnet }),
       orbs: () => (G.orbs || []).map(o => ({ kind: o.kind, s: +o.s.toFixed(2), d: +o.d.toFixed(2), taken: !!o.taken, shield: G.player ? G.player.shield : 0, magnet: G.player ? +((G.player.magnet || 0).toFixed(1)) : 0 })),
       rival: () => G.rival ? G.rival.name : '',
+      split: () => {
+        const o=G.track?.split;
+        return o && {s:o.s,side:o.side,label:o.label,branch:G.player.branch,world:o.world,
+          clipped:!!G.player.clipped,launched:!!G.player.launched,express:!!G.player.express};
+      },
       course: () => ({gaps:G.track.gaps,bridges:G.track.bridges,recoveries:G.track.recoveries,
         paddles:G.track.paddles?.map(({s,side})=>({s,side}))}),
       warp: (s, d, vs) => {
         const p = G.player; if (!p || !G.track) return false;
-        p.s = s; p.d = d || 0; G.track.get(s, SA); p.y = SA.y+SA.bank*p.d; p.grounded = true; p.vd = 0; p.vs = vs == null ? 16 : +vs; p.falling = false; camSnap = true;
+        p.s = s; p.d = d || 0; p.branch=0; G.track.get(s, SA,p.d,G.simT); p.y = SA.y+SA.bank*p.d; p.grounded = true; p.vd = 0; p.vs = vs == null ? 16 : +vs; p.falling = false; camSnap = true;
         return true;
       },
       armCut: () => {

@@ -124,13 +124,20 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
         #include <encodings_fragment>
       }`
   });
+  // Clip the sea only inside the submerged shortcut, in the local
+  // coordinates of its straight. Other heats have a zero direction.
+  const channel={value:new THREE.Vector4(0,0,0,0)};
   const sea = new THREE.ShaderMaterial({
-    uniforms:{time,field,simple},side:THREE.DoubleSide,
+    uniforms:{time,field,simple,channel},side:THREE.DoubleSide,
     vertexShader:`varying vec3 world;
       void main(){world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 world;
       uniform sampler2D field;uniform float time;uniform bool simple;
+      uniform vec4 channel;
       void main(){
+        vec2 q=world.xz-channel.xy;
+        if(dot(channel.zw,channel.zw)>.5 && abs(dot(q,channel.zw))<3.15 &&
+           abs(dot(q,vec2(-channel.w,channel.z)))<20.)discard;
         vec3 ray=world-cameraPosition,d=normalize(ray);
         vec2 p=world.xz*vec2(.26,.65);
         float a=texture2D(field,p+time*.027).r;
@@ -200,6 +207,10 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
     }
   }
   function shoreline(grp,tr,low){
+    if(tr.split){
+      const a=tr.get(tr.split.s,{}),d=tr.split.side*(Detours.shift+2.1);
+      channel.value.set(a.x-Math.cos(a.h)*d,a.z+Math.sin(a.h)*d,Math.cos(a.h),-Math.sin(a.h));
+    }else channel.value.set(0,0,0,0);
     // Gently grade the ocean with the downhill course. Extend it past both gates.
     const rows=[[-410,0]];
     for(let i=0;i<tr.n;i+=10) rows.push([tr.Z[i],tr.Y[i]]);
@@ -278,6 +289,7 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
     const spot={};
     for(let s=20,k=0;s<tr.endS+10;s+=22,k++){
       tr.get(s,spot);
+      if(tr.split && s>tr.split.s0-4 && s<tr.split.s1+4)continue;
       const side=k%2?-1:1, tower=k===2||k===10;
       const offset=side*(tower?7.4:10+rnd()*4);
       const x=spot.x+Math.cos(spot.h)*offset,z=spot.z-Math.sin(spot.h)*offset,y=spot.y-3.6;
@@ -311,5 +323,5 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       mesh.castShadow=geo===post || (!low && geo===frond);mesh.frustumCulled=false;grp.add(mesh);
     }
   }
-  return {causeway,waterwheel,shoreline,sky,patina,update(t,low){time.value=t;simple.value=low;}};
+  return {causeway,waterwheel,shoreline,sky,patina,timber,update(t,low){time.value=t;simple.value=low;}};
 }

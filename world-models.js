@@ -11,7 +11,7 @@ const WorldModels = (() => {
     rooftops:[gold,0x475465],zen:[0xb02f24,0x467c58],foundry:[0x433742,orange],
     pool:[0x73351c,0x208575],desk:[0x315584,0xf2ab3e],rack:[red,0x243546],snowfall:[red,0x006556]
   };
-  function kit(low){
+  function kit(low,srgb=false){
     const shapes={
       cube:new THREE.BoxGeometry(1,1,1),
       cyl:new THREE.CylinderGeometry(.5,.5,1,low?10:18),
@@ -29,7 +29,7 @@ const WorldModels = (() => {
       const part=(type,color,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>{
         const g=typeof type==='string'?shapes[type]:type,a=g.attributes;
         m.compose(p.set(x,y,z),q.setFromEuler(rot.set(rx,ry,rz)),n.set(w,h,d));
-        normal.getNormalMatrix(m);tint.setHex(color);
+        normal.getNormalMatrix(m);tint.setHex(color);if(srgb)tint.convertSRGBToLinear();
         for(let i=0;i<(g.index?.count||a.position.count);i++){
           const j=g.index?g.index.getX(i):i;
           p.fromBufferAttribute(a.position,j).applyMatrix4(m);
@@ -404,9 +404,10 @@ const WorldModels = (() => {
     mesh.frustumCulled=false;mesh.receiveShadow=true;parent.add(mesh);
   }
 
-  function build(tr,parent,low){
+  function build(tr,parent,low,deck){
     const {model}=kit(low);
     landmarks(tr,parent,low,model);
+    if(tr.split)SplitModels.build(tr,parent,kit(low,true).model,low,deck);
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=64;
     const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(32,32,1,32,32,32);
