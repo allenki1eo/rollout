@@ -94,3 +94,74 @@
 #skinTabs{gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
 #skinTabs button{flex:none}
 .garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}
+
+/* Keep both drives within the original action row. */
+.start-actions{display:grid;grid-template-columns:1fr minmax(82px,26%);gap:10px;width:min(418px,100%);align-items:stretch}
+.start-actions #btnPlay{width:100%;min-width:0;padding-inline:14px;white-space:nowrap}
+#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
+#btnZen svg{color:var(--mint)}
+#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
+#hud.zen-run .rank,#hud.zen-run #coinChip,#hud.zen-run .strip-bar{display:none}
+#hud.zen-run .strip{grid-column:2}
+#hud.zen-run .strip-head{height:100%}
+#hud.zen-run .hud-btns{grid-column:3}
+[data-world="pool"]{--art:url('art/worlds/pool.webp')}
+[data-world="desk"]{--art:url('art/worlds/desk.webp')}
+[data-world="rack"]{--art:url('art/worlds/rack.webp')}
+@media(orientation:landscape) and (max-width:640px){
+ .start-actions #btnPlay svg{display:none}
+ .start-actions #btnPlay{font-size:20px;justify-content:center}
+}
+[data-world="snowfall"]{--art:url("art/worlds/snowfall.webp")}
+#btnWinter{color:var(--mint);gap:4px}
+#btnWinter svg{width:16px;flex-shrink:0}
+.menu-chips .mission-chip{padding-inline:6px;white-space:nowrap;justify-content:center;flex:1}
+@media(max-width:365px),(orientation:landscape) and (max-width:780px){
+  .menu-chips .mission-chip b{display:none}
+}
+#scrWinter{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--ink)}
+.winter-sheet{display:flex;flex-direction:column;max-width:810px;width:100%;height:100%;max-height:900px;margin:auto;padding:0 16px 14px;text-align:left;color:var(--paper)}
+.winter-sheet header,.winter-tabs,.board-title,.pass-total,.winter-sheet li{display:flex;align-items:center;justify-content:space-between}
+.winter-sheet header{min-height:62px;gap:4px}
+.winter-sheet h2,.winter-copy strong,.board-title,.winter-tabs button{font:var(--race);text-transform:uppercase;letter-spacing:0;margin:0}
+.winter-sheet header h2{font-size:clamp(24px,7vw,38px)}
+.winter-sheet header .btn{min-width:0;padding:7px 12px;font-size:17px}
+.winter-body{flex:1;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+.winter-cover{background:url('art/worlds/snowfall.webp') center 61%/cover;height:clamp(109px,24dvh,230px)}
+.winter-tabs{border-bottom:1px solid var(--line);margin:2px 0 12px}
+.winter-tabs button,.board-title button{background:none;color:var(--muted);cursor:pointer;border:none;min-height:44px}
+.winter-tabs button{font-size:20px;text-align:center;padding:0 3px;border-bottom:3px solid transparent;width:50%}
+.winter-tabs button[aria-pressed=true]{color:var(--signal);border-color:var(--signal)}
+.winter-copy p{font:600 14px/1.35 Barlow,sans-serif;color:var(--muted);margin:8px 0}
+.winter-copy #passDate,.winter-copy #trialDate{font-size:12px;letter-spacing:.09em;color:var(--mint);text-transform:uppercase}
+.winter-copy strong{font-size:29px}
+#passNext,.board-title button{font:600 14px Barlow,sans-serif;color:var(--signal)}
+#passMeter{width:100%;height:6px;accent-color:var(--mint)}
+.winter-copy ol{margin:8px 0 0;padding:0}
+.winter-copy li{border-top:1px solid var(--line);gap:8px;min-height:43px;font-size:15px}
+.winter-copy li span{color:var(--muted);min-width:46px;font-variant-numeric:tabular-nums}
+.winter-copy li b{margin-right:auto}
+.winter-copy li em{font-size:13px;font-style:normal;color:var(--mint)}
+.winter-copy li canvas{width:34px;height:34px}
+#winterGo{width:100%;margin-top:12px;min-height:48px;font-size:23px;padding:8px 12px}
+#submitRun{font-size:18px;padding:6px 12px}
+#hud.trial .rank,#hud.trial #coinChip{display:none}
+#hud.trial .strip{grid-column:2}
+#hud.trial .hud-btns{grid-column:3}
+@media(orientation:landscape) and (min-width:520px){
+ .winter-body{display:grid;grid-template-columns:42% 1fr;gap:18px}
+ .winter-cover{position:sticky;top:0;height:100%}
+ .winter-sheet header{min-height:51px}
+ .winter-sheet header h2{font-size:27px}
+ .winter-sheet{padding-bottom:8px}
+ .winter-tabs button{font-size:18px}
+}
+
+#onlineDialog { margin:auto; padding:0; border:0; width:min(440px,94vw); max-height:94dvh; overflow:auto; background:#0b2035; color:white; border-radius:16px }
+#onlineDialog::backdrop { background:#041222cc }
+#onlineDialog .panel { width:100%; padding:20px; margin:0; border:0; box-shadow:none; max-height:none }
+#onlineDialog .ageInput { display:flex; text-align:left; gap:16px; margin:14px 0 }
+#onlineDialog label { flex:1; min-width:0 }
+#onlineDialog input,#onlineDialog select { display:block; font:inherit; width:100%; height:46px; color:white; background:#173652; border:1px solid #a1b5c5; padding:6px; border-radius:6px; margin-top:5px; touch-action:manipulation; user-select:text }
+#onlineDialog .err:empty {display:none}
+#scrWinter #boardConnect[hidden],#adChoices[hidden] {display:none!important}

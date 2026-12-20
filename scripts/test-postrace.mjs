@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const factory=vm.runInNewContext(readFileSync('postrace.js','utf8')+'\nresultBreaks');
+let time=0, shown=0, continued=0, muted=false, fails=false;
+const calls=[];
+const leave=factory({results:async ({eligible})=>{
+  assert(muted);
+  calls.push(eligible);
+  if(fails)throw Error('offline');
+  if(eligible)shown++;
+  return {shown:eligible};
+}},v=>muted=v,()=>time);
+const game=()=>({mode:'solo',run:{awarded:true}});
+const next=()=>{assert(!muted); continued++;};
+for (const skip of [{mode:'host'},{mode:'client'},{zen:true},{trial:{}},{run:{}}])
+  await leave({...game(),...skip},next);
+assert.equal(calls.length,0);
+const first=game();
+await Promise.all([leave(first,next),leave(first,next)]);
+assert.equal(continued,6);
+for(let i=0;i<5;i++) await leave(game(),next);
+assert.deepEqual(calls,[false,false,true,false,false,false]);
+time=180000;
+fails=true;
+await leave(game(),next);
+fails=false;
+await leave(game(),next);
+assert.equal(continued,13);
+assert.equal(shown,2);
+assert(!muted);
+await factory(null,()=>assert.fail())(game(),next);
+assert.equal(continued,14);
+console.log('PASS exclusions, repeated taps, frequency limit, cooldown, offline, audio restoration, no SDK');
