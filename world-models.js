@@ -1,0 +1,479 @@
+// Local x points towards the active rail. Geometry is batched by rigid body,
+// so trim, fasteners, wheels and markings do not each cost a draw call.
+const WorldModels = (() => {
+  const cream=0xfff1cf, ink=0x17243a, gold=0xffbc36, red=0xe83e38, teal=0x098685,
+    blue=0x1663c1, steel=0x96a6b0, wood=0x8c4230, copper=0xd86a30, lime=0x8cde59,
+    pink=0xf02c79, mint=0x46ffe3, ice=0x79dafa, violet=0x7546e3, orange=0xff6017;
+  const half=Math.PI/2;
+  const colors={
+    toy:[red,blue],savanna:[0x58785b,0xdb9947],candy:[pink,0x68e4d6],frost:[blue,ice],
+    neon:[violet,mint],coast:[red,teal],copper:[copper,0x4c7768],observatory:[0x36376f,gold],
+    rooftops:[gold,0x475465],zen:[0xb02f24,0x467c58],foundry:[0x433742,orange],
+    pool:[0x73351c,0x208575],desk:[0x315584,0xf2ab3e],rack:[red,0x243546],snowfall:[red,0x006556]
+  };
+  function kit(low){
+    const shapes={
+      cube:new THREE.BoxGeometry(1,1,1),
+      cyl:new THREE.CylinderGeometry(.5,.5,1,low?10:18),
+      cone:new THREE.CylinderGeometry(.08,.5,1,low?8:12),
+      rock:new THREE.DodecahedronGeometry(.5,low?0:1),
+      ball:new THREE.SphereGeometry(.5,low?10:18,low?7:12),
+      ring:new THREE.TorusGeometry(.44,.06,low?4:7,low?16:28),
+      hex:new THREE.CylinderGeometry(.5,.5,1,6)
+    };
+    const surface=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.12,roughness:.43});
+    const p=new THREE.Vector3(),n=new THREE.Vector3(),m=new THREE.Matrix4(),normal=new THREE.Matrix3();
+    const q=new THREE.Quaternion(),rot=new THREE.Euler(),tint=new THREE.Color();
+    function model(parent,draw,shadow=true){
+      const pos=[],norm=[],col=[];
+      const part=(type,color,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>{
+        const g=typeof type==='string'?shapes[type]:type,a=g.attributes;
+        m.compose(p.set(x,y,z),q.setFromEuler(rot.set(rx,ry,rz)),n.set(w,h,d));
+        normal.getNormalMatrix(m);tint.setHex(color);
+        for(let i=0;i<(g.index?.count||a.position.count);i++){
+          const j=g.index?g.index.getX(i):i;
+          p.fromBufferAttribute(a.position,j).applyMatrix4(m);
+          n.fromBufferAttribute(a.normal,j).applyNormalMatrix(normal);
+          pos.push(p.x,p.y,p.z);norm.push(n.x,n.y,n.z);col.push(tint.r,tint.g,tint.b);
+        }
+      };
+      const box=(...v)=>part('cube',...v), cyl=(...v)=>part('cyl',...v);
+      const disk=(color,x,y,z,w,d)=>cyl(color,x,y,z,w,d,w,half);
+      const ball=(color,x,y,z,w,h=w,d=w)=>part('ball',color,x,y,z,w,h,d);
+      draw({part,box,cyl,disk,ball});
+      if(!pos.length)return;
+      const g=new THREE.BufferGeometry();
+      for(const [key,data] of [['position',pos],['normal',norm],['color',col]])
+        g.setAttribute(key,new THREE.Float32BufferAttribute(data,3));
+      const obj=new THREE.Mesh(g,surface);
+      obj.castShadow=shadow&&!low;obj.receiveShadow=true;parent.add(obj);
+      return obj;
+    }
+    return {model};
+  }
+
+  // Build moving pieces in metres at their initial size. The pose supplies
+  // both extension and rotation every frame, including on Low.
+  function sculpt(kind,b,i,{part,box,cyl,disk,ball}){
+    const {w,h,l}=b;
+    const axle=(color,x,y,z,len,d)=>cyl(color,x,y,z,d,len,d,0,0,half);
+    const wheels=(y,r)=>{for(const x of [-.3*w,.3*w]){
+      disk(ink,x,y,-l*.44,r,.23);disk(gold,x,y,-l*.44-.12,r*.55,.05);
+      disk(ink,x,y,-l*.44-.155,r*.22,.035);
+    }};
+    switch(kind){
+      case 'train':
+        box(red,0,-.25,0,2.34,.32,.94);axle(teal,-.41,.05,0,1.43,.67);
+        box(blue,.64,.15,0,.81,.82,.86);box(gold,.64,.58,0,.95,.12,.98);
+        box(ice,.64,.24,-.435,.49,.38,.03);cyl(ink,-.79,.45,0,.26,.41,.26);
+        cyl(red,-.79,.63,0,.4,.14,.4);axle(gold,-1.13,.05,0,.16,.51);
+        wheels(-.39,.53);disk(ink,0,-.38,-.46,.48,.21);disk(red,0,-.38,-.58,.29,.04);break;
+      case 'domino':
+        box(i?red:blue,0,0,0,w,.29,1.1);box(cream,0,0,0,.05,.31,1.13);
+        for(const x of [-.9,-.35,.35,.9])for(const z of [-.29,.29])cyl(cream,x,.153,z,.18,.025,.18);
+        for(const x of [-.9,-.35,.35,.9])disk(cream,x,0,-.56,.135,.04);
+        break;
+      case 'idol':
+        box(0x697565,0,.06,0,w,1.9,1);box(0x3e5548,0,.91,0,w+.12,.34,1.18);
+        box(0x9ca76d,0,1.085,0,w+.23,.12,1.23);
+        for(const x of [-1,1]){
+          box(0x273b34,x*.82,.14,-.513,1,.48,.1);
+          box(0xffaf35,x*.82,.16,-.58,.32,.28,.09);
+          box(0xa6a178,x*.83,.52,-.62,1.32,.23,.26,0,0,.22*x);
+          part('cone',cream,x*.97,-.78,-.31,.43,.69,.46,Math.PI);
+        }
+        box(gold,0,-.04,-.66,.35,.84,.29);box(0x344338,0,-.5,-.51,2.68,.22,.11);break;
+      case 'boulder':
+        part('rock',0x776551,0,0,0,w,h,l);
+        for(const x of [-.39,.39])axle(0xac8c58,x,0,0,.12,1.56);
+        disk(gold,0,0,-.82,.38,.09);break;
+      case 'taffy':
+        box(pink,0,0,0,w,h,l);
+        for(let k=-5;k<=5;k++)box(cream,k*.32,0,-.24,.15,.3,.04,0,0,-.42);
+        for(const x of [-1,1])ball(0x34d1d1,x*w*.46,0,0,.4,.45,.53);break;
+      case 'gumdrop':
+        ball([pink,teal,0x9c46d2][i],0,-.02,0,1.06,.7,1);
+        cyl(cream,0,-.23,0,.96,.08,.92);ball(cream,-.17,.2,-.31,.15,.08,.11);break;
+      case 'icicle':
+        part('cone',i===1?0x3098dc:ice,0,0,0,w,h,l,Math.PI);
+        part('cone',cream,0,.85,0,1,.82,.98,Math.PI);
+        cyl(blue,0,1.14,0,.97,.16,.98);break;
+      case 'curling':
+        cyl(0x435877,0,-.09,0,1.49,.53,1.49);
+        cyl(cream,0,-.02,0,1.52,.07,1.52);cyl(red,0,.18,0,1.15,.17,1.15);
+        box(red,0,.32,0,.8,.14,.16);break;
+      case 'laser':
+        box(0xff1669,0,0,0,w,h,l);box(0xffe6f4,0,0,-.086,w,.051,.035);
+        for(const x of [-1.94,1.94])box(violet,x,0,0,.17,.28,.3);break;
+      case 'drone':
+        ball(violet,0,0,0,1.35,.91,.89);disk(ink,0,0,-.41,.65,.13);
+        disk(mint,0,0,-.49,.36,.065);disk(ink,0,0,-.54,.18,.06);
+        for(const x of [-.78,.78]){
+          box(ink,x,0,0,.54,.27,.54);cyl(mint,x,.17,0,.48,.09,.48);
+        }break;
+      case 'boom':
+        box(cream,0,0,0,w,h,l);
+        for(let x=-w*.5+.24;x<w*.5-.12;x+=.67)box(red,x,0,0,.31,h+.018,l+.018);
+        disk(ink,-w*.5+.16,0,-.24,.45,.12);disk(gold,-w*.5+.16,0,-.315,.29,.04);break;
+      case 'breaker':
+        // A cross section curling back towards the racer. Crest and trough
+        // move together as the physics body changes height.
+        {
+          const profile=[[-.50,-.49],[-.35,-.18],[-.09,.07],[.15,.04],
+            [.29,-.13],[.28,-.35],[.39,-.42],[.46,-.25],[.38,.13],[-.5,.5]];
+          const shades=[0x006698,0x008fb6,0x05bace,0x4fe9ec,0xbaffff,cream,cream,0x86edf2,teal];
+          const point=(k,i)=>{
+            const [y,z]=profile[i], wave=.088*Math.sin(k*.53)+.036*Math.cos(k*1.41);
+            return [w*(k/30-.5),h*(y+(y+.5)*wave),l*(z+wave*.4)];
+          };
+          const pos=[];
+          for(let i=0;i<profile.length-1;i++){
+            pos.length=0;
+            for(let k=0;k<30;k++){
+              const a=point(k,i),b=point(k,i+1),c=point(k+1,i+1),d=point(k+1,i);
+              pos.push(...a,...b,...c,...a,...c,...d);
+            }
+            const strip=new THREE.BufferGeometry();
+            strip.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+            strip.computeVertexNormals();
+            part(strip,shades[i],0,0,0,1,1,1);
+          }
+          for(let k=1;k<30;k+=2){
+            const [x,y,z]=point(k,6);
+            ball(cream,x,y-.03,z,.31,.122+.064*Math.sin(k),.15);
+            if(k%3===0)ball(cream,x+.09,y+.14,z-.04,.085);
+          }
+        }
+        break;
+      case 'gear':
+        disk(copper,0,0,0,1.68,.55);disk(ink,0,0,-.285,1.25,.04);disk(gold,0,0,-.325,.68,.11);
+        for(let k=0;k<12;k++){
+          const a=k*Math.PI/6;
+          box(copper,.86*Math.cos(a),.86*Math.sin(a),0,.29,.26,.58,0,0,a);
+          if(!(k%2))box(steel,.49*Math.cos(a),.49*Math.sin(a),-.32,.38,.12,.05,0,0,a);
+        }break;
+      case 'magnet':
+        box(red,0,-.4,0,w,.5,.68);
+        for(const x of [-.64,.64]){
+          box(red,x,.04,0,.54,.94,.68);box(steel,x,.46,0,.55,.39,.69);
+          box(x>0?blue:gold,x,.47,-.35,.38,.12,.06);
+          if(x<0)box(gold,x,.47,-.35,.12,.33,.06);
+        }break;
+      case 'orbit':
+        ball(i?0x388cdc:0xe98748,0,0,0,w);
+        cyl(i?mint:cream,0,0,0,w+.012,.121,w+.012,0,0,.38);
+        if(!i)part('ring',gold,0,0,0,1.73,1.73,.79,1.15,.18,.44);break;
+      case 'gravity':
+        ball(0x21143e,0,0,0,.95);part('ring',violet,0,0,0,1.13,1.13,1.13);
+        part('ring',mint,0,0,0,1.43,1.43,.85,1.1);break;
+      case 'girder':
+        box(0x53647b,0,0,0,w,h,.32);
+        for(const y of [-.235,.235])box(gold,0,y,0,w,.11,l);
+        for(let k=-3;k<=3;k++)box(ink,k*.42,0,-.17,.18,.39,.04,0,0,-.56);
+        break;
+      case 'fan':
+        box(ink,0,0,0,w,.34,l);
+        for(const x of [-.83,.83]){
+          cyl(steel,x,.185,0,1.49,.06,1.49);cyl(ink,x,.225,0,1.34,.029,1.34);
+          cyl(gold,x,.27,0,.28,.067,.28);
+        }break;
+      case 'bamboo':
+        axle(0x98b64e,0,0,0,w,.44);
+        for(let k=-w/2+.1;k<w/2;k+=.85)axle(0x456637,k,0,0,.09,.48);
+        axle(cream,-w*.5,0,0,.04,.45);axle(0x455536,-w*.5-.03,0,0,.035,.31);break;
+      case 'shoji':
+        box(0xffde9d,0,0,0,w,h,.14);
+        for(let k=-2;k<=2;k++)box(wood,k*(w-.11)/4,0,0,.1,h,.25);
+        for(let k=-2;k<=2;k++)box(wood,0,k*.47,0,w,.095,.25);
+        box(red,(i?-1:1)*(w-.15)/2,0,0,.17,h,.26);break;
+      case 'pour':
+        cyl(orange,0,0,0,w,h,l);cyl(gold,0,0,-.32,.56,h,.53);
+        cyl(cream,0,0,-.54,.13,h,.12);break;
+      case 'flame':
+        part('cone',orange,0,0,0,w,h,l);part('cone',gold,0,-h*.13,-.25,w*.6,h*.74,l*.6);
+        part('cone',cream,0,-h*.26,-.41,w*.3,h*.48,l*.32);break;
+      case 'cue':
+        axle(0xe4ae66,0,0,0,w,.28);axle(cream,-w*.44,0,0,w*.12,.3);
+        axle(blue,-w*.49,0,0,w*.035,.32);axle(wood,w*.34,0,0,w*.32,.31);break;
+      case 'bank':
+        ball(cream,0,0,0,w);cyl(0xef5620,0,0,0,1.31,.53,1.31);
+        disk(cream,0,0,-.653,.57,.054);
+        for(const y of [-.09,.09])part('ring',ink,0,y,-.69,.23,.23,.5);
+        break;
+      case 'stapler':
+        box(red,0,0,0,w,h,l);box(0xa41f32,0,-.2,0,w,.12,l+.02);
+        box(steel,-.22,-.315,0,w-.48,.16,.71);disk(steel,w*.5-.34,0,-.56,.28,.05);
+        box(cream,-1.34,.04,-.55,.59,.068,.035);break;
+      case 'pencil':
+        part('hex',gold,0,0,0,.57,w*.74,.57,0,0,half);
+        part('cone',0xffd694,-.424*w,0,0,.57,.53,.57,0,0,half);
+        axle(ink,-w*.493,0,0,.14,.13);axle(steel,w*.38,0,0,.23,.59);
+        axle(0xff6a86,w*.46,0,0,.33,.54);break;
+      case 'lace':
+        axle(cream,0,0,0,w,.2);
+        for(let x=-w*.5+.09;x<w*.5;x+=.29)axle(red,x,0,0,.15,.22);
+        break;
+      case 'sole':
+        box(ink,0,-.42,0,3.05,.32,1.32);box(cream,0,-.29,0,w,.21,l);
+        box(blue,.64,.13,0,1.81,.9,1.25);ball(blue,-.64,-.025,0,1.87,.57,1.24);
+        for(let k=-4;k<=4;k++)box(ink,k*.33,-.59,0,.19,.12,1.29);
+        for(let k=0;k<4;k++)box(cream,k*.24-.42,.32+k*.08,0,.12,.1,1.21,.04,0,.12);
+        box(gold,.84,.079,-.64,1,.22,.06,0,0,.35);break;
+      case 'plow':
+        box(0xe02c30,.21,-.08,0,1.78,.65,1.02);
+        box(teal,.52,.39,0,.86,.54,.91);box(cream,.52,.65,0,1.02,.12,1.06);
+        box(ice,.52,.38,-.47,.65,.31,.05);box(gold,-.81,-.18,0,.17,.81,1.25,0,0,.42);
+        ball(cream,-.94,-.44,0,.53,.48,1.29);wheels(-.39,.56);break;
+      case 'parcel':
+        box(i?red:teal,0,-.04,0,1.05,1,1.05);box(i?0xff5353:0x239880,0,.32,0,w,.21,l);
+        box(gold,0,-.03,0,.157,1.04,1.12);box(gold,0,-.03,0,1.12,1.04,.157);
+        for(const x of [-.15,.15])part('ring',gold,x,.54,0,.37,.19,.54,0,0,x*2);
+        break;
+    }
+  }
+
+  function fixture(o,world,{box,part,cyl,disk,ball}){
+    const w=o.width,k=o.kind,[a,b]=colors[world];
+    // Painted lane markers under the machine. A split screen has no fixed bypass.
+    if(k!=='shoji'){
+      for(const z of [-5.3,-4.55,-3.8]){
+        for(const sign of [-1,1])box(0x10b999,-w*.68+sign*.24,.021,z,.61,.038,.16,0,sign*.55);
+      }
+    }
+    const post=(x,h,d,col)=>{
+      box(ink,x,.3,0,d+.17,.64,d+.17);box(col,x,h*.5,0,d,h,d);
+      box(cream,x,h-.29,0,d+.045,.18,d+.045);box(ink,x,h,0,d+.13,.14,d+.13);
+    };
+    const arch=(height,d,col)=>{
+      for(const side of [-1,1])post(side*(w+.34),height,d,col);
+      box(col,0,height,0,2*w+1.25,d,d);box(b,0,height+.5*d,0,2*w+1.43,.11,d+.1);
+    };
+    switch(k){
+      case 'train':
+        for(const z of [-.34,.34])box(steel,0,.024,z,w*2,.044,.09);
+        for(const x of [-w-.4,w+.4]){
+          post(x,2,.19,blue);
+          for(const sign of [-1,1])box(red,x,1.76,-.22,1.29,.21,.08,0,0,.66*sign);
+        }break;
+      case 'domino':box(ink,1.85,.063,0,.65,.12,1.38);break;
+      case 'idol':arch(4.38,.71,a);for(const x of [-.55,1.98])cyl(wood,x,3.17,0,.14,2.44,.14);break;
+      case 'boulder':for(const x of [-w-.47,w+.47]){post(x,2.09,.8,a);disk(gold,x,1.28,-.43,.51,.1);}break;
+      case 'taffy':case 'gumdrop':
+        for(const x of [-w-.36,w+.36]){
+          cyl(cream,x,1.2,0,.16,2.4,.16);disk(pink,x,2.38,0,1.47,.34);
+          part('ring',cream,x,2.38,-.18,1.1,1.1,.47);disk(teal,x,2.38,-.2,.46,.08);
+        }break;
+      case 'icicle':arch(4.13,.53,blue);for(let i=-1;i<=1;i++)cyl(steel,.81+i*1.17,4.14,0,1.1,.46,1.11);break;
+      case 'curling':case 'gravity':case 'parcel':
+        for(let i=0;i<3;i++)cyl(i===1?cream:a,.66,.017+i*.013,0,3.95-i*1.29,.024,3.95-i*1.29);
+        break;
+      case 'laser':case 'drone':
+        arch(3.55,.28,ink);
+        for(const sign of [-1,1])box(mint,sign*(w+.34),1.81,-.17,.104,3.47,.08);
+        if(k==='laser')for(const z of [-1.05,1.05])box(pink,.96,.035,z,4,.065,.09);
+        break;
+      case 'boom':post(w+.15,1.23,.57,teal);disk(gold,w,.5,-.35,.49,.13);
+        for(const x of [-w-.54,w+.54]){
+          cyl(wood,x,.65,0,.43,1.65,.43);cyl(cream,x,1.5,0,.51,.14,.51);
+          ball(gold,x,1.73,0,.34);
+        }break;
+      case 'breaker':
+        for(const x of [-w-.37,w+.37]){
+          cyl(red,x,.7,0,.65,1.6,.65);cyl(cream,x,1,0,.68,.38,.68);
+          part('cone',red,x,1.8,0,.68,.65,.68);
+        }break;
+      case 'gear':case 'magnet':
+        for(const x of [-w-.45,w+.45]){
+          cyl(copper,x,1.08,0,.57,2.4,.57);
+          for(let i=0;i<5;i++)cyl(ink,x,.31+i*.414,0,.72,.125,.72);
+          ball(gold,x,2.33,0,.45);
+        }
+        box(ink,.82,.022,0,3.88,.038,.45);break;
+      case 'orbit':
+        part('ring',gold,.73,1.81,.03,3.02,2.78,.35);break;
+      case 'girder':arch(4.63,.32,gold);
+        for(let i=-5;i<=5;i++)box(ink,i*.63,4.63,-.18,.24,.35,.04,0,0,.47);break;
+      case 'fan':for(const x of [-w-.46,w+.46]){post(x,1.6,.57,steel);box(gold,x,1.72,0,.42,.18,.42);}break;
+      case 'bamboo':case 'shoji':
+        arch(3.65,.39,red);box(ink,0,3.95,0,2*w+1.87,.17,.66);
+        box(red,0,3.14,0,2*w+.71,.16,.25);
+        if(k==='bamboo')post(w-.1,1.21,.36,wood);
+        for(const x of [-w+.5,w-.5]){ball(gold,x,2.71,0,.46,.64,.46);cyl(ink,x,3,0,.28,.13,.28);}
+        break;
+      case 'pour':arch(3.96,.68,ink);box(copper,.62,3.64,0,2.48,.67,1.32);
+        box(orange,.62,3.37,0,2.32,.15,1.37);break;
+      case 'flame':for(let i=-1;i<=1;i++){
+        cyl(ink,.79+i*1.16,.045,1.24*i,1.29,.076,1.29);
+        cyl(orange,.79+i*1.16,.088,1.24*i,1.08,.04,1.08);
+      }break;
+      case 'cue':case 'bank':for(const x of [-w-.48,w+.48]){
+        cyl(wood,x,.25,0,1.22,.55,1.22);cyl(gold,x,.54,0,1.16,.05,1.16);
+        cyl(ink,x,.58,0,.99,.04,.99);
+        if(k==='cue'&&x>0){box(blue,x,.77,0,.52,.48,.52);box(ice,x,1.03,0,.53,.08,.53);}
+      }break;
+      case 'stapler':box(steel,.72,.039,0,3.75,.076,1.03);box(ink,2.47,.24,0,.51,.49,1.14);break;
+      case 'pencil':for(const x of [-w-.33,w+.33]){box(red,x,.36,0,1,.74,1.29);box(cream,x,.42,0,1.03,.22,1.31);}break;
+      case 'lace':for(const x of [-1.09,w+.08])part('ring',steel,x,1.17,0,.55,2.38,2.38,0,half);
+        break;
+      case 'sole':for(let j=-4;j<=4;j++)box(ink,.92+j*.34,.021,0,.16,.037,1.22);break;
+      case 'plow':
+        for(const x of [-w-.56,w+.56]){
+          post(x,1.72,.34,red);ball(gold,x,1.98,0,.64);part('cone',cream,x,2.45,0,.88,.55,.88);
+        }break;
+    }
+  }
+
+  // Mid-distance silhouettes sit between the rail and the skyline. All copies
+  // of a landmark share a single draw call, even on the longest cup routes.
+  function landmarks(tr,parent,low,model){
+    const template=model(new THREE.Group(),({part,box,cyl,ball,disk})=>{
+      switch(tr.world){
+        case 'savanna':
+          box(0x69735b,0,-2,0,2.1,10,1.9);
+          for(const y of [.12,2.8])box(0x3c664c,0,y,0,2.44,.52,2.2);
+          for(const side of [-1,1]){
+            box(ink,side*.54,1.91,-.97,.75,.48,.12,0,0,.24*side);
+            disk(gold,side*.55,1.9,-1.03,.22,.11);
+            part('rock',0x448748,side*.73,3.55,0,2.1,1.39,1.82);
+          }
+          box(0xcaaa68,0,1.52,-1.16,.41,1.01,.44);
+          break;
+        case 'candy':
+          for(let i=0;i<3;i++){
+            const x=(i-1)*1.12,h=i===1?4.7:2.6;
+            cyl(cream,x,-1,0,1.16,2*h+2,1.16);
+            for(let y=-2;y<h;y+=1) cyl([pink,teal,violet][i],x,y,0,1.18,.5,1.18);
+            ball(cream,x,h,0,1.16);ball(red,x,h+.58,0,.64);
+          }break;
+        case 'frost':
+          for(let i=-1;i<=1;i++){
+            const h=i?2.45:5.2,x=1.2*i;
+            part('hex',i?0x277cb9:ice,x,-2,0,1.57,4+h*2,1.71);
+            part('cone',i?ice:cream,x,h+.8,0,1.55,1.61,1.66);
+          }break;
+        case 'neon':
+          box(ink,0,-1,0,1.33,12,.91);
+          for(let i=0;i<6;i++)box(i<3?mint:pink,0,i*.8,-.52,1.06,.24,.14,0,0,-.3);
+          part('ring',violet,0,5.2,0,2.94,2.94,2.94);
+          break;
+        case 'copper':
+          cyl(copper,0,-2,0,1.84,10,1.84);
+          for(const y of [-.6,.3,2.83])cyl(ink,0,y,0,2.04,.21,2.04);
+          disk(ink,0,1.6,-.93,2.23,.52);disk(cream,0,1.6,-1.22,1.92,.1);
+          box(red,.23,1.82,-1.32,.11,.84,.12,0,0,-.77);disk(ink,0,1.6,-1.39,.31,.1);
+          cyl(teal,0,3.61,0,.61,1.2,.61);cyl(gold,0,4.2,0,1.09,.18,1.09);
+          break;
+        case 'observatory':
+          cyl(gold,0,-2,0,.22,7.2,.22);
+          for(const angle of [0,1.11])part('ring',gold,0,3,0,4.2,4.2,1.14,angle,.21,.33);
+          ball(blue,0,3,0,1.81);ball(cream,1.78,3.7,0,.48);break;
+        case 'rooftops':
+          box(0x623938,0,-4,0,3.55,7,3.55);
+          for(const side of [-1,1])box(ink,side*.86,.31,0,.23,1.8,.23);
+          cyl(0x965437,0,2.2,0,2.85,2.44,2.85);
+          for(const y of [1.32,2.99])cyl(ink,0,y,0,2.93,.16,2.93);
+          part('cone',0x394159,0,4,0,3.28,1.27,3.28);break;
+        case 'zen':
+          box(wood,0,-2,0,.5,9,.5);
+          box(ink,0,2.71,0,1.44,.29,1.44);
+          cyl(0xffb449,0,1.84,0,1.33,1.65,1.33);
+          for(const x of [-.49,.49])box(red,x,1.85,-.46,.12,1.88,.12);
+          box(ink,0,1.02,0,1.49,.17,1.49);
+          part('cone',0x343448,0,3.18,0,2.47,.84,2.47);ball(gold,0,3.62,0,.34);break;
+        case 'foundry':
+          for(let i=-1;i<=1;i++){
+            const h=i?1.5:3.26;
+            part('hex',0x433945,1.1*i,-2,0,1.37,2*h+4,1.39);
+            for(const y of [h-1.6,h-.95,h-.3])part('hex',orange,1.1*i,y,0,1.41,.2,1.43);
+            part('hex',gold,1.1*i,h,0,1,.05,1);
+          }break;
+      }
+    });
+    if(!template)return;
+    const dummy=new THREE.Object3D(),poses=[];
+    for(let s=16,i=0;s<tr.finishS;s+=low?18:13,i++){
+      const a=tr.get(s,{}),side=i%2?1:-1,d=side*(a.hw+3.7+(i*7%5)*.64);
+      const x=a.x-d*Math.cos(a.h),z=a.z+d*Math.sin(a.h);
+      if(!a.floor || !tr.clearView(x,z,2.3))continue;
+      dummy.position.set(x,a.y-.41,z);dummy.rotation.y=a.h+side*.37;
+      dummy.scale.setScalar(.76+.08*(i%4));dummy.updateMatrix();
+      poses.push(dummy.matrix.clone());
+    }
+    const mesh=new THREE.InstancedMesh(template.geometry,template.material,poses.length);
+    poses.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    mesh.frustumCulled=false;mesh.receiveShadow=true;parent.add(mesh);
+  }
+
+  function build(tr,parent,low){
+    const {model}=kit(low);
+    landmarks(tr,parent,low,model);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=64;
+    const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(32,32,1,32,32,32);
+    g.addColorStop(0,'rgba(9,12,24,.58)');g.addColorStop(.54,'rgba(13,15,30,.32)');g.addColorStop(1,'rgba(13,15,30,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+    const shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),depthWrite:false,transparent:true});
+    const shadowGeo=new THREE.PlaneGeometry(1,1);
+    for(const o of tr.machines){
+      const at=tr.get(o.s,{}),base=o.base=new THREE.Group();
+      base.position.set(at.x,at.y,at.z);
+      base.rotation.set(Math.atan(at.slope),at.h,0,'YXZ');
+      base.scale.x=-o.side;
+      parent.add(base);
+      model(base,d=>fixture(o,tr.world,d),false);
+      o.parts=WorldObstacles.bodies(o,0).map((b,i)=>{
+        const mesh=model(base,d=>sculpt(o.kind,b,i,d));
+        const shade=new THREE.Mesh(shadowGeo,shadow);
+        shade.rotation.x=-half;base.add(shade);
+        if(o.kind==='fan'||o.kind==='drone'){
+          const fan=o.kind==='fan';
+          o.rotors=[-1,1].map(side=>{
+            const rotor=model(mesh,({box})=>{
+              for(let k=0;k<3;k++)box(fan?ice:mint,0,0,0,fan?1.27:.66,.042,.118,0,k*Math.PI/3);
+            },false);
+            rotor.position.set(side*(fan ? .83 : .78),.258,0);
+            return rotor;
+          });
+        }
+        return {mesh,shade,initial:b};
+      });
+      if(o.kind==='girder'){
+        o.cables=[-1,1].map(()=>model(base,({cyl})=>cyl(ink,0,0,0,.052,1,.052),false));
+      }
+    }
+    // One owner per shared material. Track teardown also disposes the canvas.
+    const first=tr.machines[0].parts[0];
+    first.mesh.userData.ownMat=first.shade.userData.ownMat=true;
+    animate(tr.machines,0,tr.startS,low);
+  }
+
+  function animate(list,t,s,low){
+    for(const o of list){
+      const dist=o.s-s;
+      // Remove passed gates before the chase camera slips behind them.
+      const trailing=['boulder','breaker','curling','bank','pencil'].includes(o.kind)?4:1.55;
+      o.base.visible=dist > -trailing && dist<(low?68:104);
+      if(!o.base.visible)continue;
+      const poses=WorldObstacles.bodies(o,t);
+      for(const [i,b] of poses.entries()){
+        const {mesh,shade,initial}=o.parts[i];
+        mesh.position.set(b.x,b.y,b.z);
+        mesh.scale.set(b.w/initial.w,b.h/initial.h,b.l/initial.l);
+        mesh.rotation.set(0,0,b.a);
+        if(o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
+        if(o.kind==='boulder'||o.kind==='pencil')mesh.rotation.x=b.spin;
+        if(o.kind==='curling'||o.kind==='orbit')mesh.rotation.y=b.spin;
+        if(o.rotors)for(const [j,rotor] of o.rotors.entries())rotor.rotation.y=j?b.spin:-b.spin;
+        shade.position.set(b.x,.055,b.z);
+        const k=1/(1+Math.max(0,b.y-b.h/2)*.26);
+        shade.scale.set((b.w*Math.abs(Math.cos(b.a))+b.h*Math.abs(Math.sin(b.a))+.46)*k,(b.l+.76)*k,1);
+        if(o.cables)for(const [j,cable] of o.cables.entries()){
+          const dx=j===0?-1.27:1.27, y=b.y+dx*Math.sin(b.a);
+          cable.position.set(b.x+dx*Math.cos(b.a),(4.63+y)*.5,0);
+          cable.scale.y=4.63-y;
+        }
+      }
+    }
+  }
+  return {build,animate};
+})();

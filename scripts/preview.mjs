@@ -14,5 +14,15 @@ const html = read('index.html').toString()
   .replace('<script>\n(() =>', () => script('vendor/peerjs.min.js') + '\n<script>\n(() =>');
 
 const target = resolve(process.argv[2] || 'Rollout-Preview.html');
-writeFileSync(target, html);
+let bundle=html;
+if(process.argv.includes('--tour')){
+  const tour=readFileSync(new URL('./obstacle-tour.js',import.meta.url),'utf8');
+  const boot='(async function boot(){';
+  const menu="else { startAttract(); showScreen('scrMenu'); }";
+  if(!bundle.includes(boot)||!bundle.includes(menu))throw Error('Missing tour insertion point');
+  bundle=bundle.replace(boot,()=>tour+'\n'+boot)
+    .replace(menu,"else { startAttract(); renderWorldPick(); showScreen('scrWorlds'); }")
+    .replace("G.zen ? 'End Zen' : 'Quit to menu'","'Obstacle tour'");
+}
+writeFileSync(target, bundle);
 console.log(target);

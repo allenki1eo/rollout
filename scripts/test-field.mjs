@@ -13,7 +13,7 @@ function extract(a,b){
 
 const {routes,track,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random,STEP,STAGES} =
   vm.runInNewContext([
-    read('hazards.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+    read('hazards.js'),read('world-obstacles.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
     extract('const DS =','/* ---------- Track meshes'),extract('const baseStats =','\n'),
     extract('const STAGES =','\n'),extract('const STEP =','\n'),
     extract('function onFinish','function showThrough'),extract('function tuneBots','function playerJuice'),

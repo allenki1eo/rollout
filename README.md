@@ -37,7 +37,7 @@ Run `node scripts/test-board.mjs` for calendar, replay and ranking tests. For th
 
 ## Solo obstacles
 
-Every world has four races. High bounces, side presses, slalom gates and half-width bridges rotate across the heats. The opening stays recognizable while the following sections change order by seed. Breakwater retains its tutorial order. Consecutive heats change obstacle families. Boost pads and bends remain available as shared track features. On Coral Coast the first heat teaches currents, the second introduces swinging weights and rollers, the third starts with rising pistons and the final opens with a moving gap. Each new obstacle uses the same motion for drawing, contact and bot steering.
+Each of the 15 worlds has two exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater retains its opening tutorial. See the [complete obstacle guide](docs/World-Obstacles.md) for all 30 moves and the optional browser tour.
 
 Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
 

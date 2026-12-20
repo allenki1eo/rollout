@@ -257,6 +257,7 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
         const a=j*2.4;
         add(rock,j%2?0x9e664d:0x735550,x+3.8*Math.sin(a),y+.36,z+3*Math.cos(a),1.2,1.5*rnd()+.42,1.2,a);
       }
+      if(!tr.clearView(x,z,tower?2.45:4.7))continue;
       if(tower) beacon(x,y+.9,z);
       else {
         palm(x,y+.7,z,5+rnd()*3);
@@ -264,7 +265,9 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       }
       for(let j=0;j<(low?2:5);j++){
         const farX=spot.x-side*(32+rnd()*48);
-        add(rock,0x39747a,farX,y-5,z,12,9+rnd()*15,14,j);
+        const tall=9+rnd()*15;
+        if(!tr.clearView(farX,z,15))continue;
+        add(rock,0x39747a,farX,y-5,z,12,tall,14,j);
         add(rock,0x438661,farX,y+3,z,10,6,12,j);
       }
       if(!low) for(let j=0;j<12;j++){

@@ -860,6 +860,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="vendor/three.min.js"></script>
 <script src="coast.js"></script>
 <script src="hazards.js"></script>
+<script src="world-obstacles.js"></script>
+<script src="world-models.js"></script>
 <script src="tabletop.js"></script>
 <script src="snowfall.js"></script>
 <script src="winter.js"></script>
@@ -1918,6 +1920,11 @@ for (const [world,heats] of Object.entries(SOLO_ROUTES)){
     const extra=[challenges[(offset+stage)%4],stage===1?'chicane':'boost'];
     if(stage>=2) extra.push('chicane',obstacles.at(-1),obstacles[0]);
     if(stage===3) extra.push('curve',obstacles[1],obstacles[2],'boost');
+    const signature=WorldObstacles.kindFor(world,stage);
+    // Retire one generic section per heat. Keep the existing tutorial approach.
+    if(stage>=2) extra[3]=signature;
+    else if(extra[0]!=='bridges') extra[0]=signature;
+    else extra[1]=signature;
     heat[1]=sections.concat(extra).join(' ');
   }
 }
@@ -2041,10 +2048,17 @@ function stripeTex(){
   SCN.stripe.repeat.set(1, 4); return SCN.stripe;
 }
 
-function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
+function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY,tr){
   const scaled = n => Math.max(4, Math.round(n * (Quality.tier === 'low' ? .4 : Quality.tier === 'medium' ? .7 : 1)));
-  const place = (minR = 18, maxR = 110) => { const a = rnd() * Math.PI * 2, rr = minR + rnd() * (maxR - minR);
-    return [cx + Math.cos(a) * rr + (rnd() - .5) * spanX, cz + Math.sin(a) * rr + (rnd() - .5) * spanZ]; };
+  // Test against every bend, including parts far from the original sample.
+  const place = (minR = 18, maxR = 110) => {
+    for(let i=0;i<10;i++){
+      const a=rnd()*Math.PI*2, rr=minR+rnd()*(maxR-minR);
+      const x=cx+Math.cos(a)*rr+(rnd()-.5)*spanX,z=cz+Math.sin(a)*rr+(rnd()-.5)*spanZ;
+      if(tr.clearView(x,z,19))return [x,z];
+    }
+    return [cx+spanX*.5+34,cz+(rnd()-.5)*spanZ];
+  };
   const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = ry; grp.add(m); return m; };
   const kind = curWorld.scenery;
 
@@ -2101,6 +2115,7 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
       [cx + padX * .18, groundY + 24, cz + padZ * .72, 2.85],
     ];
     for (const [x, y, z, ry] of chutePos){
+      if (!tr.clearView(x,z,27)) continue;
       const ch = new THREE.Mesh(chuteGeo, chuteMat);
       ch.position.set(x, y, z); ch.rotation.set(0, ry, Math.PI * 0.5); grp.add(ch);
     }
@@ -2276,6 +2291,7 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY){
       const rx = padX * (.72 + rnd() * .42), rz = padZ * (.72 + rnd() * .42);
       const x = cx + Math.cos(ang) * rx, z = cz + Math.sin(ang) * rz;
       const w = 10 + rnd() * 14, h = 38 + rnd() * 48;
+      if(!tr.clearView(x,z,20))continue;
       add(box, k % 3 === 0 ? brickM : bldMat, x, groundY + h / 2, z, w, h, w * (.8 + rnd() * .4), rnd() * .2);
     }
     for (let k = 0; k < scaled(14); k++){
@@ -2425,7 +2441,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   };
   const pickSign = () => h > 0.5 ? -1 : h < -0.5 ? 1 : (rnd() < .5 ? -1 : 1);
 
-  const bridges=[];
+  const bridges=[],machines=[];
   const F_ = {
     bridges(){
       // Two offset spans with no floor on the open side.
@@ -2572,6 +2588,8 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   for (const kind of Object.keys(RaceHazards.labels)){
     F_[kind] = () => RaceHazards.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,hazards);
   }
+  const signature=WorldObstacles.kindFor(W.id,stage);
+  F_[signature]=()=>WorldObstacles.section(signature,sNow(),baseHW,stage,rnd,straight,gemLine,machines);
   const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
     ['curve', 'fork', 'spinners', 'jump', 'pegs', 'sliders', 'pinball'],
@@ -2584,7 +2602,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
     // Hold the opening cue. Breakwater's tutorial landmarks stay in place.
     if (!(W.id==='coast' && stage===0)){
       const order=mulberry32(seed^0x51f5);
-      const pool=shuffle(feats.slice(1),order);
+      const pool=shuffle(feats.slice(1).filter(k=>k!==signature),order);
       feats.length=1;
       while(pool.length){
         const prev=feats.at(-1);
@@ -2592,6 +2610,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
           !(k==='jump' && prev==='bridges') && !(k==='boost' && prev==='boost'));
         feats.push(pool.splice(ix<0?0:ix,1)[0]);
       }
+      feats.splice(1+Math.floor(order()*(stage===0?1:stage+2)),0,signature);
     }
   }
   else {
@@ -2635,7 +2654,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
   return {
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
-    ...(route ? {bridges} : {}), ...(zen ? {loop} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
+    ...(route ? {bridges,machines} : {}), ...(zen ? {loop} : {}), route: zen ? 'Zen' : route ? route[0] : null, features: feats, world: W.id, ice: !!W.goo.ice, curveK: W.curveK || 1, finishS, endS: (n - 1) * DS, stage,
     get(s, o){
       let f = s / DS; if (f < 0) f = 0; const max = n - 1.001; if (f > max) f = max;
       const i = f | 0, j = i + 1, t = f - i;
@@ -2643,6 +2662,13 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false)
       o.h = lerp(H[i], H[j], t); o.curv = C[i]; o.hw = lerp(HW[i], HW[j], t);
       o.floor = F[Math.round(f)] === 1; o.slope = SL[i];
       return o;
+    },
+    clearView(x,z,radius){
+      // Samples every two metres, with a metre to cover the intervals.
+      for(let i=0;i<n;i+=4){
+        if((X[i]-x)**2+(Z[i]-z)**2 < (HW[i]+radius+1)**2)return false;
+      }
+      return true;
     },
     nextGap(s){ for (const g of gaps) if (g.s1 > s) return g; return null; },
   };
@@ -2829,6 +2855,7 @@ function buildTrackMeshes(tr){
     nose.position.set(SA.x - Math.cos(SA.h) * v.d, SA.y + .3, SA.z + Math.sin(SA.h) * v.d); grp.add(nose);
   }
 
+  if(tr.machines?.length)WorldModels.build(tr,grp,Quality.low);
   if (tr.hazards.length){
     RaceHazards.build(tr,grp,{
       paint:MAT.spinner, ink:MAT.under, metal:MAT.pillar,
@@ -2958,8 +2985,8 @@ function buildTrackMeshes(tr){
   ground.rotation.x = -Math.PI / 2; ground.position.set((minX + maxX) / 2, groundY, (minZ + maxZ) / 2);
   ground.receiveShadow = true; grp.add(ground);
 
-  buildScenery(grp, mulberry32(tr.n * 7 + tr.stage), (minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ, groundY);
-  dressRoadside(grp, tr);
+  buildScenery(grp, mulberry32(tr.n * 7 + tr.stage), (minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ, groundY,tr);
+  if(!tr.machines?.length || curWorld.scenery==='toy')dressRoadside(grp, tr);
 }
 
 // Tactile wooden scaffolding towers, toy cannons, and curved orange chute walls flanking the rails
@@ -3635,6 +3662,8 @@ function setupStage(i, grid){
   const tr = G.track;
   tr.warnings = [
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
+    ...(tr.machines||[]).map(o=>({s:o.s,label:WorldObstacles.notes[o.kind][0]+
+      (o.kind==='shoji'?'':o.side===1?' ←':' →')})),
     ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
     ...tr.pegs.slice(0,1).map(o=>({s:o.s,label:'Pegs'})),
@@ -3668,7 +3697,7 @@ function setupStage(i, grid){
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
-    m.lastHazard = null; m.ice = null; m.stun = 0; m.broken = false;
+    m.lastMachine = null; m.lastHazard = null; m.ice = null; m.stun = 0; m.broken = false;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
     m.input.steer = 0; m.input.dash = false; m.input.accel = false; m.input.brake = false; m.shield = 0; m.magnet = 0; m.jumpRoll = false; m.forkId = -1; m.buf = [];
@@ -3849,7 +3878,7 @@ function placeOrbs(){
       if (!SA.floor || s>tr.finishS-8 || s<tr.startS+9 ||
           G.orbs.some(o=>Math.abs(o.s-s)<9) ||
           tr.gaps.some(g=>s>g.s0-5&&s<g.s1+3) ||
-          tr.hazards.some(o=>Math.abs(o.s-s)<2.5) ||
+          tr.hazards.some(o=>Math.abs(o.s-s)<2.5) || tr.machines.some(o=>Math.abs(o.s-s)<5) ||
           tr.sliders.some(o=>Math.abs(o.s-s)<2) ||
           tr.spinners.some(o=>Math.abs(o.s-s)<2.5)) continue;
       const side=i%2?-1:1;
@@ -3956,7 +3985,7 @@ const boardURL=document.querySelector('meta[name=rollout-board]')?.content ||
   (location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.() ? '/api/winter' : '');
 function personalBest(){
   const r=readWinter('rollout_trial');
-  return r.date===Winter.day() && Array.isArray(r.codes) && r.codes.length ? r : null;
+  return r.course===2 && r.date===Winter.day() && Array.isArray(r.codes) && r.codes.length ? r : null;
 }
 let boardSeq=0;
 async function loadBoard(submit=false){
@@ -4060,7 +4089,7 @@ function trialStep(){
   if(!p.done && t.codes.length<Winter.limit)return;
   const win=p.done && Winter.day()===t.date;
   const best=personalBest(), improved=win && (!best || t.codes.length<best.codes.length);
-  if(improved)CG.save('rollout_trial',JSON.stringify({date:t.date,codes:t.codes,line:t.line}));
+  if(improved)CG.save('rollout_trial',JSON.stringify({course:2,date:t.date,codes:t.codes,line:t.line}));
   const stars=win?earnStars(10):0;
   const label=win?(improved?'Best · ':'Time · ')+Winter.time(t.codes.length)+(stars?' +'+stars+' ★':''):
     p.done?'New course available':'Time limit reached';
@@ -4404,6 +4433,13 @@ function stepMarble(m, dt){
     else if (m.d < -lim){ m.d = -lim; if (m.vd < 0) wallHit(m); }
   }
 
+  if (!m.falling && !m.done && tr.machines?.length){
+    const hit=WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
+    if(hit && m.isPlayer){
+      Sfx.play(hit==='gumdrop'||hit==='fan'?'boing':'whack');
+      playerJuice(.32);
+    }
+  }
   if (!m.falling && !m.done && tr.hazards.length && RaceHazards.collide(tr.hazards,m,G.simT,SA.y,R)){
     if (m.isPlayer){ Sfx.play('whack'); playerJuice(.5); }
   }
@@ -4617,6 +4653,7 @@ function botThink(m){
   }
   for(const b of tr.bridges||[]) if(m.s>=b.s0-13 && m.s<b.s1) target=b.side*1.6;
   if (tr.hazards.length) target=RaceHazards.steer(tr.hazards,m,G.simT,target);
+  if (tr.machines?.length) target=WorldObstacles.steer(tr.machines,m,G.simT,target);
   target = clamp(target, lo, hi);
   m.input.steer = clamp((target - m.d) * 1.6 - m.vd * .5, -1, 1) * (.6 + .4 * m.skill);
 
@@ -5627,7 +5664,7 @@ function showPerks(first, onPick){
   const p = G.player;
   const upcoming = G.mode === 'solo' && SOLO_ROUTES[G.trackWorld]?.[G.stage];
   const next = upcoming && upcoming[0];
-  const tip = upcoming && RaceHazards.tip(upcoming[1]);
+  const tip = upcoming && WorldObstacles.notes[WorldObstacles.kindFor(G.trackWorld,G.stage)][1];
   const routeNote = $('perkNextHeat');
   $('scrPerk').dataset.world = G.trackWorld;
   routeNote.hidden = !next;
@@ -5967,7 +6004,8 @@ function renderWorldPick(){
   $('raceWorldName').textContent = active.name;
   $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => '<li><span>' + (i === 3 ? 'FINAL' : '0' + (i + 1)) + '</span>' + esc(name) + '</li>').join('');
   $('scrMenu').dataset.world = active.id;
-  $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(w.blurb)}` : `🔒 Reach level ${w.level} to unlock`;
+  const signatures=WorldObstacles.worlds[w.id].map(k=>WorldObstacles.notes[k][0]).join(' · ');
+  $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(signatures)}` : `🔒 Reach level ${w.level} to unlock`;
   $('worldCard').classList.toggle('locked', !open);
   const worlds = $('btnWorlds');
   if (worlds){ worlds.classList.toggle('locked', !open); worlds.setAttribute('aria-label', 'Worlds, ' + w.name); }
@@ -6390,6 +6428,7 @@ function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
   RaceHazards.animate(tr.hazards,t);
+  if(tr.machines?.length)WorldModels.animate(tr.machines,t,G.camTarget?.s ?? 0,Quality.low);
   if (tr.world === 'coast') coast.update(t, Quality.low);
   else padTex.offset.y = -(now * 0.0024) % 1;
   launchTex.offset.y = -(now * 0.0028) % 1;
@@ -6845,7 +6884,7 @@ function posterSetup(which){
       courseCheck: () => Object.entries(SOLO_ROUTES).flatMap(([world, recs]) => recs.map(([name, sequence], heat) => {
         const seed = 31662 + heat * 977;
         const t = buildTrack(seed, heat, world, true), classic = buildTrack(seed, heat, world);
-        return { world, name, valid: !classic.hazards.length &&
+        return { world, name, valid: !classic.hazards.length && !classic.machines && t.machines.length>=2 &&
           Object.keys(RaceHazards.labels).every(k=>sequence.includes(k)===t.hazards.some(o=>o.kind===k)) &&
           t.route === name && t.features.slice().sort().join(' ') === sequence.split(' ').sort().join(' ') && t.finishS > 180 &&
           t.HW.every(n => Number.isFinite(n) && n >= 1.65) && t.F[0] === 1 &&
@@ -6855,6 +6894,7 @@ function posterSetup(which){
           (!sequence.includes('current') || t.currents.some(o => o.flow === 1) && t.currents.some(o => o.flow === -1)) &&
           (!sequence.includes('presses') || t.sliders.length >= 4) && classic.route === null };
       })),
+      machines: () => G.track?.machines?.map(({kind,s,side})=>({kind,s,side})) || [],
       hazards: () => G.track?.hazards.map(({kind,s})=>({kind,s})) || [],
       snap: () => {
         const p = G.player;

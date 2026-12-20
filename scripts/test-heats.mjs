@@ -9,10 +9,10 @@ function extract(a,b){
   assert(start>=0 && end>start);
   return src.slice(start,end);
 }
-const {routes,track,rules,R}=vm.runInNewContext([
-  read('hazards.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+const {routes,track,rules,R,obstacles}=vm.runInNewContext([
+  read('hazards.js'),read('world-obstacles.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
   extract('const DS =','/* ---------- Track meshes'),
-  '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R})'
+  '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,obstacles:WorldObstacles})'
 ].join('\n'));
 
 // Count what actually spawns, including the obstacles inside forks and launch lanes.
@@ -21,7 +21,7 @@ const families = {
   bumpers:'bumper',honey:'surface',launch:'launch',forks:'fork'
 };
 let runs=0, comparisons=0;
-const seen=new Set();
+const seen=new Set(), exclusive=new Map();
 for (const [world,heats] of Object.entries(routes)){
   assert.equal(heats.length,4);
   const zen=track(771,0,world,true,true);
@@ -55,7 +55,36 @@ for (const [world,heats] of Object.entries(routes)){
       if(heat===3) assert(tr.finishS-tr.startS>460,name);
       assert(tr.finishS>180 && tr.HW.every(w=>Number.isFinite(w)&&w>=1.65),name);
       for(const [list,family] of Object.entries(families)) if(tr[list].length) current.add(family);
-      assert.equal(track(seed,heat,world,false).hazards.length,0);
+      const classic=track(seed,heat,world,false);
+      assert.equal(classic.hazards.length,0);
+      assert(!classic.machines && !zen.machines.length);
+      const kind=obstacles.kindFor(world,heat);
+      assert.equal(tr.machines.length,heat<2?2:3);
+      if(exclusive.has(kind))assert.equal(exclusive.get(kind),world);
+      exclusive.set(kind,world);
+      current.add(kind);
+      assert(orders.size && tr.features.includes(kind));
+      for(const o of tr.machines){
+        assert.equal(o.kind,kind);
+        assert(o.s>tr.startS+18 && o.s<tr.finishS-12 && tr.get(o.s,{}).floor);
+        for(let j=0;j<32;j++){
+          const t=j*.157;
+          const safe=obstacles.steer([o],{s:o.s-6,vs:12},t-.5,0);
+          const parts=obstacles.bodies(o,t);
+          assert(parts.length && Math.abs(safe)+R<tr.get(o.s,{}).hw);
+          for(const b of parts){
+            assert(Object.values(b).every(Number.isFinite));
+            assert(!obstacles.contact(b,safe*o.side,R,b.z,R),kind+' blocked');
+            assert(!obstacles.contact(b,b.x,b.y+6,b.z,R));
+            if(i===0){
+              const m={s:o.s+b.z,d:b.x*o.side,y:b.y-R,vd:0,vs:14};
+              assert.equal(obstacles.step([o],m,t,0,R,1/120),kind);
+              assert.equal(obstacles.step([o],m,t,0,R,1/120),null);
+              assert([m.vy,m.vd,m.vs].every(Number.isFinite));
+            }
+          }
+        }
+      }
       for(const o of tr.hazards){
         seen.add(o.kind);
         current.add(o.kind);
@@ -77,6 +106,7 @@ for (const [world,heats] of Object.entries(routes)){
     previous=current;
   }
 }
+assert.equal(exclusive.size,30);
 assert.equal(seen.size,7);
 assert.equal(runs,60*32);
 for(const kind of seen){
@@ -88,4 +118,4 @@ for(const kind of seen){
   assert(marble.vs<14 && !rules.collide(list,marble,0,0,R),kind+' duplicate hit');
   assert(!rules.collide(list,{...marble,y:2,lastHazard:null},0,0,R),kind+' clearance');
 }
-console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, all seven collision and clearance checks');
+console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, 30 exclusive and 7 shared mechanisms');
