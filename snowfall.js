@@ -63,7 +63,8 @@ const SnowVillage=(()=>{
       const a=tr.get(s,{});
       for(const sign of [-1,1]){
         const gap=(n+(sign>0?1:0))%4;
-        const d=sign*(a.hw+4.5+gap*.85);
+        const margin=tr.split && s>tr.split.s0 && s<tr.split.s1 ? 6.2 : 0;
+        const d=sign*(a.hw+margin+4.5+gap*.85);
         const x=a.x+Math.cos(a.h)*d,z=a.z-Math.sin(a.h)*d;
         if(gap===1) house(x,a.y-3.3,z,a.h+sign*.49);
         else tree(x,a.y-3.3,z,.9+.2*gap,gap===0);

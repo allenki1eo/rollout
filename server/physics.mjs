@@ -10,7 +10,7 @@ function extract(a,b){
   return src.slice(i,j);
 }
 export const physics = [
-  read('winter.js'),read('hazards.js'),read('world-obstacles.js'),extract('const clamp =','const $ ='),
+  read('winter.js'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),
   extract('const WORLDS =','let curWorld'),extract('const DS =','/* ---------- Track meshes'),
   extract('const baseStats =','\n'),extract('const STEP =','\n'),
   extract('const GRAV =','/* =========================================================\n   Online multiplayer'),

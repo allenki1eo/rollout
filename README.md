@@ -39,6 +39,8 @@ Run `node scripts/test-board.mjs` for calendar, replay and ranking tests. For th
 
 ## Solo obstacles
 
+In every world, heat two, the final and Zen have two routes through a moving set. Follow the mint arrows to try the shortcut or use the open outside bend. See the [driving guide and shortcut tour](docs/World-Obstacles.md#shortcuts).
+
 Each of the 15 worlds has two exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater retains its opening tutorial. See the [complete obstacle guide](docs/World-Obstacles.md) for all 30 moves and the optional browser tour.
 
 Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
