@@ -19,7 +19,7 @@ if (endpoint) {
     'name="rollout-board" content="' + url.href + '"'));
 }
 await cp('postrace.js', path.join(dist, 'postrace.js'));
-for(const file of ['world-obstacles.js','world-models.js','detours.js','split-models.js'])await cp(file,path.join(dist,file));
+for(const file of ['world-obstacles.js','world-models.js','detours.js','pack.js','split-models.js'])await cp(file,path.join(dist,file));
 await cp('hazards.js', path.join(dist, 'hazards.js'));
 await cp('tabletop.js', path.join(dist, 'tabletop.js'));
 await cp('snowfall.js', path.join(dist, 'snowfall.js'));

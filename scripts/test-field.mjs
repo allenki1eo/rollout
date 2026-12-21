@@ -11,17 +11,22 @@ function extract(a,b){
   return src.slice(start,end);
 }
 
-const {routes,track,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random,STEP,STAGES} =
+const {RacePack,POWERS,orbLayout,R,routes,track,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random,STEP,STAGES} =
   vm.runInNewContext([
-    read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+    read('pack.js'),extract('const POWERS =','function renderPower'),extract('function orbLayout','function spawnOrb'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
     extract('const DS =','/* ---------- Track meshes'),extract('const baseStats =','\n'),
     extract('const STAGES =','\n'),extract('const STEP =','\n'),
     extract('function onFinish','function showThrough'),extract('function tuneBots','function playerJuice'),
     extract('const GRAV =','/* =========================================================\n   Online multiplayer'),
     "const G={mode:'solo',state:'race'}; Math.random=mulberry32(56123);",
-    '({routes:SOLO_ROUTES,track:buildTrack,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random:Math.random,STEP,STAGES})'
+    '({RacePack,POWERS,orbLayout,R,routes:SOLO_ROUTES,track:buildTrack,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random:Math.random,STEP,STAGES})'
   ].join('\n'));
 
+const used={},hits={};
+function signal(m,event,kind){
+  if(event==='use')used[kind]=(used[kind]||0)+1;
+  if(event==='hit')hits[kind]=(hits[kind]||0)+1;
+}
 const cutTimes=[[],[],[],[]];
 for(const world in routes) for(let heat=0;heat<4;heat++){
   const tr=G.track=track(5057+heat,heat,world,true);
@@ -35,16 +40,24 @@ for(const world in routes) for(let heat=0;heat<4;heat++){
     };
   });
   tuneBots();
+  G.orbs=orbLayout(tr,heat);
+  assert.equal(G.orbs.length,[5,5,7,9][heat]);
+  for(const m of G.racers)RacePack.reset(m);
   while(G.simT<[160,160,210,270][heat] && G.finish.length<G.q){
-    for(const m of G.racers) botThink(m);
+    for(const m of G.racers) if(!m.stun)botThink(m);
     for(let i=0;i<2;i++){
       for(const m of G.racers) stepMarble(m,STEP);
       collideMarbles();
       G.simT+=STEP;
     }
+    RacePack.tick(G,POWERS,signal,R);
   }
   assert.equal(G.finish.length,G.q,world+' / '+tr.route+' timed out');
   cutTimes[heat].push(G.simT);
 }
 console.log('PASS',cutTimes.flat().length,'fields. Mean simulation seconds to cut by heat',
   cutTimes.map(times=>(times.reduce((a,b)=>a+b)/times.length).toFixed(1)));
+
+for(const kind of Object.keys(POWERS))assert(used[kind]>0,kind);
+assert(hits.freeze>0 && hits.shatter>0);
+console.log('Bot power uses',used,'hits',hits);

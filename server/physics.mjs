@@ -18,7 +18,7 @@ export const physics = [
    function onFinish(m){m.done=true;}
    function verify(date,codes){
      if(!Array.isArray(codes)||!codes.length||codes.length>Winter.limit) return null;
-     const tr=G.track=buildTrack(Winter.seed(date),0,'snowfall',true);
+     const tr=G.track=buildTrack(Winter.seed(date),0,'snowfall',true,false,true);
      const m={vs:0,vd:0,vy:0,grounded:true,input:{},human:true,stats:baseStats(),dashT:0,ghost:0,
               jumpBuf:0,fx:0,glow:0,airLeft:0};
      Winter.position(m,tr);
