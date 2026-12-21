@@ -77,65 +77,12 @@
     });
   }
 
-  /* ---------------------------------------------------------
-     Optional Opt-In Rewarded Ads Bridge (strictly dormant until
-     an AdMob Rewarded Ad Unit ID is configured + @capacitor-community/admob
-     is installed). Zero forced ads, zero runtime errors when disabled.
-     --------------------------------------------------------- */
-  const adsConfig = {
-    rewardedAdUnitId: '', // Set your AdMob ca-app-pub-... rewarded unit ID to enable opt-in double-coin ads
-    isTesting: false,
-  };
-  let adsInitialized = false;
-
-  async function initAds() {
-    if (!isNative || !adsConfig.rewardedAdUnitId || !plugins.AdMob) return false;
-    if (adsInitialized) return true;
-    try {
-      await plugins.AdMob.initialize({ initializeForTesting: !!adsConfig.isTesting });
-      adsInitialized = true;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function isRewardedReady() {
-    return !!(isNative && adsConfig.rewardedAdUnitId && plugins.AdMob);
-  }
-
-  async function showRewarded(placement) {
-    if (!isRewardedReady()) {
-      return { rewarded: false, reason: 'disabled', placement: placement || 'double_coins' };
-    }
-    try {
-      const ok = await initAds();
-      if (!ok) return { rewarded: false, reason: 'init_failed' };
-      await plugins.AdMob.prepareRewardVideoAd({
-        adId: adsConfig.rewardedAdUnitId,
-        isTesting: !!adsConfig.isTesting,
-      });
-      const result = await plugins.AdMob.showRewardVideoAd();
-      return { rewarded: !!(result && result.amount), reward: result || null, placement: placement || 'double_coins' };
-    } catch (err) {
-      return { rewarded: false, reason: (err && err.message) || 'ad_error' };
-    }
-  }
-
   window.RolloutNative = {
     isNative,
     initImmersive,
     hideSplash,
     haptic,
     bindNativeEvents,
-  };
-
-  window.RolloutAds = {
-    get enabled() { return isRewardedReady(); },
-    config: adsConfig,
-    isReady: isRewardedReady,
-    init: initAds,
-    showRewarded,
   };
 
   if (document.readyState === 'loading') {

@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, stat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,6 +9,22 @@ process.chdir(root);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await cp('index.html', path.join(dist, 'index.html'));
+const endpoint = process.env.ROLLOUT_BOARD_URL;
+if (endpoint) {
+  const url = new URL(endpoint);
+  if (url.protocol !== 'https:' || url.username || url.password ||
+      url.pathname !== '/api/winter' || url.search || url.hash) throw Error('Expected HTTPS /api/winter endpoint');
+  const file = path.join(dist, 'index.html');
+  await writeFile(file,(await readFile(file,'utf8')).replace('name="rollout-board" content=""',
+    'name="rollout-board" content="' + url.href + '"'));
+}
+await cp('postrace.js', path.join(dist, 'postrace.js'));
+for(const file of ['world-obstacles.js','world-models.js','detours.js','pack.js','split-models.js'])await cp(file,path.join(dist,file));
+await cp('hazards.js', path.join(dist, 'hazards.js'));
+await cp('tabletop.js', path.join(dist, 'tabletop.js'));
+await cp('snowfall.js', path.join(dist, 'snowfall.js'));
+await cp('winter.js', path.join(dist, 'winter.js'));
+await cp('coast.js', path.join(dist, 'coast.js'));
 await cp('mobile-native.js', path.join(dist, 'mobile-native.js'));
 await cp('race-program.css', path.join(dist, 'race-program.css'));
 await cp('race-controls.css', path.join(dist, 'race-controls.css'));
@@ -17,7 +33,6 @@ await cp('race-overhaul.css', path.join(dist, 'race-overhaul.css'));
 await cp('art', path.join(dist, 'art'), { recursive: true });
 await cp('vendor', path.join(dist, 'vendor'), { recursive: true });
 await cp('fonts', path.join(dist, 'fonts'), { recursive: true });
-try { await cp('store/play-store/privacy-policy.html', path.join(dist, 'privacy.html')); } catch (_) {}
 
 const html = await stat(path.join(dist, 'index.html'));
 const three = await stat(path.join(dist, 'vendor', 'three.min.js'));

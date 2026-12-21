@@ -3,21 +3,76 @@
 A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor for the **Google Play Store** (`tz.co.hanki.rollout`) and playable in mobile/desktop browsers.
 
 ## Features
-- **30-Marble Knockout**: 4 heats (`30 → 22 → 15 → 8 → 1`), **11 miniature diorama worlds** (Toy Box through Molten Foundry), **43 collectible marbles** across a categorized Garage (Classics, Solar System, Avatars, Superheroes), **6 stackable between-heat perks**, 7-day daily reward streak, 3 daily missions, and friend multiplayer rooms.
-- **Tactile 3D Visuals & Juice**: ACES Filmic sunlit lighting, procedural PBR wood/stone/slate/foundry decks, custom glowing 3D marble trails, shockwave rings, photo-finish slow-motion, quick in-race emotes, and a dark-glass arcade HUD.
-- **Native Android Polish & Play Store Kit**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics, portrait + landscape touch controls, and ready-to-upload Play Store assets under `store/play-store/`.
+- **30-Marble Knockout**: 4 heats (`30 → 22 → 15 → 8 → 1`), 15 themed worlds, perk drafts, garage skins, 7-day daily reward streak, 3 daily missions, and friend multiplayer rooms.
+- **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
+- **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
+
+## Tabletop racing and Zen
+
+- In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. All four heats have extra sections, with longer combinations in the last two heats.
+- Tap **Zen** on the home screen for an endless solo run in the selected world. Both signature obstacles, jumps and offset bridges stay in play. Three more sections change on each circuit, cycling through seven shared obstacle types. There is no timer, elimination, coin collection or XP.
+- Tap **Unstuck** at the top left or in Pause to pass the current challenge and roll on. On clear road it recentres you. A fall recovers automatically. The distance counter excludes skipped track. Choose **End Zen** in Pause to leave.
+- In Coral Coast solo races and Zen the wooden deck banks through bends. Watch for the gold paddle on Breakwater and Coral Crossing. Ride it for a lift or stay on the open side.
+- Collect a power on the solo racing line. Tap once or press E to activate it. Freeze stops up to three nearby bots for 1.2 seconds. Shatter breaks one for two seconds. Racers ahead have priority within 18 metres. A missed attack stays in your slot. Neither effect changes qualification counts or applies in friend rooms.
+- Settings → Christmas jingles controls the synthesised bells in Garage previews, solo starts and celebrations. The default is on in December. An explicit choice persists with your existing audio levels. The effects volume and master mute apply.
+
+## Snowfall Village and the Festive Pass
+
+World 15 is available at level one year-round. Tap **Festive → Race Snowfall** for a four-heat knockout. From December 1 through January 6 inclusive (UTC), finish any knockout for 10 stars, plus 5 per heat cleared and 10 for winning. Completing a daily run earns 10. The six free milestones grant 235 coins in total and three permanent cosmetic marbles. New seasons reset stars only. Local saves keep existing coin, inventory and selection keys.
+
+**Festive → Leaderboard** opens the daily time trial. Everyone races the same seeded Lantern Run until midnight UTC. Each run has a two-minute limit, base stats and no pickups or perks. Your best inputs and ghost stay on this device. Open the single-file preview for private offline races.
+
+### Shared times for a local group
+
+Build the client and run the matching service with Node 24 from the repository root.
+
+```bash
+node scripts/build.mjs
+node server/board.mjs
+```
+
+Open http://127.0.0.1:8787/ in two browser profiles. Finish and tap **Share best replay** in each to compare scores. The server verifies the control sequence at 120 Hz, calculates the time and keeps only the best per daily alias. Tied times share a rank. The board shows the top 20 and reports individual placement on submission. Clients send an installation key and control sequence only when sharing. SQLite stores the UTC day, daily hash of the key and tick count. Old rows are removed on the next day's first request. No account or real name is required.
+
+The service defaults to loopback and `winter.sqlite`. Configure `HOST`, `PORT` and `BOARD_DB` as needed. For a hosted version use HTTPS, a persistent volume outside dist and the same game revision on both sides. The web client defaults to `/api/winter`. To connect a packaged build set the `rollout-board` meta content to the full HTTPS API URL before building, and set `APP_ORIGIN` on the service to the exact app origin. A static build alone has no shared service. Replay checks cannot distinguish automation from human inputs or prevent multiple installations. The development server limits submissions by socket address. Review proxy rate limiting and load-test before public use.
+
+Run `node scripts/test-board.mjs` for calendar, replay and ranking tests. For the browser integration check use `BOARD_DB=:memory: node server/board.mjs` and, in another shell, `CHROME_BIN=/path/to/chromium python3 scripts/test-winter.py` with Playwright installed. On software GL, `SPARSE_DRAW=1` skips some rendered frames during trials only.
+
+## Solo obstacles
+
+In every world, heat two, the final and Zen have two routes through a moving set. Follow the mint arrows to try the shortcut or use the open outside bend. See the [driving guide and shortcut tour](docs/World-Obstacles.md#shortcuts).
+
+Each of the 15 worlds has two exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater retains its opening tutorial. See the [complete obstacle guide](docs/World-Obstacles.md) for all 30 moves and the optional browser tour.
+
+Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
+
+The headless `node scripts/test-field.mjs` check drives one seeded bot field through each of the 60 courses using the game physics. To verify the offline phone preview, follow Mobile review below, then run `CHROME_BIN=/path/to/chromium python3 scripts/test-tabletop.py /tmp/Rollout-Preview.html`. This uses Playwright touch events and debug positioning for loop transitions and pickups.
 
 ## Development & Web Build
 ```bash
 npm install
-npm run build        # outputs clean web assets to dist/ (including dist/privacy.html)
+npm run build        # outputs clean web assets to dist/
 npm run cap:sync     # builds dist/ and syncs into android/
 ```
 
 Open `index.html` via a local static server to test in a browser.
 
+For a packaged mobile smoke test, build first with `node scripts/build.mjs`, then run `CHROME_BIN=/path/to/chromium node scripts/test-mobile.mjs` and `CHROME_BIN=/path/to/chromium node scripts/test-controls.mjs` (Node 24+, Chromium with WebGL). These simulate a phone browser; they do not replace testing on Android hardware.
+
+
+## Mobile review
+
+Run `node scripts/build.mjs`, then `node scripts/preview.mjs /tmp/Rollout-Preview.html` to make a local single-file build. Open it in a WebGL browser. Solo play works offline. Online rooms still require signalling and a working peer connection.
+
+A new profile starts on Breakwater in Coral Coast. On a phone, acceleration is automatic. Drag anywhere to steer. Swipe up to jump, swipe down to brake, or keep the downward swipe held for a longer stop. Double-tap to dash. Tap once to spend a held pickup. You can steer with one thumb and use the other for any action. Pause → Settings lets you adjust sensitivity and which side wins when both thumbs turn. Use the daily button on the home screen to collect a reward.
+
+Run `CHROME_BIN=/path/to/chromium python3 scripts/test-zen.py /tmp/Rollout-Preview.html` with Python Playwright to check recovery, loop transitions and obstacle changes. The test uses debug positioning to reach hazards and touch input to operate the controls.
+
+With Python Playwright and WebGL Chromium installed, run `CHROME_BIN=/path/to/chromium python3 scripts/touch-flow.py` after building. The test drives a fresh profile through a real first heat using CDP touch contacts. It reads telemetry and the visible hazard cue, picks a perk, then changes quality and steering priority in heat two. The separate Node mobile suite uses debug shortcuts for isolated pickup and final-slot checks.
+
+[Before](docs/Breakwater-Before.png) and [after](docs/Breakwater-Swipe.png) show the same seeded Breakwater course at 390 × 844 CSS pixels at full throttle about 26 units along the course. Bot positions can vary between runs.
+
 ## Building for Android (APK & Play Store AAB)
-Requires **JDK 21** and the **Android SDK (API 35)** (or use the included GitHub Actions workflow `.github/workflows/android-build.yml`, which automatically builds and uploads both `rollout-debug-apk` and `rollout-release-aab`).
+Requires **JDK 21** and the **Android SDK (API 36)** (or use the included GitHub Actions workflow `.github/workflows/android-build.yml`, which automatically builds and uploads both `rollout-debug-apk` and `rollout-release-aab`).
 
 ### 1. Sideload a Debug APK on your Android phone
 ```bash
@@ -39,12 +94,10 @@ npm run android:aab
 ```
 To sign automatically in GitHub Actions, add repository secrets: `ROLLOUT_KEYSTORE_BASE64`, `ROLLOUT_KEYSTORE_PASSWORD`, `ROLLOUT_KEY_ALIAS`, and `ROLLOUT_KEY_PASSWORD`.
 
-### 3. Optional Opt-In Rewarded Ads (AdMob)
-Rollout ships with **zero forced ads** and a dormant `window.RolloutAds` bridge in `mobile-native.js`. To enable opt-in double-coin rewarded ads later:
-1. Run `npm install @capacitor-community/admob && npm run cap:sync`.
-2. Add your AdMob App ID meta-data to `android/app/src/main/AndroidManifest.xml`.
-3. Set `adsConfig.rewardedAdUnitId = 'ca-app-pub-...' ` in `mobile-native.js`.
-4. Call `await window.RolloutAds.showRewarded('double_coins')` from an opt-in reward button.
-5. Update your Google Play Console Data Safety & Ads declaration.
-
 To change the Android package ID, update `appId` in `capacitor.config.json` and `applicationId` / `namespace` in `android/app/build.gradle`.
+
+## Family Android release
+
+Read [the Play checklist](store/PLAY.md) before uploading. The default APK and AAB exclude advertising libraries. A local month and year check limits Android room access and shared scores to adults. The check never writes a date of birth or sends it to the server. Mobile rooms use generated aliases. Existing local saves keep their keys.
+
+Run `node scripts/test-postrace.mjs`, `node scripts/test-board.mjs` and `CHROME_BIN=/path/to/chromium python3 scripts/test-family.py` after building. The last check emulates the native JavaScript interface. For the optional shared leaderboard, see [Cloudflare D1 setup](cloudflare/README.md).

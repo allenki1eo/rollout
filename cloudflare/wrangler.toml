@@ -1,0 +1,24 @@
+name = "rollout-daily"
+main = "worker.mjs"
+compatibility_date = "2026-03-01"
+workers_dev = true
+
+[build]
+command = "node scripts/worker-physics.mjs"
+
+[vars]
+APP_ORIGIN = "https://localhost"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rollout-daily"
+database_id = "2cc5d59b-438f-4ee7-bf03-a94a47a6974f"
+migrations_dir = "migrations"
+
+[[ratelimits]]
+name = "SUBMISSIONS"
+namespace_id = "159284"
+simple = { limit = 20, period = 60 }
+
+[triggers]
+crons = ["5 0 * * *"]

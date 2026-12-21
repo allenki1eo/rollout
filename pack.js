@@ -1,0 +1,89 @@
+// Solo pickups are personal. Three rivals can also collect a copy at each gate.
+// A warning reserves its targets: jumping dodges the shot, it never retargets.
+const RacePack=(()=>{
+  function reset(m){
+    m.held=m.shot=m.incoming=m.dodged=m.powerIcon=null;
+    m.claimed=m.protectedUntil=m.shieldUntil=m.coinIndex=m.usedPowers=0;
+  }
+  function inRange(g,from,m){
+    return m!==from && !m.done && !m.falling && m.grounded && !m.stun && !(m.ghost>0) &&
+      !(m.protectedUntil>g.simT) && Math.abs(m.s-from.s)<=18 &&
+      !(from.branch && m.branch && from.branch!==m.branch);
+  }
+  function targets(g,from,kind){
+    const priority=m=>Math.abs(m.s-from.s)+(m.s<from.s?18:0);
+    return g.racers.filter(m=>inRange(g,from,m) && !m.incoming &&
+      (from.human || (m.s>=from.s && g.track.finishS-m.s>22 && !(m.human && g.coaching))))
+      .sort((a,b)=>priority(a)-priority(b)).slice(0,kind==='freeze'?3:1);
+  }
+  function hit(g,m,kind,notify){
+    m.protectedUntil=g.simT+6;
+    if(m.shield){m.shield=0; notify(m,'blocked',kind); return false;}
+    m.broken=kind==='shatter';
+    m.stun=m.broken?2:1.2;
+    m.vs=m.vd=m.vy=m.jumpBuf=0;
+    m.input.dash=false;
+    notify(m,'hit',kind);
+    return true;
+  }
+  function resolve(g,m,notify){
+    const shot=m.shot;
+    if(!shot || g.simT<shot.at)return;
+    m.shot=null;
+    for(const t of shot.victims){
+      t.incoming=null;
+      if(t.dodged!==shot && !m.stun && !m.done && !m.falling && inRange(g,m,t))hit(g,t,shot.kind,notify);
+      else notify(t,'clear',shot.kind);
+      t.dodged=null;
+    }
+  }
+  function collect(g,m){
+    for(const o of g.orbs){
+      if(o.claims>=3 || (m.claimed&o.bit) || Math.abs(o.s-m.s)>1.15 ||
+        Math.abs(o.d-m.d)>.9 || Math.abs(m.y-o.y)>1.5)continue;
+      o.claims++; m.claimed|=o.bit;
+      m.held=o.kind; m.holdUntil=g.simT+6; m.glow=1;
+      break;
+    }
+  }
+  function use(g,m,specs,notify){
+    const kind=m.held;
+    if(kind==='freeze'||kind==='shatter'){
+      const victims=targets(g,m,kind);
+      if(!victims.length)return;
+      m.shot={victims,kind,at:g.simT+.95};
+      for(const t of victims){t.incoming=m.shot;notify(t,'warn',kind);}
+    }else if(kind==='shield'){
+      m.shield=1; m.shieldUntil=g.simT+specs.shield.secs;
+    }else if(kind==='magnet')m.magnet=specs.magnet.secs;
+    else m.vs=Math.max(m.vs,Math.min(30,m.vs+7));
+    m.held=null; m.usedPowers++; m.glow=1;
+    notify(m,'use',kind);
+  }
+  function coins(g,m,r){
+    const gems=g.track.gems;
+    // Sorted once at placement. A bot's coins never remove the player's coins.
+    const reach=1+(m.stats.collector||0)*.5;
+    while(m.coinIndex<gems.length){
+      const gem=gems[m.coinIndex], ds=gem.s-m.s;
+      if(ds>(m.magnet>0?2.6:.8*reach))break;
+      m.coinIndex++;
+      if(ds>=-1 && Math.abs(gem.d-m.d)<(m.magnet>0?1.9:.75*reach) &&
+        Math.abs(gem.y-m.y-r)<(m.magnet>0?1.6:.85))m.dashT=Math.max(0,m.dashT-.32);
+    }
+  }
+  function tick(g,specs,notify,r){
+    if(g.mode!=='solo'||g.state!=='race'||g.zen||g.trial||!g.orbs?.length)return;
+    for(const m of g.racers){
+      if(m.human)continue;
+      resolve(g,m,notify);
+      if(m.shield && m.shieldUntil<=g.simT)m.shield=0;
+      if(m.done||m.stun||m.falling)continue;
+      if(!m.held && !m.shot && !m.shield && !(m.magnet>0))collect(g,m);
+      if(m.held && g.simT>=m.holdUntil)m.held=null;
+      if(m.held && m.grounded)use(g,m,specs,notify);
+      if(m.magnet>0 || m.stats.collector)coins(g,m,r);
+    }
+  }
+  return {tick,targets,hit,reset};
+})();
