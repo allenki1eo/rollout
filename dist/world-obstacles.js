@@ -8,7 +8,14 @@ const WorldObstacles = (() => {
     zen:['bamboo','shoji'], foundry:['pour','flame'], pool:['cue','bank'],
     desk:['stapler','pencil'], rack:['lace','sole'], snowfall:['plow','parcel']
   };
+  // Alternate the handling skill between adjacent heats in each world.
+  const challenges=['hurdles','iris','rocker','crossfire'];
+  const challengeFor=(id,heat)=>challenges[(Object.keys(worlds).indexOf(id)+heat+3)%4];
   const notes = {
+    hurdles:['Double hurdle','Jump once over both bars, or stay wide.'],
+    iris:['Iris gate','Line up with the moving gap as it opens.'],
+    rocker:['Balance beam','Slip under the high end or jump the low tip.'],
+    crossfire:['Crossfire','Thread the rolling pair or take the outside line.'],
     train:['Toy train','Cross behind the engine or take the coin lane.'],
     domino:['Dominoes','Jump a fallen domino before it stands up.'],
     idol:['Stone jaw','Roll under the carved stone as it lifts.'],
@@ -53,6 +60,16 @@ const WorldObstacles = (() => {
     const hinged=(pivot,height,len,h,l,a)=>box(pivot-len*.5*Math.cos(a),
       height+len*.5*Math.sin(a),0,len,h,l,-a);
     switch(o.kind){
+      case 'hurdles': return pair(k=>box(.96,.32+.16*Math.sin(p+k),1.48*k,3.94,.32,.34));
+      case 'iris': {
+        const gap=1.28+.27*c,mid=1.13*f;
+        return pair(k=>{
+          const len=w-gap-k*mid;
+          return box(k*(w-len*.5),.79,0,len,1.58,.46);
+        });
+      }
+      case 'rocker': return [box(.9,.96,0,3.88,.27,.42,.44*f)];
+      case 'crossfire': return pair(k=>ball(.78+k*1.36*f,.57,k*1.83*c,.57,k*p*2));
       case 'train': return [box(1.43+1.23*f,.64,0,2.38,1.26,.98)];
       case 'domino': return [hinged(1.85,.17,2.55,.32,1.14,1.57*up)];
       case 'idol': return [box(.72,1.09+2.35*up**2,0,3.55,2.16,1.1)];
@@ -97,6 +114,21 @@ const WorldObstacles = (() => {
       case 'parcel': return pair(k=>box(.66+k*1.31*f,.57,k*1.31*c,1.1,1.14,1.1));
     }
   }
+  function challenge(kind,signature,set,start,width,heat,rnd,straight,coins,list,pads){
+    const first=rnd()<.5?-1:1, beat=rnd()*Math.PI*2;
+    const interval=32-heat*2, count=heat===3?4:3;
+    straight(36+interval*(count-1));
+    for(let j=0;j<count;j++){
+      const s=start+16+j*interval, side=j%2?-first:first;
+      // Later sets combine the world's own mechanism with the new one.
+      const obstacle=set%2===j%2 && set>0 ? signature : kind;
+      list.push({kind:obstacle,s,width,heat,side,phase:beat+j*2.32,speed:1.45+heat*.22+rnd()*.26,challenge:true});
+      // Risk a tighter line to catch the boost on the far side of the obstacle.
+      const d=['iris','shoji'].includes(obstacle)?0:.58*side;
+      pads.push({s0:s+3.5,s1:s+7,d0:d-.82,d1:d+.82});
+      if(d)coins(s-8,s-2,-side*width*.68,4);
+    }
+  }
   function section(kind,start,width,heat,rnd,straight,coins,list){
     const count=heat<2?2:3, spacing=25-heat*1.7+rnd()*2;
     const first=rnd()<.5?-1:1, beat=rnd()*Math.PI*2;
@@ -115,6 +147,8 @@ const WorldObstacles = (() => {
     }
   }
   function contact(b,x,y,z,r){
+    // A vent's recessed pilot light and a shut foundry nozzle are harmless.
+    if(b.h<=.04)return false;
     const dx=x-b.x,dy=y-b.y,dz=z-b.z;
     if(b.cone){
       // In radial cross section the sloping face runs from the base to the
@@ -132,7 +166,7 @@ const WorldObstacles = (() => {
       Math.max(0,Math.abs(c*dy-s*dx)-b.h/2)**2+Math.max(0,Math.abs(dz)-b.l/2)**2<r*r;
   }
   function safe(o,t){
-    return o.kind==='shoji'?1.16*Math.sin(t*o.speed+o.phase):-.68*o.width;
+    return o.kind==='iris'?1.13*Math.sin(t*o.speed+o.phase):o.kind==='shoji'?1.16*Math.sin(t*o.speed+o.phase):-.68*o.width;
   }
   function steer(list,m,t,target){
     for(const o of list){
@@ -143,10 +177,11 @@ const WorldObstacles = (() => {
     return target;
   }
   function step(list,m,t,floor,r,dt){
+    if(m.lastMachine && Math.abs(m.s-m.lastMachine.s)>4.5)m.lastMachine=null;
     for(const o of list){
       const z=m.s-o.s;
       if(z < -6)break;
-      if(z > 6 || m.lastMachine===o)continue;
+      if(z>6 || m.lastMachine===o)continue;
       const x=m.d*o.side, lift=m.y-floor, shapes=bodies(o,t), b=shapes[0];
       if(o.kind==='magnet'||o.kind==='gravity'){
         const dx=b.x-x,dz=b.z-z,range=Math.hypot(dx,dz);
@@ -163,8 +198,9 @@ const WorldObstacles = (() => {
         }else if(o.kind==='gumdrop'){
           m.vy=8.5;m.vs=Math.min(25,m.vs+2.4);
         }else{
-          m.vs=Math.max(2,m.vs*(['taffy','pour'].includes(o.kind) ? .48 : .68));
-          const dir=o.kind==='shoji'?Math.sign(safe(o,t)-x):-1;
+          // A solid hit must cost speed even when the pack is pushing from behind.
+          m.vs=Math.min(9,Math.max(2,m.vs*(['taffy','pour'].includes(o.kind) ? .4 : .57)));
+          const dir=(o.kind==='shoji'||o.kind==='iris')?Math.sign(safe(o,t)-x):-1;
           m.vd=o.side*dir*(['bank','gear','plow'].includes(o.kind)?6:3.3);
           m.vy=o.kind==='flame'||o.kind==='breaker'?8.1:5;
         }
@@ -174,5 +210,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {worlds,notes,kindFor,bodies,section,safe,steer,contact,step};
+  return {worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

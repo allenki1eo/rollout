@@ -54,7 +54,7 @@ const WorldModels = (() => {
 
   // Build moving pieces in metres at their initial size. The pose supplies
   // both extension and rotation every frame, including on Low.
-  function sculpt(kind,b,i,{part,box,cyl,disk,ball}){
+  function sculpt(kind,b,i,{part,box,cyl,disk,ball},paint){
     const {w,h,l}=b;
     const axle=(color,x,y,z,len,d)=>cyl(color,x,y,z,d,len,d,0,0,half);
     const wheels=(y,r)=>{for(const x of [-.3*w,.3*w]){
@@ -62,6 +62,22 @@ const WorldModels = (() => {
       disk(ink,x,y,-l*.44-.155,r*.22,.035);
     }};
     switch(kind){
+      case 'crossfire':
+        ball(i?paint:red,0,0,0,w,h,l);
+        cyl(cream,0,0,0,w+.008,.14,w+.008);
+        disk(ink,0,0,-.53,.44,.1);disk(gold,0,0,-.595,.21,.045);break;
+      case 'iris':
+        box(ink,0,0,0,w,h,l);
+        box(paint,0,0,-.23,w*.91,h*.84,.04);
+        box(cream,(i?-1:1)*w*.45,0,-.26,w*.1,h,.04);
+        for(const sign of [-1,1])box(gold,0,sign*.16,-.29,w*.48,.12,.055,0,0,(i?1:-1)*sign*.36);
+        break;
+      case 'rocker':case 'hurdles':
+        box(ink,0,0,0,w,h,l);
+        box(paint,0,0,0,w-.1,h+.02,l+.02);
+        for(let j=-3;j<=3;j++)box(cream,j*.5,0,0,.21,h+.035,l+.035,0,0,-.22);
+        for(const side of [-1,1])disk(gold,side*(w/2-.13),0,-l*.52,.2,.06);
+        break;
       case 'train':
         box(red,0,-.25,0,2.34,.32,.94);axle(teal,-.41,.05,0,1.43,.67);
         box(blue,.64,.15,0,.81,.82,.86);box(gold,.64,.58,0,.95,.12,.98);
@@ -235,7 +251,7 @@ const WorldModels = (() => {
   function fixture(o,world,{box,part,cyl,disk,ball}){
     const w=o.width,k=o.kind,[a,b]=colors[world];
     // Painted lane markers under the machine. A split screen has no fixed bypass.
-    if(k!=='shoji'){
+    if(k!=='shoji' && k!=='iris'){
       for(const z of [-5.3,-4.55,-3.8]){
         for(const sign of [-1,1])box(0x10b999,-w*.68+sign*.24,.021,z,.61,.038,.16,0,sign*.55);
       }
@@ -249,6 +265,11 @@ const WorldModels = (() => {
       box(col,0,height,0,2*w+1.25,d,d);box(b,0,height+.5*d,0,2*w+1.43,.11,d+.1);
     };
     switch(k){
+      case 'crossfire':case 'iris':case 'rocker':case 'hurdles':
+        for(const x of [-w-.21,w+.21])post(x,k==='iris'?1.85:1.2,.24,a);
+        if(k==='rocker')disk(gold,.9,.96,-.26,.39,.13);
+        if(k==='iris')box(ink,0,.012,0,2*w,.03,.5);
+        break;
       case 'train':
         for(const z of [-.34,.34])box(steel,0,.024,z,w*2,.044,.09);
         for(const x of [-w-.4,w+.4]){
@@ -421,9 +442,9 @@ const WorldModels = (() => {
       base.rotation.set(Math.atan(at.slope),at.h,0,'YXZ');
       base.scale.x=-o.side;
       parent.add(base);
-      model(base,d=>fixture(o,tr.world,d),false);
+      o.fixture=model(base,d=>fixture(o,tr.world,d),false);
       o.parts=WorldObstacles.bodies(o,0).map((b,i)=>{
-        const mesh=model(base,d=>sculpt(o.kind,b,i,d));
+        const mesh=model(base,d=>sculpt(o.kind,b,i,d,colors[tr.world][0]));
         const shade=new THREE.Mesh(shadowGeo,shadow);
         shade.rotation.x=-half;base.add(shade);
         if(o.kind==='fan'||o.kind==='drone'){
@@ -452,16 +473,21 @@ const WorldModels = (() => {
     for(const o of list){
       const dist=o.s-s;
       // Remove passed gates before the chase camera slips behind them.
-      const trailing=['boulder','breaker','curling','bank','pencil'].includes(o.kind)?4:1.55;
-      o.base.visible=dist > -trailing && dist<(low?68:104);
+      // Cull individual bodies once their rear face is behind the racer.
+      // The other half of a pair can still be ahead.
+      o.base.visible=dist > -4.3 && dist<(low?68:104);
       if(!o.base.visible)continue;
+      o.fixture.visible=dist>-.85;
+      if(o.cables)for(const cable of o.cables)cable.visible=dist>-.85;
       const poses=WorldObstacles.bodies(o,t);
       for(const [i,b] of poses.entries()){
         const {mesh,shade,initial}=o.parts[i];
+        mesh.visible=shade.visible=b.h>.04 && dist+b.z+b.l*.5>-.48;
+        if(!mesh.visible)continue;
         mesh.position.set(b.x,b.y,b.z);
         mesh.scale.set(b.w/initial.w,b.h/initial.h,b.l/initial.l);
         mesh.rotation.set(0,0,b.a);
-        if(o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
+        if(o.kind==='crossfire'||o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
         if(o.kind==='boulder'||o.kind==='pencil')mesh.rotation.x=b.spin;
         if(o.kind==='curling'||o.kind==='orbit')mesh.rotation.y=b.spin;
         if(o.rotors)for(const [j,rotor] of o.rotors.entries())rotor.rotation.y=j?b.spin:-b.spin;

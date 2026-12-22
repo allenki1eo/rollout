@@ -149,9 +149,11 @@ const Tabletop = (() => {
     const step=low?20:15;
     for(let s=12,n=0;s<tr.endS-5;s+=step,n++){
       const a=tr.get(s,{});
-      if(!a.floor)continue;
+      // The two branches leave the original centreline. Keep props outside
+      // both roadbeds and allow clearance for the chase camera on bends.
+      if(!a.floor || (tr.split && s>tr.split.s0-11 && s<tr.split.s1+11))continue;
       for(const side of [-1,1]){
-        const x=side*(a.hw+(id==='rack'?4.82:3.37));
+        const x=side*(a.hw+(id==='rack'?7.85:4.48));
         frame.position.set(a.x+Math.cos(a.h)*x,a.y-.47,a.z-Math.sin(a.h)*x);
         frame.rotation.set(Math.atan(a.slope),a.h,0,'YXZ');
         frame.updateMatrix();

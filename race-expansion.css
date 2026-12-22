@@ -180,3 +180,7 @@
 @media (orientation:landscape) and (max-height:520px){
   #hud.zen-run ~ #scrPause #btnResume{grid-column:auto}
 }
+.garage-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;scrollbar-color:#536880 transparent}
+.garage-tabs button{white-space:nowrap;flex-shrink:0}
+#skinGrid .skin[data-skin]:is([data-skin=kito],[data-skin=mako],[data-skin=pip],[data-skin=relay]) small{color:var(--signal)}
+.new-award{display:block;color:var(--mint);font-size:15px;margin-top:4px}

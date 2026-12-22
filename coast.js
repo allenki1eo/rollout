@@ -216,7 +216,9 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
     for(let i=0;i<tr.n;i+=10) rows.push([tr.Z[i],tr.Y[i]]);
     rows.push([tr.Z.at(-1)+410,tr.Y.at(-1)]);
     const point=(i,x)=>[x,rows[i][1]-3.6,rows[i][0]];
-    const surface=stripGeo(0,rows.length-1,i=>point(i,-520),i=>point(i,520));
+    let west=0,east=0;
+    for(const x of tr.X){west=Math.min(west,x);east=Math.max(east,x);}
+    const surface=stripGeo(0,rows.length-1,i=>point(i,west-480),i=>point(i,east+480));
     grp.add(new THREE.Mesh(surface,sea));
     let last=-Infinity;
     for(const c of tr.currents){
@@ -226,7 +228,7 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       const arch=new THREE.Mesh(new THREE.PlaneGeometry(3.2*r,1.6*r),gate);
       arch.position.set(at.x,at.y+.8*r,at.z);
       arch.rotation.y=at.h;
-      grp.add(arch);
+      grp.add(arch); c.arch=arch;
     }
     const rnd=mulberry32(192+tr.stage);
     const batches=new Map(), dummy=new THREE.Object3D();

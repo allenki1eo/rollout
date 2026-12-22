@@ -464,7 +464,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <div class="banner display" id="banner"></div>
   <div class="toast" id="toast" role="status"></div>
   <div id="fps" hidden>FPS</div>
+  <div id="lessonLabel" hidden>Watch the line</div>
   <div class="coach" id="coach" hidden>
+    <div id="swipeGuide" aria-hidden="true"><i></i></div>
     <div class="coach-card">
       <b id="coachTitle">Steer</b>
       <p id="coachText">Slide left and right to pick a line.</p>
@@ -701,14 +703,14 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div><i>😅</i><span>A close graze on the rail keeps your combo going. The rank chip turns mint when you are safe, yellow near the cut, and red when you are out. “Last spot!” means one place is left.</span></div>
         <div><i>📅</i><span id="howWeek">A weekly goal sits under Daily missions. Finish it once for a bigger coin payout.</span></div>
       </div>
-      <div class="actions"><button class="btn" id="btnHowBack">Got it</button></div>
+      <div class="actions"><button class="btn" id="btnLesson">Try the tutorial</button><button class="btn ghost" id="btnHowBack">Done</button></div>
     </div>
   </section>
 
   <section class="screen dim" id="scrSkins">
     <div class="panel shop">
       <div class="shop-head"><div><p class="garage-overline">COLLECTION</p><h2>Garage</h2></div><span class="coinpill" aria-label="Race coin balance"><i class="coin"></i><b id="shopCoins">0</b></span></div>
-      <p class="garage-intro">Race for coins. Every marble handles the same.</p>
+      <p class="garage-intro">Win four racers in Awards. All marbles handle the same.</p>
       <div class="shop-body">
         <div class="shop-preview">
           <canvas id="skinBig" width="360" height="360" aria-hidden="true"></canvas>
@@ -726,6 +728,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="garage-catalog">
           <div class="garage-tabs" id="skinTabs" aria-label="Garage categories">
             <button id="skinAll" data-tab="all" type="button" aria-pressed="true">All</button>
+            <button data-tab="awards" type="button" aria-pressed="false">Awards</button>
             <button data-tab="solar" type="button" aria-pressed="false">Solar System</button>
             <button data-tab="avatars" type="button" aria-pressed="false">Avatars</button>
             <button data-tab="heroes" type="button" aria-pressed="false">Superheroes</button>
@@ -867,6 +870,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="hazards.js"></script>
 <script src="detours.js"></script>
 <script src="pack.js"></script>
+<script src="trophies.js"></script>
 <script src="world-obstacles.js"></script>
 <script src="split-models.js"></script>
 <script src="world-models.js"></script>
@@ -955,7 +959,7 @@ const CG = {
 const Sfx = {
   ctx: null, master: null, sfx: null, music: null, muted: false, adMuted: false, sdkMuted: false, musicOn: true,
   masterVol: .85, musicVol: 1, sfxVol: 1,
-  bells: new Date().getMonth() === 11,
+  bells: !!Winter.season(Winter.day()),
   // Short bell phrases in the soundtrack's key, voiced per marble.
   jingle(id,finish=false){
     if (!this.bells || !this.live() || !this.sfxVol) return;
@@ -2164,7 +2168,7 @@ function buildScenery(grp, rnd, cx, cz, spanX, spanZ, groundY,tr){
   if (kind === 'toy'){
     // === ENCLOSED SUNLIT MINIATURE PLAYROOM (Lost Marbles ref1-title & ref2-race1) ===
     const padX = Math.max(54, spanX * 0.5 + 42), padZ = Math.max(54, spanZ * 0.5 + 42);
-    const roomW = padX * 2, roomD = padZ * 2, wallH = 92;
+    const roomW = padX * 2, roomD = padZ * 2, wallH = Math.max(92,tr.Y[0]-groundY+33);
     const brickMat = SCN.brick || (SCN.brick = new THREE.MeshStandardMaterial({ map: BRICK_TEX, bumpMap: BRICK_BUMP, bumpScale: .08, roughness: .86, metalness: .01, envMapIntensity: .2 }));
     const plasterMat = scnMat('plaster', 0xe5d7c1, { roughness: .88, envMapIntensity: .2 });
     const trimWood = scnMat('trimWood', 0x6b4426, { map: BLOCK_TEX, roughness: .68 });
@@ -2565,6 +2569,12 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   };
   const straight = (len, slope = BASE_SLOPE) => { const n = Math.round(len / DS); for (let k = 0; k < n; k++) push(0, slope, 1); };
   const curve = (len, angle, wave = 1) => {
+    // The graded sea is parameterised by world Z. Keep the course moving
+    // down-slope. Reverse a bend before it folds back over the previous one.
+    if (banks && !trial){
+      if (Math.abs(h+angle)>1.04)angle=-Math.sign(h||-angle)*Math.abs(angle);
+      angle=clamp(angle,-1.04-h,1.04-h);
+    }
     const n = Math.round(len / DS), k = angle * Math.PI / (2 * len) * (wave === 2 ? 2 : 1);
     for (let i = 0; i < n; i++){
       const phase = Math.PI * (i + .5) / n;
@@ -2833,6 +2843,8 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
     const legs = route && !trial ? [3,4,5,7][stage] : 0;
     const open = W.id==='coast' && !stage ? 7 : 1;
     const pool = feats.filter(k=>!['bridges','detour','tidewheel',signature,'curve','boost','chicane','narrow','fork','jump'].includes(k));
+    const challenge=WorldObstacles.challengeFor(W.id,stage);
+    const sets=1+stage;
     let leg = 0;
     for (let i=0;i<feats.length;i++){
       F_[feats[i]](); straight(4 + rnd()*3);
@@ -2854,6 +2866,12 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
         if (leg%2===0) F_.boost();
         else curve(26,-side*.35,2);
         straight(6);
+        // A new sequence for every heat. Later rounds switch lines faster.
+        if(Math.floor((leg+1)*sets/legs)>Math.floor(leg*sets/legs)){
+          curve(32,-side*.42,2);
+          WorldObstacles.challenge(challenge,signature,Math.floor(leg*sets/legs),sNow(),baseHW,stage,rnd,straight,gemLine,machines,pads);
+          straight(10);
+        }
         leg++;
       }
     }
@@ -3166,7 +3184,7 @@ function buildTrackMeshes(tr){
       sign.position.set(-(lane.a + lane.b) / 2, 4.25, 0);
       fg.add(sign);
     }
-    grp.add(fg);
+    grp.add(fg); fk.sign=fg;
   }
 
   // Multi-tiered colorful wooden scaffolding piers directly beneath the track (ref1-title.png!)
@@ -3199,7 +3217,7 @@ function buildTrackMeshes(tr){
       const leg = new THREE.Mesh(legGeo, MAT.pillar);
       leg.scale.y = len; leg.position.set(px, groundY + len / 2, pz); grp.add(leg);
       if (curWorld.id === 'toy' && Quality.tier !== 'low'){
-        for (let ty = top - 2.4; ty > groundY + 2; ty -= 4.2){
+        for (let ty = top - 2.4; ty > Math.max(top-14,groundY+2); ty -= 4.2){
           const blk = new THREE.Mesh(blockPierGeo, BLOCK_COLORS[(pierIdx++) % BLOCK_COLORS.length]);
           blk.position.set(px, ty, pz); blk.rotation.y = SA.h; grp.add(blk);
         }
@@ -3208,7 +3226,7 @@ function buildTrackMeshes(tr){
     const cross = new THREE.Mesh(braceGeo, MAT.pillar);
     cross.scale.x = spread * 2.1; cross.position.set(SA.x, top - 1.2, SA.z); cross.rotation.y = SA.h; grp.add(cross);
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), MAT.ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(maxX-minX+1200, maxZ-minZ+1200), MAT.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.set((minX + maxX) / 2, groundY, (minZ + maxZ) / 2);
   ground.receiveShadow = true; grp.add(ground);
 
@@ -3227,7 +3245,7 @@ function dressRoadside(grp, tr){
   let n = 0;
   for (let s = 8; s < tr.finishS - 2; s += step){
     tr.get(s, SA);
-    if (!SA.floor) continue;
+    if (!SA.floor || (tr.split && s>tr.split.s0-9 && s<tr.split.s1+8)) continue;
     const side = n % 2 ? 1 : -1;
     const d = side * (SA.hw + 1.55);
     const x = SA.x - Math.cos(SA.h) * d, z = SA.z + Math.sin(SA.h) * d;
@@ -3709,6 +3727,7 @@ for(const [id,name,color,trim] of [
     }
   });
 }
+SKINS.push(...Trophies.skins);
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -3731,10 +3750,10 @@ function addGlassFinish(g, w, h, seed){
 function skinAsset(id){
   if (skinCache[id]) return skinCache[id];
   const sk = SKIN_BY[id] || SKINS[0], c = document.createElement('canvas');
-  c.width = 256; c.height = 128;
+  c.width = sk.award?512:256; c.height = c.width/2;
   const ctx = c.getContext('2d');
-  sk.draw(ctx, 256, 128);
-  if (sk.cat !== 'classics') addGlassFinish(ctx, 256, 128, id.length * 7 + id.charCodeAt(0));
+  sk.draw(ctx,c.width,c.height);
+  if (!sk.award && sk.cat !== 'classics') addGlassFinish(ctx, 256, 128, id.length * 7 + id.charCodeAt(0));
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
   return (skinCache[id] = { c, t });
 }
@@ -3818,13 +3837,14 @@ const randPerk = () => {const pool=perkPool(); return pool[(Math.random()*pool.l
 // humans: [{slot, name, skin, isMe}] for local setups; list: [[name, skin, human]] when a host sends the line-up
 function createMarbles(humans = [], list = null){
   const names = shuffle(NAMES.slice()); let ni = 0;
+  const botSkins=SKINS.filter(sk=>!sk.festive || Winter.season(Winter.day()));
   return pool.map((p, i) => {
     let name, skin = null, human = false, isPlayer = false;
     if (list){ name = String(list[i][0]).slice(0, 16); skin = list[i][1] || null; human = !!list[i][2]; isPlayer = human && i === Net.slot; }
     else {
       const h = humans.find(x => x.slot === i);
       if (h){ name = h.name; skin = h.skin; human = true; isPlayer = !!h.isMe; }
-      else { name = names[ni++ % names.length]; if (Math.random() < .75) skin = SKINS[(Math.random() * SKINS.length) | 0].id; }
+      else { name = names[ni++ % names.length]; if (Math.random() < .75) skin = botSkins[(Math.random() * botSkins.length) | 0].id; }
     }
     if (skin && !SKIN_BY[skin]) skin = 'sunny';
     const color = dressSlot(i, skin);
@@ -3889,7 +3909,7 @@ function refreshWarnings(tr){
     ...(tr.paddles||[]).map(o=>({s:o.s,label:o.side>0?'Paddle lift →':'← Paddle lift'})),
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
     ...(tr.machines||[]).map(o=>({s:o.s,label:WorldObstacles.notes[o.kind][0]+
-      (o.kind==='shoji'?'':o.side===1?' ←':' →')})),
+      (o.kind==='shoji'||o.kind==='iris'?'':o.side===1?' ←':' →')})),
     ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
     ...tr.pegs.slice(0,1).map(o=>({s:o.s,label:'Pegs'})),
@@ -3914,7 +3934,7 @@ function setupStage(i, grid){
   G.finish = []; G.stageT = 0; G.finishedAt = null; G.acc = 0; G.simT = 0; G.snapT = 0;
   $('raceCue').classList.remove('visible');
   G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = []; G.power = null; G.activePower = null; renderPower();
-  G.run.lastPos = null;
+  G.run.lastPos = null;G.run.gateIndex=0;G.run.clean=0;G.run.missed=null;
   G.q = G.zen || G.trial ? 1 : G.mode === 'attract' ? 8 : Math.min(STAGES[i], G.racers.length - 1);
   for (const m of G.marbles) m.mesh.visible = false;
 
@@ -3947,6 +3967,7 @@ function setupStage(i, grid){
 
 function resetRun(mode){
   clearRaceInput();
+  if(G.lesson)endLesson();
   G.trial=null; $('hud').classList.remove('trial');
   G.zen = false;
   $('hud').classList.remove('zen-run');
@@ -3985,7 +4006,7 @@ function styleHit(label){
   Missions.hit(label); Missions.best('combo', run.chain);
   updateComboHud();
   if (run.chain >= 2) Sfx.play('chain', run.chain);
-  if (run.chain === 3 || run.chain === 6 || run.chain === 10) banner('x' + run.chain, 'mint pop', label || '');
+  // The persistent combo counter leaves the approach and road clear.
   if (run.chain >= 8 && !G.happyChain){ G.happyChain = true; CG.happytime(); }
 }
 function tickStyle(dt){
@@ -4007,7 +4028,10 @@ function checkPass(){
   const pos = rank.indexOf(p);
   if (G.run.lastPos != null && pos >= 0 && pos < G.run.lastPos){
     const behind = rank[pos + 1];
-    if (behind && p.s - behind.s < 2.4 && p.s - behind.s > -.2) styleHit('Overtake');
+    if (behind && p.s - behind.s < 2.4 && p.s - behind.s > -.2){
+      (G.run.passed ||= new Set()).add(behind.id);
+      styleHit('Overtake');
+    }
   }
   if (G.rival && G.mode === 'solo' && !G.coaching && G.run.lastPos != null && pos >= 0 && performance.now() - (G.rivalAt || 0) > 6500){
     if (pos < G.run.lastPos && rank[pos + 1] === G.rival){ G.rivalAt = performance.now(); toast('You passed ' + G.rival.name + '.'); }
@@ -4134,7 +4158,7 @@ function orbLayout(tr,stage){
     const target=tr.startS+span*(i+.75)/(kinds.length+.5);
     // Search either side of the spacing point so pickups don't float in gaps or sit inside gates.
     let s,d;
-    for(let n=0;n<40;n++){
+    for(let n=0;n<144;n++){
       s=target+Math.ceil(n/2)*(n%2?1:-1);
       tr.get(s,SA);
       if (!SA.floor || s>tr.finishS-8 || s<tr.startS+9 ||
@@ -4185,6 +4209,29 @@ function startAttract(){
 function readWinter(key){
   try {return JSON.parse(CG.load(key))||{};} catch {return {};}
 }
+const festiveIcon=$('btnWinter').innerHTML;
+let festiveLive;
+function syncSeason(){
+  const live=!!Winter.season(Winter.day());
+  if(festiveLive===live)return;
+  festiveLive=live;
+  const entry=$('btnWinter');
+  entry.innerHTML=live?festiveIcon:'Daily run';
+  entry.setAttribute('aria-label',live?'Festive pass and leaderboard':'Daily run and leaderboard');
+  $('passTab').hidden=!live;
+  $('passPanel').hidden=!live || !$('boardPanel').hidden;
+  $('togBells').parentElement.hidden=!live;
+  if(!live){
+    Sfx.bells=false;
+    if($('scrWinter').classList.contains('on') && $('boardPanel').hidden)openWinter(true);
+    if($('scrSkins').classList.contains('on')){
+      if(SKIN_BY[skinSel]?.festive && !G.owned.includes(skinSel))skinSel=G.skin;
+      renderSkins();
+    }
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSeason();});
+setInterval(syncSeason,15000);
 function passProgress(){
   const season=Winter.season(Winter.day());
   const saved=readWinter('rollout_festive');
@@ -4208,7 +4255,7 @@ function earnStars(n){
 }
 function renderPass(){
   const {stars,season}=passProgress(), next=Winter.tiers.find(t=>t.need>stars);
-  $('passDate').textContent=season?'Free · 1 Dec – 6 Jan UTC':'Pass closed · Returns 1 Dec';
+  $('passDate').textContent='Free · 1 Dec 2026 – 6 Jan 2027 UTC';
   $('passTotal').textContent=stars+' stars';
   $('passMeter').value=stars;
   $('passNext').textContent=next?(next.need-stars)+' to next reward':'Pass complete';
@@ -4306,6 +4353,7 @@ async function loadBoard(submit=false){
   finally{clearTimeout(timer);}
 }
 function openWinter(board=false,last=''){
+  board=board || !Winter.season(Winter.day());
   boardSeq++;
   showScreen('scrWinter');
   $('passPanel').hidden=board; $('boardPanel').hidden=!board;
@@ -4374,6 +4422,7 @@ $('winterBack').onclick=()=>{boardSeq++;showScreen('scrMenu');};
 $('winterGo').onclick=()=>{
   boardSeq++;
   if(!$('boardPanel').hidden){startTrial();return;}
+  if(!Winter.season(Winter.day())){openWinter(true);return;}
   G.world='snowfall'; CG.save('rollout_world',G.world);playSelected();
 };
 
@@ -4436,10 +4485,10 @@ function wrapZen(m,tr){
   camPos.add(shift); camLook.add(shift); FX.hist.length = 0;
 }
 
-function startSolo(){
+function startSolo(tutorial=false){
   Sfx.ensure(); resetRun('solo');
   Sfx.jingle(G.skin);
-  G.trackWorld = playableWorld(); applyWorld(G.trackWorld);
+  G.trackWorld = tutorial===true ? 'coast' : playableWorld(); applyWorld(G.trackWorld);
   G.marbles = createMarbles([{ slot: 0, name: 'You', skin: G.skin, isMe: true }]);
   G.player = G.marbles[0]; G.alive = G.marbles.slice();
   G.seed = (Math.random() * 1e9) | 0; G.stage = 0;
@@ -4448,7 +4497,7 @@ function startSolo(){
   if (!G.coachDone){
     G.coaching = true; G.coachStep = 'steer';
     beginStage();
-    showCoach('steer');
+    beginLesson();
     return;
   }
   beginStage();
@@ -4592,6 +4641,10 @@ function presentEnd(last, qual, out){
 function finishRun(place, cleared){
   if (G.run.awarded || !place) return;
   G.run.awarded = true;
+  if(G.mode==='solo' && !G.zen && !G.trial){
+    G.run.trophies=Trophies.unlock(G.run,place,G.owned);
+    if(G.run.trophies.length)CG.save('rollout_owned',JSON.stringify(G.owned));
+  }
   G.run.stars=earnStars(10+5*cleared+(place===1?10:0));
   if (place === 1) G.stats.wins++;
   G.stats.played = (G.stats.played | 0) + 1;
@@ -4756,6 +4809,13 @@ function stepMarble(m, dt){
   }
   if (!m.falling && !m.done && tr.machines?.length){
     const hit=WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
+    if(m.isPlayer && active && !G.zen && !G.trial && G.mode==='solo'){
+      const run=G.run;
+      if(hit)Trophies.noteGate(run,m.lastMachine,true);
+      while(run.gateIndex<tr.machines.length && m.s>tr.machines[run.gateIndex].s+4.2){
+        Trophies.noteGate(run,tr.machines[run.gateIndex++],false);
+      }
+    }
     if(hit && m.isPlayer){
       Sfx.play(hit==='gumdrop'||hit==='fan'?'boing':'whack');
       playerJuice(.32);
@@ -4836,6 +4896,9 @@ function hitCircle(m, cs, cd, r, e, kick, dt, center = 0){
 
 function collideObstacles(m, dt, prevD){
   const tr = G.track, t = G.simT;
+  // Use the visible top of each solid. A jump clearing a bar should not
+  // hit an invisible wall above it.
+  const lift=m.y-tr.get(m.s,SB,m.d,t).y-SB.bank*m.d;
   // lane dividers
   for (const v of tr.dividers){
     if (m.s < v.s0 - .7 || m.s > v.s1) continue;
@@ -4849,7 +4912,7 @@ function collideObstacles(m, dt, prevD){
   }
   // bumpers
   const b0 = Math.floor(m.s);
-  for (let k = b0 - 1; k <= b0 + 1; k++){
+  if(lift<.72)for (let k = b0 - 2; k <= b0 + 2; k++){
     const arr = tr.bumpB[k]; if (!arr) continue;
     for (const b of arr){
       const hit = hitCircle(m, b.s, b.d, b.r, .6, 3.5, dt, b.c || 0);
@@ -4859,7 +4922,8 @@ function collideObstacles(m, dt, prevD){
   // spinners
   for (const sp of tr.spinners){
     if (Math.abs(m.s - sp.s) > sp.L + R + .3) continue;
-    hitCircle(m, sp.s, sp.d, .22, .4, 0, dt);
+    if(lift<.8)hitCircle(m, sp.s, sp.d, .22, .4, 0, dt);
+    if(lift>=.53)continue;
     const th = sp.ph + sp.w * t, cx = Math.cos(th), cy = Math.sin(th);
     const u = clamp((m.s - sp.s) * cx + (m.d - sp.d) * cy, -sp.L, sp.L);
     const ps = sp.s + cx * u, pd = sp.d + cy * u;
@@ -4872,7 +4936,7 @@ function collideObstacles(m, dt, prevD){
     if (rvn < 0){ m.vs -= 1.6 * rvn * nx; m.vd -= 1.6 * rvn * ny; if (m.isPlayer && -rvn > 2){ Sfx.play('whack'); playerJuice(.85); } else if (-rvn > 3) m.fx = Math.max(m.fx || 0, .5); }
   }
   // sliding blocks
-  for (const b of tr.sliders){
+  if(lift<.7)for (const b of tr.sliders){
     if (Math.abs(m.s - b.s) > b.hs + R + .2) continue;
     const arg = b.w * t + b.ph, cd = b.d + b.A * Math.sin(arg), vdb = b.A * b.w * Math.cos(arg);
     const qs = clamp(m.s, b.s - b.hs, b.s + b.hs), qd = clamp(m.d, cd - b.hd, cd + b.hd);
@@ -5810,6 +5874,9 @@ function drawPreview(ctx, id, off){
   const W = ctx.canvas.width, r = W / 2, src = skinAsset(id).c, sw = src.width / 2, sx = W / sw;
   ctx.clearRect(0, 0, W, W); ctx.save();
   ctx.beginPath(); ctx.arc(r, r, r - 1, 0, Math.PI * 2); ctx.clip();
+  const skin=SKIN_BY[id];
+  if(skin.award)off=src.width*.25;
+  else if(skin.cat==='avatars'||skin.cat==='heroes')off=0;
   const x0 = ((off % src.width) + src.width) % src.width, first = Math.min(sw, src.width - x0);
   ctx.drawImage(src, x0, 0, first, src.height, 0, 0, first * sx, W);
   if (first < sw) ctx.drawImage(src, 0, 0, sw - first, src.height, first * sx, 0, (sw - first) * sx, W);
@@ -5821,7 +5888,7 @@ function drawPreview(ctx, id, off){
 }
 
 /* ---------- Shop ---------- */
-const SKIN_CAT_LABEL = { classics: 'CLASSIC', solar: 'SOLAR SYSTEM', avatars: 'AVATAR', heroes: 'SUPERHERO' };
+const SKIN_CAT_LABEL = { awards:'TROPHY', classics: 'CLASSIC', solar: 'SOLAR SYSTEM', avatars: 'AVATAR', heroes: 'SUPERHERO' };
 let skinSel = 'sunny', skinTab = 'all', pendingSkin = null;
 function openSkins(){ skinSel = G.skin; pendingSkin = null; skinTab = 'all'; renderSkins(); showScreen('scrSkins'); }
 function selectSkinTab(next){
@@ -5844,7 +5911,8 @@ function drawGaragePreview(now){
 }
 function renderSkins(){
   $('shopCoins').textContent = G.coins;
-  $('skinCount').textContent = G.owned.length + ' / ' + SKINS.length;
+  const available=SKINS.filter(sk=>!sk.festive || festiveLive || G.owned.includes(sk.id));
+  $('skinCount').textContent = G.owned.length + ' / ' + available.length;
   for (const btn of $('skinTabs').querySelectorAll('button[data-tab]')){
     btn.setAttribute('aria-pressed', String(btn.dataset.tab === skinTab));
   }
@@ -5860,16 +5928,16 @@ function renderSkins(){
   }
   const grid = $('skinGrid'), y = grid.scrollTop;
   grid.innerHTML = '';
-  for (const sk of [...SKINS].sort((a,b)=>a.price-b.price)){
+  for (const sk of available.sort((a,b)=>Number(!!b.award)-Number(!!a.award)||a.price-b.price)){
     const owned = G.owned.includes(sk.id), equipped = sk.id === G.skin;
     if (skinTab === 'owned' && !owned) continue;
     if (skinTab !== 'all' && skinTab !== 'owned' && sk.cat !== skinTab) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.skin = sk.id;
     b.className = 'skin' + (sk.id === skinSel ? ' sel' : '') + (equipped ? ' eq' : '') + (owned ? '' : ' locked');
-    b.setAttribute('aria-label', sk.name + (equipped ? ', equipped' : owned ? ', owned' : sk.festive ? ', Festive pass' : ', ' + sk.price + ' coins'));
+    b.setAttribute('aria-label', sk.name + (equipped ? ', equipped' : owned ? ', owned' : sk.award ? ', '+sk.goal : sk.festive ? ', Festive pass' : ', ' + sk.price + ' coins'));
     b.setAttribute('aria-pressed', String(sk.id === skinSel));
-    b.innerHTML = '<canvas width="112" height="112" aria-hidden="true"></canvas><span>' + esc(sk.name) + '</span><small>' + (equipped ? 'EQUIPPED' : owned ? 'OWNED' : sk.festive ? 'FESTIVE PASS' : sk.price + ' COINS') + '</small>';
+    b.innerHTML = '<canvas width="112" height="112" aria-hidden="true"></canvas><span>' + esc(sk.name) + '</span><small>' + (equipped ? 'EQUIPPED' : owned ? 'OWNED' : sk.award ? 'TROPHY' : sk.festive ? 'FESTIVE PASS' : sk.price + ' COINS') + '</small>';
     drawPreview(b.querySelector('canvas').getContext('2d'), sk.id, 40);
     b.addEventListener('click', () => {
       Sfx.jingle(sk.id); Sfx.play('click'); skinSel = sk.id; pendingSkin = null; renderSkins();
@@ -5883,7 +5951,7 @@ function renderSkins(){
   $('skinConfirm').hidden = !confirm;
   act.hidden = confirm;
   $('skinName').textContent = sk.name;
-  const catEl = $('skinCat'); if (catEl) catEl.textContent = SKIN_CAT_LABEL[sk.cat] || 'CLASSIC';
+  const catEl = $('skinCat'); if (catEl) catEl.textContent = sk.award || SKIN_CAT_LABEL[sk.cat] || 'CLASSIC';
   if (confirm){
     $('skinBalancePreview').textContent = G.coins + ' − ' + sk.price + ' = ' + (G.coins - sk.price) + ' coins left';
     $('skinBuy').textContent = 'Buy ' + sk.name;
@@ -5891,6 +5959,11 @@ function renderSkins(){
   if (G.skin === sk.id){ act.textContent = 'Equipped'; act.disabled = true; $('skinNote').textContent = 'Ready for your next race.'; }
   else if (owned){ act.textContent = 'Equip'; act.disabled = false; $('skinNote').textContent = 'In your collection.'; }
   else {
+    if(sk.award){
+      act.disabled=true;act.textContent='Race to unlock';
+      $('skinNote').textContent=sk.goal;
+      return;
+    }
     if(sk.festive){
       act.disabled=true;act.textContent='Festive pass';
       $('skinNote').textContent=Winter.tiers.find(t=>t.skin===sk.id).need+' stars to unlock';
@@ -6042,6 +6115,9 @@ function showPerks(first, onPick){
 }
 function earnHTML(){
   const e = G.run.earned || 0, chain = G.run.bestChain || 0;
+  const awards=G.run.trophies||[];
+  if(awards.length)return '<i class="coin"></i> +'+e+' coins'+(G.run.stars?' · +'+G.run.stars+' ★':'')+
+    '<strong class="new-award">Garage unlocked · '+awards.map(o=>o.name).join(' + ')+'</strong>';
   return `<i class="coin"></i> +${e} coins` + (G.run.stars?' · +'+G.run.stars+' ★':'') + (G.run.gems ? `, ${G.run.gems} grabbed on the track` : '') + (chain >= 2 ? `, best combo x${chain}` : '');
 }
 function showOut(){
@@ -6540,6 +6616,7 @@ function resetProgress(){
   toast('Progress reset');
 }
 function renderStats(){
+  syncSeason();
   const wins = $('pfWins'); if (wins) wins.textContent = G.stats.wins;
   const played = $('pfPlayed'); if (played) played.textContent = G.stats.played || 0;
   const lvl = $('pfLevel'); if (lvl) lvl.textContent = levelOf(G.xp);
@@ -6659,7 +6736,7 @@ function buildDots(){
 }
 let hudT = 0;
 function updateHUD(dt){
-  if (G.mode === 'attract' || !G.track || G.state === 'perk') return;
+  if (G.lesson || G.mode === 'attract' || !G.track || G.state === 'perk') return;
   hudT -= dt; if (hudT > 0) return; hudT = .1;
   renderPower();
   const tr = G.track, ranked = ranking();
@@ -6677,8 +6754,13 @@ function updateHUD(dt){
   if (focus?.done && focus.finIdx < G.q && G.stage < 3 && tr.route) message = 'Next · ' + SOLO_ROUTES[G.trackWorld][G.stage + 1][0];
   else if (focus && !focus.done && G.state === 'race'){
     const next = tr.warnings.find(w=>w.s>focus.s);
+    // Wait until the approach is relevant, then give a concrete instruction.
     if (next && next.s-focus.s < Math.max(13,focus.vs*1.6)){
-      message = next.label + ' · ' + Math.ceil(next.s-focus.s) + ' m';
+      const metres=Math.ceil(next.s-focus.s);
+      const jump=next.label.startsWith('Double hurdle') || next.label.startsWith('Reef break');
+      const action=jump && focus.grounded && metres<=Math.max(4,focus.vs*.34) &&
+        (!next.label.includes('←') || focus.d>-1.4) && (!next.label.includes('→') || focus.d<1.4)?'Jump now':next.label;
+      message = action + ' · ' + metres + ' m';
     }
   }
   if(tr.split && focus?.branch===tr.split.side && focus.s<tr.split.s-1){
@@ -6787,19 +6869,25 @@ const qRoll = new THREE.Quaternion(), axis = new THREE.Vector3(), dummy = new TH
 function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
-  RaceHazards.animate(tr.hazards,t);
+  const focusS=G.camTarget?.s??0;
+  RaceHazards.animate(tr.hazards,t,focusS,Quality.low);
   if(tr.split) SplitModels.update(tr.split,t,G.camTarget?.s??0,Quality.low);
   if(tr.machines?.length)WorldModels.animate(tr.machines,t,G.camTarget?.s ?? 0,Quality.low);
   if (tr.world === 'coast'){
     coast.update(t, Quality.low);
-    for(const o of tr.paddles||[]) o.rotor.rotation.x=o.phase-t*o.speed;
+    for(const c of tr.currents)if(c.arch)c.arch.visible=c.s0>focusS-.45 && c.s0<focusS+65;
+    for(const o of tr.paddles||[]){
+      o.rotor.parent.visible=o.s-focusS>-2.85 && o.s-focusS<100;
+      o.rotor.rotation.x=o.phase-t*o.speed;
+    }
   }
   else padTex.offset.y = -(now * 0.0024) % 1;
   launchTex.offset.y = -(now * 0.0028) % 1;
   for (const [i,o] of (G.orbs || []).entries()) if (!o.taken){ o.mesh.position.y = o.y + .23 + Math.sin(t*3+i)*.15; o.mesh.rotation.y = t*1.6+i; }
+  for(const f of tr.forks)if(f.sign)f.sign.visible=f.s0>focusS+.5;
   for (const d of tr.dyn){
     const r = d.r;
-    d.o.visible=Math.abs(r.s-(G.camTarget?.s??0))<(Quality.low?90:165);
+    d.o.visible=r.s-focusS>-(r.L||r.r||r.hs||.5)-.6 && r.s-focusS<(Quality.low?90:165);
     if(!d.o.visible)continue;
     if (d.k === 'spin') d.o.rotation.y = -(r.ph + r.w * t);
     else if (d.k === 'slide'){ const cd = r.d + r.A * Math.sin(r.w * t + r.ph); d.o.position.set(d.x - Math.cos(d.h) * cd, d.y, d.z + Math.sin(d.h) * cd); }
@@ -6842,6 +6930,11 @@ function syncMeshes(dt){
       m.ice.position.copy(mesh.position); m.ice.visible=true;
     } else if (m.ice) m.ice.visible=false;
     mesh.visible = m.broken && !m.isPlayer ? false : m.ghost > 0 ? Math.floor(now / 80) % 2 === 0 : true;
+    // Keep the camera corridor open when a rival jumps from behind.
+    if(m!==G.camTarget && (G.lesson || m.s<focusS-5 ||
+      (m.s<focusS-.32 && Math.abs(m.d-G.camTarget.d)<.7 && m.y>G.camTarget.y+.24)))mesh.visible=false;
+    if(!mesh.visible){if(m.ice)m.ice.visible=false;if(m.powerIcon)m.powerIcon.visible=false;}
+    else if(m.powerIcon)m.powerIcon.visible=true;
     let glow = (mesh.material.userData.base || 0) + Math.max(0, m.glow) * .34 + (m.onPad ? .14 : 0);
     if (m.isPlayer && G.mode !== 'attract') glow += .06;
     if(m.shield || m.shot || m.broken)glow+=.35;
@@ -6907,14 +7000,14 @@ function updateCamera(dt){
   tr.get(m.s + 5 + ahead, SB,m.d,G.simT);
   if(m.branch)SB.h+=SB.turn;
   const wp = m.mesh.position;
-  if (tr.startGate) tr.startGate.visible = G.state === 'countdown';
+  if (tr.startGate) tr.startGate.visible = !G.lesson && G.state === 'countdown';
   const k = camSnap ? 1 : 1 - Math.exp(-3.5 * dt);
   camH = camSnap ? SB.h : camH + (SB.h - camH) * k;
   const tx = Math.sin(camH), tz = Math.cos(camH);
   // Keep the horizon and landing point stable when the marble leaves the deck.
   tr.get(m.s,SA,m.d,G.simT); SA.y+=SA.bank*m.d;
   const height = SA.y + R + clamp(wp.y - SA.y - R,0,2.4)*.26;
-  const back = G.portrait ? 5.65 : 5.4, up = G.portrait ? 3.15 : 2.85;
+  const back = G.portrait ? 5.85 : 5.6, up = G.portrait ? 3.55 : 3.18;
   const side = m.d * .15;
   tmpV.set(wp.x - tx*back + tz*side, height + up + ahead*.13, wp.z - tz*back - tx*side);
   tmpL.set(wp.x + tx*5.2 + tz*side, height - .25, wp.z + tz*5.2 - tx*side);
@@ -6971,6 +7064,7 @@ function update(dt){
   for (let i = G.timers.length - 1; i >= 0; i--){ const tm = G.timers[i]; tm.t -= dt; if (tm.t <= 0){ G.timers.splice(i, 1); tm.fn(); } }
   if (!G.track) return;
 
+  if(G.lesson){tickLesson(dt);return;}
   if (G.state === 'countdown'){
     G.cd -= dt; G.simT += dt;
     const n = Math.ceil(G.cd);
@@ -7132,15 +7226,62 @@ function showAdBlock(on, note){
 const COACH_COPY = {
   go: ['Race', 'Finish in the top 22 to qualify.', []],
 };
+// A short, skippable fly-through on this very course. Only the displayed
+// pose changes. No simulation, race clock, input, pickups or saves advance.
+function beginLesson(){
+  const p=G.player, hurdle=G.track.machines.find(o=>o.kind==='hurdles');
+  showCoach('steer');
+  if(!hurdle || REDUCE_MOTION)return;
+  G.lesson={at:hurdle.s,side:hurdle.side,time:0,pose:{s:p.s,y:p.y,d:p.d,vs:p.vs,grounded:p.grounded,glow:p.glow},
+    orientation:p.mesh.quaternion.clone()};
+  $('app').classList.add('demonstrating');
+  $('lessonLabel').hidden=false;
+  $('coachSkip').textContent='Race now';
+  tickLesson(0);
+}
+function tickLesson(dt){
+  const demo=G.lesson,p=G.player;
+  demo.time+=dt;
+  // A slower replay of a 14 m/s approach, jump and 6.5 m/s dash.
+  const t=demo.time*.4;
+  if(t>=2.25){endLesson();return;}
+  const step=t<.80?'steer':t<1.62?'jump':'dash';
+  if(step!==demo.step){
+    demo.step=step;
+    showCoach(step);
+    $('lessonLabel').textContent=['1 / 3   Watch the line','2 / 3   Clear both bars','3 / 3   Boost on landing'][['steer','jump','dash'].indexOf(step)];
+  }
+  const u=clamp((t-.08)/.68,0,1), air=Math.max(0,t-.96);
+  p.d=demo.side*lerp(-1.85,.58,u*u*(3-2*u));
+  p.s=demo.at-17.5+14*t+6.5*Math.max(0,t-1.76);
+  const at=G.track.get(p.s,SA);
+  const lift=Math.max(0,(7.2+14*at.slope)*air-12*air*air);
+  p.y=at.y+lift;p.grounded=!lift;
+  p.vs=t>1.76?20.5:14;p.glow=t>1.76?1:0;G.simT=t;
+}
+function endLesson(){
+  if(!G.lesson)return;
+  Object.assign(G.player,G.lesson.pose);
+  G.player.mesh.quaternion.copy(G.lesson.orientation);
+  G.lesson=null;G.simT=0;G.cd=.92;G.cdShown=-1;camSnap=true;
+  FX.ribbon.hist.length=FX.hist.length=0;
+  clearRaceInput();
+  $('lessonLabel').hidden=true;
+  $('app').classList.remove('demonstrating');
+  $('coachSkip').textContent='Skip';
+  showCoach('steer');
+}
+$('btnLesson').onclick=()=>{G.coachDone=false;startSolo(true);};
 function showCoach(step){
   G.coaching = true; G.coachStep = step;
+  $('coach').dataset.action=step;
   const touch = document.body.classList.contains('touch');
   const keys = (...ids) => ids.map(id => Controls.primary(id)).filter(Boolean);
   const copy = touch ? {
-    steer: ['↔', 'Drag to steer · Auto speed', []],
-    jump: ['↑', 'Swipe up to jump', []],
-    dash: ['×2', 'Double-tap to dash', []],
-    go: ['↓', 'Swipe down to brake', []],
+    steer: ['Drag', 'Steer left or right', []],
+    jump: ['Jump', 'Swipe up', []],
+    dash: ['Dash', 'Double-tap', []],
+    go: ['Brake', 'Swipe down and hold', []],
   }[step] : {
     steer: ['This one is you', 'Follow the YOU marker. Hold accelerate and steer.', keys('accel', 'left', 'right')],
     jump: ['Jump', 'Tap at a ramp to clear the gap. Keep holding accelerate on the straights.', keys('jump', 'accel')],
@@ -7154,6 +7295,7 @@ function showCoach(step){
   $('coach').hidden = false;
 }
 function finishCoach(){
+  if(G.lesson)endLesson();
   G.coaching = false; G.coachStep = 'done'; G.coachDone = true;
   const el = $('coach'); if (el) el.hidden = true;
   CG.save('rollout_coach', '1');
@@ -7161,17 +7303,17 @@ function finishCoach(){
 function coachAdvance(){
   if (!G.coaching || !G.player || G.mode !== 'solo') return;
   const p = G.player;
+  if(G.stageT>14 || (G.coachStep==='go' && Input.brake())){finishCoach();return;}
   if (G.coachStep === 'steer'){
-    if (G.coachD == null) G.coachD = p.d;
-    const moved = Math.abs(Input.steer()) > .35 || Math.abs(p.d - G.coachD) > .55;
+    const moved = Math.abs(Input.steer()) > .28;
     if (moved || (!document.body.classList.contains('touch') && Input.accel())) showCoach('jump');
   } else if (G.coachStep === 'jump' && p.didJump) showCoach('dash');
   else if (G.coachStep === 'dash' && p.didDash){
     showCoach('go');
-    later(1.5, () => { if (G.coachStep === 'go') finishCoach(); });
+    later(3.2, () => { if (G.coachStep === 'go') finishCoach(); });
   }
 }
-$('coachSkip').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); finishCoach(); });
+$('coachSkip').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); if(G.lesson)endLesson();else finishCoach(); });
 
 function posterSetup(which){
   const kind = which === 'portrait' || which === 'square' ? which : 'landscape';
@@ -7227,7 +7369,7 @@ function posterSetup(which){
     const o = JSON.parse(v);
     if (o.master != null) Sfx.masterVol = clamp(+o.master, 0, 1);
     if (o.music != null) Sfx.musicVol = clamp(+o.music, 0, 1);
-    if (typeof o.bells === 'boolean') Sfx.bells=o.bells;
+    if (typeof o.bells === 'boolean') Sfx.bells=o.bells && !!Winter.season(Winter.day());
     if (o.sfx != null) Sfx.sfxVol = clamp(+o.sfx, 0, 1);
     Sfx.apply();
   });

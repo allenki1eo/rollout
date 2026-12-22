@@ -71,3 +71,26 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 }
 @media(prefers-reduced-motion:reduce){#banner.pop,#banner.hold{animation-name:cueFade;animation-duration:1s}}
 @keyframes cueFade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* Use the course itself as the first driving lesson. */
+#app.demonstrating #hud,#app.demonstrating #banner,#app.demonstrating #speedLines{visibility:hidden}
+#lessonLabel{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);font:var(--race);font-size:20px;text-transform:uppercase;white-space:pre;padding:7px 13px;background:var(--glass);color:white;border-radius:5px;pointer-events:none}
+.touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 52px)}
+.touch #coach .coach-card{display:block;line-height:1.1}
+.touch #coach .coach-card p{font-size:14px}
+.touch #coach #coachSkip{display:block;pointer-events:auto;border-left:1px solid #ffffff38;border-radius:0;background:transparent}
+#swipeGuide{display:none}
+.touch #swipeGuide{display:grid;place-items:center;position:relative;width:52px;height:48px;margin-left:4px}
+#swipeGuide i{width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffb92873;animation:teachTurn 1.55s ease-in-out infinite}
+#swipeGuide:before{content:'';position:absolute;background:#ffca55;width:39px;height:3px}
+#coach:is([data-action=jump],[data-action=go]) #swipeGuide:before{height:31px;width:3px}
+#coach[data-action=dash] #swipeGuide:before{width:31px;height:31px;border:1px solid var(--signal);background:none;border-radius:50%}
+#coach[data-action=jump] i{animation-name:teachUp}
+#coach[data-action=go] i{animation-name:teachDown}
+#coach[data-action=dash] i{animation-name:teachDouble}
+@keyframes teachTurn{0%,100%{transform:translateX(-15px)}50%{transform:translateX(15px)}}
+@keyframes teachUp{0%,18%{transform:translateY(13px)}52%,92%{transform:translateY(-13px)}80%,100%{opacity:0}}
+@keyframes teachDown{0%,18%{transform:translateY(-13px)}45%,90%{transform:translateY(13px)}100%{opacity:0}}
+@keyframes teachDouble{0%,30%,60%,100%{transform:scale(1)}15%,45%{transform:scale(.48);background:var(--signal)}}
+@media(orientation:landscape) and (max-height:520px){.touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 7px)}}
+@media(prefers-reduced-motion:reduce){.touch #swipeGuide{display:none}}

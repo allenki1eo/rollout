@@ -29,7 +29,18 @@ async def run(pw):
     page.on("pageerror", report_error)
     await page.route("**/*crazygames.com/**", lambda route: route.abort())
     page.set_default_timeout(60000)
+    if os.getenv('SPARSE_DRAW'):
+        # Keep the simulation clock and real touch events. Skip some WebGL
+        # submissions on CPU-only runners, after the demonstration.
+        async def sparse(route):
+            res=await route.fetch()
+            html=(await res.text()).replace('renderer.render(scene, camera);',
+                'if(G.lesson||!window.lastDraw||now-window.lastDraw>=520){window.lastDraw=now;renderer.render(scene, camera);}')
+            await route.fulfill(response=res,body=html)
+        await page.route("**/*?debug=1",sparse)
     await page.goto(f"http://127.0.0.1:{server.server_port}/?debug=1")
+    await page.wait_for_function("document.querySelector('.demonstrating #coach[data-action=jump]')")
+    await page.screenshot(path=output/'demo.png')
     await page.wait_for_function("window.__rollout?.snap().state === 'race'")
     cdp = await page.context.new_cdp_session(page)
 
@@ -73,6 +84,8 @@ async def run(pw):
     await shot("race")
     deadline=time.monotonic()+360
     last=-1
+    lastJump=-50
+    uses=0
     while time.monotonic()<deadline:
         snap=await state()
         if snap["state"]=="perk":
@@ -80,23 +93,28 @@ async def run(pw):
         if snap["state"]=="done" or await page.is_visible("#scrOut.on"):
             raise AssertionError(("knocked out",snap))
         if snap["s"]//25!=last:
-            print("Racing",snap)
+            uses=max(uses,await page.evaluate('window.__rollout.targets().reduce((n,t)=>n+t.used,0)'))
+            print("Racing",round(snap["s"]),uses,"rival powers")
             last=snap["s"]//25
         if snap["state"]=="race":
             # Stay off the divider, then centre for the jump. Read the actual HUD.
             target=1.6 if 123<snap["s"]<194 else 0
+            cue=snap["cue"]
+            if "←" in cue: target=-1.95
+            if "→" in cue: target=1.95
             offset=max(-44,min(44,(target-snap["d"])*22))
             steer=dict(pad,x=pad["x"]+offset)
-            cue=snap["cue"]
             await send("Move",steer)
-            if cue.startswith("Jump") and int(cue.split()[-2])<=5:
+            if cue.startswith("Jump") and int(cue.split()[-2])<=6 and snap["grounded"] and snap["s"]>lastJump+8:
+                lastJump=snap["s"]
                 await flick_up(steer)
             elif snap["dashT"]==0 and snap["vs"]<18:
                 await dash(steer)
         await page.wait_for_timeout(55)
     await send("End")
     assert (await state())["state"]=="perk", await state()
-    print("Qualified",await state())
+    print("Qualified",uses,"rival powers",await state())
+    assert uses>0
     await shot("through")
     await page.tap("#perkList button:first-child")
     await wait("s.state==='race' && s.stage===1 && s.racers===22")
