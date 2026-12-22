@@ -21,10 +21,11 @@ const {W,G,track,stats,step,dt,awards}=vm.runInNewContext([
 let passes=0;
 const tested=new Set();
 for(const world of Object.keys(W.worlds)){
-  for(let heat=0;heat<2;heat++){
+  for(const heat of [0,1,3]){
     const tr=G.track=track(7401,heat,world,true);
     for(const o of tr.machines){
-      if(tested.has(o.kind))continue;
+      const id=o.boss||o.kind;
+      if(tested.has(id))continue;
       const drive=(lane,start,vs)=>{
         const s=o.s-5;
         const m={id:1,s,d:lane*o.side,y:tr.get(s,{}).y,vd:0,vs,vy:0,grounded:true,
@@ -46,12 +47,12 @@ for(const world of Object.keys(W.worlds)){
           passes++;
         }
       }
-      assert(hits>0 && clears>0,o.kind+' must be possible to hit and to clear');
-      tested.add(o.kind);
+      assert(hits>0 && clears>0,id+' must be possible to hit and to clear');
+      tested.add(id);
     }
   }
 }
-assert.equal(tested.size,34);
+assert.equal(tested.size,49);
 const vent=W.bodies({kind:'flame',phase:-Math.PI/2,speed:1},0)[1];
 assert(!W.contact(vent,vent.x,.36,vent.z,.36),'retracted vent should be harmless');
 const run={},owned=[];

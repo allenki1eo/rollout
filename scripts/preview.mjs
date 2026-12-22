@@ -16,14 +16,15 @@ const html = read('index.html').toString()
 const target = resolve(process.argv[2] || 'Rollout-Preview.html');
 let bundle=html;
 const splits=process.argv.includes('--splits');
-if(splits || process.argv.includes('--tour')){
-  const tour=readFileSync(new URL(splits?'./split-tour.js':'./obstacle-tour.js',import.meta.url),'utf8');
+const bosses=process.argv.includes('--bosses');
+if(bosses || splits || process.argv.includes('--tour')){
+  const tour=readFileSync(new URL(bosses?'./boss-tour.js':splits?'./split-tour.js':'./obstacle-tour.js',import.meta.url),'utf8');
   const boot='(async function boot(){';
   const menu="else { startAttract(); showScreen('scrMenu'); }";
   if(!bundle.includes(boot)||!bundle.includes(menu))throw Error('Missing tour insertion point');
   bundle=bundle.replace(boot,()=>tour+'\n'+boot)
     .replace(menu,"else { startAttract(); renderWorldPick(); showScreen('scrWorlds'); }")
-    .replace("G.zen ? 'End Zen' : 'Quit to menu'",splits?"'Shortcuts'":"'Obstacle tour'");
+    .replace("G.zen ? 'End Zen' : 'Quit to menu'",bosses?"'Boss tour'":splits?"'Shortcuts'":"'Obstacle tour'");
 }
 writeFileSync(target, bundle);
 console.log(target);

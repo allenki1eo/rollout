@@ -53,6 +53,56 @@ const WorldObstacles = (() => {
   const ball=(x,y,z,r,spin)=>({...box(x,y,z,2*r,2*r,2*r,0,spin),r});
   const pair=fn=>[-1,1].map(fn);
   const triple=fn=>[-1,0,1].map(fn);
+  // Each champion has three passes across the home straight. Its local
+  // negative edge stays open even when the other two lanes close together.
+  const finals={
+    coast:['Captain Claw','Slip past the snapping pincers.'],
+    toy:['Jack Attack','Cross while the boxing gloves retract.'],
+    savanna:['Tusker','Dodge the swinging tusks.'],
+    candy:['Sugar Rush','Pass between the spinning peppermints.'],
+    frost:['Avalanche','Watch the snowballs roll downhill.'],
+    neon:['Pulse Core','Jump the low pulse between the drones.'],
+    copper:['The Dynamo','Pick a side as the flywheels separate.'],
+    observatory:['Eclipse','Take the lane under the rising planet.'],
+    rooftops:['Sky Freight','Cut under the rising containers.'],
+    zen:['Drum Master','Slip past the drumsticks as they rise.'],
+    foundry:['Iron Fist','Cross after the hammer falls.'],
+    pool:['Break King','Follow the eight ball through the break.'],
+    desk:['Backspace','Dodge the typing keys.'],
+    rack:['Double Knot','Jump the turning laces.'],
+    snowfall:['Bell Tower','Watch the two bells swing apart.']
+  };
+  function showdown(world,start,width,rnd,straight,coins,list,pads){
+    const first=rnd()<.5?-1:1, phase=rnd()*Math.PI*2;
+    straight(110);
+    for(let round=0;round<3;round++){
+      const s=start+21+round*32,side=round===1?-first:first;
+      list.push({s,kind:'chief',boss:world,round,side,width,heat:3,
+        phase:phase+round*2.27,speed:1.7+round*.44});
+      coins(s-10,s-3,-side*width*.71,4);
+      pads.push({s0:s+4,s1:s+9,d0:-.17*side-.76,d1:-.17*side+.76});
+    }
+  }
+  function chief(o,p){
+    const a=Math.sin(p),c=Math.cos(p),lift=level(a),wave=k=>Math.sin(p+k*1.55);
+    switch(o.boss){
+      case 'coast':return pair(k=>box(1+k*(1.64-1.25*lift),.68+.18*c,k*.61,1.24,1.22,1.03,-k*.29*c));
+      case 'toy':return pair(k=>box(.95+k,1.57+1.03*wave(k),k*1.56,1.78,1.14,1.22,.14*c));
+      case 'savanna':return pair(k=>box(.87+.94*k+.34*a,.95+.5*c,-.6*k,.56,1.88,.82,k*.27+.27*a));
+      case 'candy':return pair(k=>({...ball(.9+1.28*k*a,.88+.29*k*c,1.45*k*c,.78,p*k*2),wheel:1,l:.51}));
+      case 'frost':return pair(k=>ball(.95+1.09*k+.21*c,.84,-2.25*wave(k),.84,-3*wave(k)));
+      case 'neon':return triple(k=>box(.97+1.33*k,k?.98+.38*k*c:1.3+1.07*a,0,k?.82:2,k?1.8:.17,.39));
+      case 'copper':return pair(k=>({...ball(1+k*(1.17+.48*a),.85+.48*k*c,1.1*k,.72,p*3*k),wheel:1,l:.62}));
+      case 'observatory':return pair(k=>ball(.9+1.25*k*c,1.88+1.13*k*a,k*.78,.8,k*p));
+      case 'rooftops':return pair(k=>box(.95+1.05*k,1.94+1.19*wave(k),k*.95,2.02,1.43,1.51));
+      case 'zen':return pair(k=>box(.9+1.06*k,1.37+.78*wave(k),k*.83,1.89,.61,.61,.52*wave(k)));
+      case 'foundry':return [box(.95+.23*c,.87+2.04*lift**3,0,3.6,1.69,1.46)];
+      case 'pool':return triple(k=>ball(.98+k*(1.04+.42*a),.64,k===0?1.7*c:-.83*c,.64,k*p+2*c));
+      case 'desk':return triple(k=>box(.94+1.34*k,1.37+.86*wave(k),.77*k,1.26,1,1.23));
+      case 'rack':return pair(k=>box(.98,1.18+1.02*k*c,k*1.2*a,4,.26,.26));
+      case 'snowfall':return pair(k=>box(.91+k*(1.21+.36*a),1.06+.48*k*c,.83*k,1.19,1.41,1.18,k*.38*a));
+    }
+  }
   // x runs from the road centre toward the machine. Mirroring the entire
   // assembly also mirrors its collision shapes, guides and bypass.
   function bodies(o,t){
@@ -60,6 +110,7 @@ const WorldObstacles = (() => {
     const hinged=(pivot,height,len,h,l,a)=>box(pivot-len*.5*Math.cos(a),
       height+len*.5*Math.sin(a),0,len,h,l,-a);
     switch(o.kind){
+      case 'chief': return chief(o,p);
       case 'hurdles': return pair(k=>box(.96,.32+.16*Math.sin(p+k),1.48*k,3.94,.32,.34));
       case 'iris': {
         const gap=1.28+.27*c,mid=1.13*f;
@@ -166,7 +217,7 @@ const WorldObstacles = (() => {
       Math.max(0,Math.abs(c*dy-s*dx)-b.h/2)**2+Math.max(0,Math.abs(dz)-b.l/2)**2<r*r;
   }
   function safe(o,t){
-    return o.kind==='iris'?1.13*Math.sin(t*o.speed+o.phase):o.kind==='shoji'?1.16*Math.sin(t*o.speed+o.phase):-.68*o.width;
+    return o.boss?-.74*o.width:o.kind==='iris'?1.13*Math.sin(t*o.speed+o.phase):o.kind==='shoji'?1.16*Math.sin(t*o.speed+o.phase):-.68*o.width;
   }
   function steer(list,m,t,target){
     for(const o of list){
@@ -210,5 +261,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
+  return {finals,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

@@ -99,15 +99,16 @@ for (const [world,heats] of Object.entries(routes)){
         }
       }
       const kind=obstacles.kindFor(world,heat);
-      assert.equal(tr.machines.filter(o=>!o.challenge).length,heat<2?2:3);
+      assert.equal(tr.machines.filter(o=>!o.challenge && !o.boss).length,heat<2?2:3);
       assert.equal(tr.machines.filter(o=>o.challenge).length,(heat+1)*(heat===3?4:3));
       assert(tr.machines.every((o,i,a)=>!i || o.s>a[i-1].s));
+      assert.equal(tr.machines.filter(o=>o.boss===world).length,heat===3?3:0);
       if(exclusive.has(kind))assert.equal(exclusive.get(kind),world);
       exclusive.set(kind,world);
       current.add(kind);
       assert(orders.size && tr.features.includes(kind));
       for(const o of tr.machines){
-        assert(o.kind===kind || (o.challenge && o.kind===obstacles.challengeFor(world,heat)));
+        assert(o.boss===world && heat===3 || o.kind===kind || (o.challenge && o.kind===obstacles.challengeFor(world,heat)));
         assert(o.s>tr.startS+18 && o.s<tr.finishS-12 && tr.get(o.s,{}).floor);
         for(let j=0;j<32;j++){
           const t=j*.157;

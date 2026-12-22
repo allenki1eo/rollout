@@ -16,7 +16,7 @@ const {RacePack,POWERS,orbLayout,R,routes,track,G,botThink,stepMarble,collideMar
     read('pack.js'),extract('const POWERS =','function renderPower'),extract('function orbLayout','function spawnOrb'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
     extract('const DS =','/* ---------- Track meshes'),extract('const baseStats =','\n'),
     extract('const STAGES =','\n'),extract('const STEP =','\n'),
-    extract('function onFinish','function showThrough'),extract('function tuneBots','function playerJuice'),
+    extract('function onFinish','function showThrough'),extract('const driverTypes=','function playerJuice'),
     extract('const GRAV =','/* =========================================================\n   Online multiplayer'),
     "const G={mode:'solo',state:'race'}; Math.random=mulberry32(56123);",
     '({RacePack,POWERS,orbLayout,R,routes:SOLO_ROUTES,track:buildTrack,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random:Math.random,STEP,STAGES})'

@@ -429,6 +429,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 </head>
 <body>
 <div id="app">
+  <button id="photoFinish" type="button" hidden aria-label="Slow motion photo finish. Tap to skip"><canvas width="720" height="372"></canvas></button>
   <div id="speedLines" aria-hidden="true"></div>
   <div class="hud" id="hud">
     <div class="hud-top">
@@ -576,6 +577,9 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div><b id="pfCoins">0</b><span>Coins</span></div>
       </div>
       <div id="pfProg"></div>
+      <section class="cupShelf"><h3 id="cupTitle"></h3>
+        <div id="cups"></div><p id="cupNote">Win the final to take home gold.</p>
+      </section>
       <div class="actions"><button class="btn ghost" id="btnProfileBack" type="button">Done</button></div>
     </div>
   </section>
@@ -590,6 +594,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <button class="icon-btn arrow" id="wNext" type="button" aria-label="Next world">›</button>
       </div>
       <ol class="heat-list" id="heatList" aria-label="Solo heat order"></ol>
+      <label id="raceBest" hidden><input type="checkbox" id="bestToggle"> Race my ghost <small>Same course</small></label>
       <div class="actions">
         <button class="btn" id="btnWorldPlay" type="button">Play this world</button>
         <button class="btn ghost" id="btnWorldsBack" type="button">Back</button>
@@ -695,8 +700,12 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div><i>🦘</i><span id="howJump">Jump with Space, a click, or an upward swipe. Jump at the lip of a ramp to clear the gap.</span></div>
         <div><i>💨</i><span id="howDash">Dash with Shift. On a phone, double-tap anywhere. The burst comes back after a few seconds.</span></div>
         <div><i>🔀</i><span>Some roads split into lanes. Boost lanes are fast but have a spinner. Honey lanes are safe but sticky. Bumper lanes are chaos.</span></div>
+        <div><i>↗</i><span>Sprinters attack in traffic. Scouts take shortcuts. Guards prefer the safe lane and jump incoming shots.</span></div>
+        <div><i>◎</i><span>Take the gold rail in heat two and the final. Clear the obstacle and aim through the moving mint gate to refill Dash.</span></div>
         <div><i>🟣</i><span>Purple pads launch you into the air. Pink bumpers knock you away, and blue blocks slide across the road.</span></div>
         <div><i>🪙</i><span>Grab coins on the track, often in risky spots or up in the air. Spend them on new marbles.</span></div>
+        <div><i>⏱</i><span>Qualify to save a personal best for that heat. Choose Race my ghost in Worlds to replay its exact track against the mint marble. Your ghost cannot hit anyone.</span></div>
+        <div><i>🏆</i><span>Qualify once for bronze, reach a final for silver and win it for gold. Find all your cups in Profile.</span></div>
         <div><i>✨</i><span>Pick a temporary upgrade between heats. Upgrades stack, so build a marble that suits how you race.</span></div>
         <div><i>🎯</i><span>Three daily missions pay coins and XP the moment you finish them. The daily streak pays more through day 7, then starts again at day 1. Miss a day and the current cycle starts over.</span></div>
         <div><i>🍓</i><span id="howRival">Your rival races beside you in solo. Collect a power and tap once (or press E) to use it. Freeze slows a pack and Shatter breaks one rival briefly. Only one pickup fits. Power resets each heat.</span></div>
@@ -870,6 +879,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="hazards.js"></script>
 <script src="detours.js"></script>
 <script src="pack.js"></script>
+<script src="championship.js"></script>
 <script src="trophies.js"></script>
 <script src="world-obstacles.js"></script>
 <script src="split-models.js"></script>
@@ -2589,6 +2599,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
     detour(){
       hwT=Detours.width; straight(15); hw=hwT;
       split=Detours.create(W.id,sNow()+Detours.half,rnd()<.5?-1:1,rnd()*Math.PI*2,stage);
+      split.sprint=!zen && !trial;
       gemLine(sNow()-12,sNow()-2,split.side*2.1,5);
       // Keep only the two endpoints of the usual deck. The split supplies
       // both the surface and the meshes between those stations.
@@ -2874,6 +2885,11 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
         }
         leg++;
       }
+    }
+    if(route && stage===3 && !trial){
+      hwT=baseHW+.54;
+      straight(15);
+      WorldObstacles.showdown(W.id,sNow(),hwT,rnd,straight,gemLine,machines,pads);
     }
     straight(10);
     finishS = sNow();
@@ -3804,13 +3820,13 @@ function setRivalTag(){
   const r = G.rival;
   if (!r || G.mode !== 'solo') return;
   const tex = canvasTex(256, 64, (g, w, h) => {
-    g.font = '600 28px Fredoka, ui-rounded, sans-serif';
-    const label = r.name.slice(0, 12);
+    const label = r.name.slice(0, 7)+' · '+(r.driver || driverTypes[r.id%3]);
+    g.font='600 24px Fredoka, sans-serif';
     const tw = Math.min(w - 8, g.measureText(label).width + 36), x0 = (w - tw) / 2;
     g.fillStyle = 'rgba(27,31,59,.9)'; g.beginPath();
     g.moveTo(x0 + 22, 10); g.lineTo(x0 + tw - 22, 10); g.arc(x0 + tw - 22, 32, 22, -Math.PI / 2, Math.PI / 2);
     g.lineTo(x0 + 22, 54); g.arc(x0 + 22, 32, 22, Math.PI / 2, Math.PI * 1.5); g.fill();
-    g.fillStyle = '#ff3d7f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 1);
+    g.fillStyle = '#ff3d7f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, h / 2 + 1,tw-14);
   });
   rivalSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, fog: false, transparent: true }));
   rivalSprite.scale.set(1.5, .38, 1); rivalSprite.visible = false; rivalSprite.renderOrder = 4; scene.add(rivalSprite);
@@ -3908,7 +3924,7 @@ function refreshWarnings(tr){
     ...(tr.split ? [{s:tr.split.s0,label:tr.split.label+(tr.split.side>0?' →':' ←')}] : []),
     ...(tr.paddles||[]).map(o=>({s:o.s,label:o.side>0?'Paddle lift →':'← Paddle lift'})),
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
-    ...(tr.machines||[]).map(o=>({s:o.s,label:WorldObstacles.notes[o.kind][0]+
+    ...(tr.machines||[]).map(o=>({s:o.s,label:(o.boss ? WorldObstacles.finals[o.boss][0]+' '+(o.round+1)+'/3' : WorldObstacles.notes[o.kind][0])+
       (o.kind==='shoji'||o.kind==='iris'?'':o.side===1?' ←':' →')})),
     ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
@@ -3925,12 +3941,15 @@ function refreshWarnings(tr){
 function setupStage(i, grid){
   G.stage = i;
   hudT = 0; FX.hist.length = FX.ribbon.hist.length = 0;
-  G.track = buildTrack(G.seed + i * 977, i, G.trackWorld, G.mode === 'solo', G.zen, !!G.trial);
+  const record=G.raceBest && !G.spectating && Championship.best(G.trackWorld,i);
+  const seed=record?.seed ?? G.seed+i*977;
+  G.track = buildTrack(seed, i, G.trackWorld, G.mode === 'solo', G.zen, !!G.trial);
   buildTrackMeshes(G.track);
   const tr = G.track;
   refreshWarnings(tr);
   G.racers = grid ? grid.map(r => G.marbles[r[0]]) : G.alive.slice();
   tuneBots();
+  if(G.mode==='solo' && !G.trial && !G.zen && G.rival && !G.racers.includes(G.rival))pickRival();
   G.finish = []; G.stageT = 0; G.finishedAt = null; G.acc = 0; G.simT = 0; G.snapT = 0;
   $('raceCue').classList.remove('visible');
   G.lastSpot = false; G.slowUsed = false; G.slowT = 0; G.orbs = []; G.power = null; G.activePower = null; renderPower();
@@ -3948,11 +3967,18 @@ function setupStage(i, grid){
       return [m.id, tr.startS - 1.2 - row * 1.25, -width / 2 + col * 1.05 + (row % 2 ? .25 : -.25)];
     });
   }
+  // Reuse the ghost's actual grid slot, even when the rivals change.
+  if(record){
+    const spot=placement.find(row=>Math.round(row[1]*20)===record.data[0] &&
+      Math.round(row[2]*200)+32768===record.data[1]);
+    const player=placement.find(row=>row[0]===G.player.id);
+    if(spot && player)[spot[0],player[0]]=[player[0],spot[0]];
+  }
   G.grid = placement;
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
-    m.branch=0; m.launched=m.clipped=m.express=false;
+    m.branch=0; m.sprint=false; m.launched=m.clipped=m.express=false;
     m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; RacePack.reset(m); m.stun = 0; m.broken = false;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
@@ -3961,6 +3987,8 @@ function setupStage(i, grid){
     m.mesh.visible = true;
   }
   G.camTarget = (G.player && G.racers.includes(G.player) && !G.spectating) ? G.player : G.racers[0];
+  G.line=G.mode==='solo' && !G.trial && !G.zen && !G.spectating && G.racers.includes(G.player)
+    ? Championship.begin(G,seed,record,trackGroup,R) : null;
   camSnap = true;
   buildDots();
 }
@@ -3968,6 +3996,7 @@ function setupStage(i, grid){
 function resetRun(mode){
   clearRaceInput();
   if(G.lesson)endLesson();
+  G.raceBest=false;G.line=null;$('photoFinish').hidden=true;
   G.trial=null; $('hud').classList.remove('trial');
   G.zen = false;
   $('hud').classList.remove('zen-run');
@@ -3977,10 +4006,15 @@ function resetRun(mode){
   $('raceCue').classList.remove('visible');
   clearBanner(); updateComboHud();
 }
+// Styles change driving decisions without adding stat bonuses.
+const driverTypes=['Sprinter','Scout','Guard'];
 function tuneBots(){
   const bands = [[.30, .64], [.42, .78], [.55, .90], [.68, .98]];
   const [a, b] = bands[Math.min(3, G.stage | 0)];
-  for (const m of G.marbles) if (!m.human) m.skill = a + (m.skill0 ?? .5) * (b - a);
+  for (const m of G.marbles) if (!m.human){
+    m.skill = a + (m.skill0 ?? .5) * (b - a);
+    if(G.mode==='solo' && !G.zen && !G.trial)m.driver=driverTypes[m.id%3];
+  }
 }
 function playerJuice(power, soft){
   const m = G.player;
@@ -4042,7 +4076,7 @@ function checkPass(){
 function pickRival(){
   G.rival = null;
   if (G.mode === 'solo'){
-    const bots = G.marbles.filter(m => !m.isPlayer);
+    const bots = G.alive.filter(m => !m.isPlayer);
     if (bots.length){
       const r = bots[Math.abs(G.seed | 0) % bots.length];
       r.rival = true;
@@ -4485,8 +4519,9 @@ function wrapZen(m,tr){
   camPos.add(shift); camLook.add(shift); FX.hist.length = 0;
 }
 
-function startSolo(tutorial=false){
+function startSolo(tutorial=false,raceBest=false){
   Sfx.ensure(); resetRun('solo');
+  G.raceBest=raceBest===true;
   Sfx.jingle(G.skin);
   G.trackWorld = tutorial===true ? 'coast' : playableWorld(); applyWorld(G.trackWorld);
   G.marbles = createMarbles([{ slot: 0, name: 'You', skin: G.skin, isMe: true }]);
@@ -4550,6 +4585,14 @@ function onFinish(m){
 function showThrough(m){
   if (G.stage >= STAGES.length - 1) return;
   G.finishedAt = G.stageT;
+  // Keep earned medals even when a player leaves at the perk screen.
+  if(G.line){
+    const tier=G.stage===2?2:1;
+    if((G.stars[G.trackWorld]||0)<tier){
+      G.stars[G.trackWorld]=tier;
+      CG.save('rollout_prog',JSON.stringify({xp:G.xp,stars:G.stars}));
+    }
+  }
   Missions.hit('heat');
   if (Sfx.bells) Sfx.jingle(G.skin,true); else Sfx.play('through');
   banner('Through!', 'mint hold', `${m.finIdx + 1}${ord(m.finIdx + 1)} across the line`);
@@ -4798,6 +4841,7 @@ function stepMarble(m, dt){
     const effect=Detours.step(fork,m,G.simT,R,SA.y);
     if(effect && m.isPlayer){
       Sfx.play(effect==='hit'?'whack':effect==='lift'?'boing':'boost');
+      if(effect==='sprint')styleHit('Gate · Dash ready');
       if(effect!=='hit')m.glow=.65;
       playerJuice(.24,true);
     }
@@ -4832,6 +4876,7 @@ function stepMarble(m, dt){
 
   if (!m.done && m.s >= tr.finishS && !m.falling){
     if (tr.loop) wrapZen(m,tr);
+    else if(G.line && G.state==='race')Championship.cross(G.line,m,tr.finishS);
     else onFinish(m);
   }
   if (m.y < SA.y - (tr.loop ? 2 : 7)) respawn(m);
@@ -5004,6 +5049,8 @@ function pickLane(m, f){
   const safe = f.lanes.findIndex(l => l.kind === 'safe');
   const bold = (m.persona || .5) > .66, cautious = (m.persona || .5) < .34;
   const pFast = (bold ? .72 : cautious ? .18 : .42) * (.55 + .6 * m.skill);
+  if (m.driver==='Scout' && fast>=0)return fast;
+  if (m.driver==='Guard' && safe>=0)return safe;
   if (fast >= 0 && Math.random() < pFast) return fast;
   if (cautious && safe >= 0 && Math.random() < .7) return safe;
   return (Math.random() * f.lanes.length) | 0;
@@ -5017,6 +5064,11 @@ function botThink(m){
   let target = m.lane * SA.hw * .55;
   tr.get(m.s + 6, SB);
   if (Math.abs(SB.curv) > .01) target = -Math.sign(SB.curv) * SB.hw * .5 * m.skill;
+  // Look for passing space on open road before considering lane markers.
+  if(m.driver==='Sprinter' && m.vs>6){
+    const block=G.racers.find(o=>o!==m && !o.done && o.s>m.s && o.s<m.s+6 && Math.abs(m.d-o.d)<.82);
+    if(block)target=block.d+(block.d>0?-1.24:1.24);
+  }
   for (const f of tr.forks){
     if (m.s > f.s0 - 14 && m.s < f.s1){
       if (m.forkId !== f.id){ m.forkId = f.id; m.laneIdx = pickLane(m, f); }
@@ -5030,7 +5082,9 @@ function botThink(m){
   for (const p of tr.pads){ const c = (p.d0 + p.d1) / 2; if (p.s1 > m.s && p.s0 - m.s < 14 && c > la && c < lb){ target = c; break; } }
   if (G.mode==='solo' && G.orbs && !m.held && !m.magnet && !m.shield && la===-99){
     for (const o of G.orbs){
-      if (o.s>m.s && o.s-m.s<9+8*m.skill && (o.claims||0)<3 && !(m.claimed & o.bit)){
+      const range=m.driver==='Guard' && o.kind==='shield'?23:
+        m.driver==='Sprinter' && ['freeze','shatter'].includes(o.kind)?19:9+8*m.skill;
+      if (o.s>m.s && o.s-m.s<range && (o.claims||0)<3 && !(m.claimed & o.bit)){
         target=o.d; break;
       }
     }
@@ -5053,7 +5107,10 @@ function botThink(m){
   if (tr.machines?.length) target=WorldObstacles.steer(tr.machines,m,G.simT,target);
   if(tr.split && m.s>tr.split.s0-15 && m.s<tr.split.s1){
     const o=tr.split;
-    target=2.1*(m.branch || (m.lane>.1 ? o.side : -o.side));
+    const express=m.driver==='Scout'||(m.driver!=='Guard' && m.lane>.1);
+    target=2.1*(m.branch || (express ? o.side : -o.side));
+    if(o.sprint && m.driver==='Scout' && m.branch===o.side && m.s>o.s-2)
+      target=o.side*Detours.gate(o,G.simT+Math.max(0,o.s+16-m.s)/Math.max(m.vs,5));
     if(m.branch===o.side && m.grounded && m.s>o.s-6 && m.s<o.s-4 &&
       ['snowfall','frost','foundry','savanna','desk','neon'].includes(o.world)) m.jumpBuf=.12;
   }
@@ -5070,7 +5127,9 @@ function botThink(m){
 
   if (G.mode==='solo' && !G.zen && !G.trial){
     // Each driver's rhythm is independent of frame rate and player position.
-    const bold=m.persona??.5, bend=Math.abs(SA.curv);
+    if(m.driver==='Guard' && m.grounded && !m.shield && m.incoming && m.incoming.at-G.simT<.24)m.jumpBuf=.12;
+    const bold=m.driver==='Sprinter' ? .93 : m.driver==='Guard' ? .19 : m.persona??.5;
+    const bend=Math.abs(SA.curv);
     const pushing=Math.sin(G.simT*2.1+m.id*2.4)<.05+.95*m.skill;
     m.input.accel=(pushing || m.vs<8) && (bend<.043 || m.vs<16 || bold>.7);
     if (m.grounded && m.skill>.48 && toLip>10 && m.vs>7){
@@ -5079,7 +5138,8 @@ function botThink(m){
     }
     const clear=m.grounded && bend<.027 && toLip>10 && Math.abs(m.d)<SA.hw-.7;
     const close=tr.finishS-m.s<38 || G.racers.some(o=>o!==m && !o.done && o.s>m.s && o.s-m.s<7);
-    m.input.dash=m.dashT<=0 && ((toLip>2 && toLip<7) ||
+    const bankDash=m.driver==='Scout' && tr.split && tr.split.s0>m.s && tr.split.s0-m.s<42;
+    m.input.dash=!bankDash && m.dashT<=0 && ((toLip>2 && toLip<7) ||
       (clear && m.vs>4 && m.vs<22 && (close || bold>.63 || m.vs<10) &&
       (G.stageT??G.simT)>2.4-1.8*bold && (pushing || m.vs<8)));
     return;
@@ -6092,13 +6152,15 @@ function showPerks(first, onPick){
   const p = G.player;
   const upcoming = G.mode === 'solo' && SOLO_ROUTES[G.trackWorld]?.[G.stage];
   const next = upcoming && upcoming[0];
-  const tip = upcoming && WorldObstacles.notes[WorldObstacles.kindFor(G.trackWorld,G.stage)][1];
+  const tip = upcoming && (G.stage===3 ? WorldObstacles.finals[G.trackWorld].join(' · ') :
+    WorldObstacles.notes[WorldObstacles.kindFor(G.trackWorld,G.stage)][1]);
   const routeNote = $('perkNextHeat');
   $('scrPerk').dataset.world = G.trackWorld;
   routeNote.hidden = !next;
   routeNote.textContent = next ? (G.stage === 3 ? 'NEXT · FINAL / ' : 'NEXT · HEAT 0' + (G.stage + 1) + ' / ') + next : '';
   $('perkTitle').textContent = first ? 'Choose a boost' : isMP() ? 'Qualified' : 'Qualified · '+(p.finIdx+1)+ord(p.finIdx+1);
-  const left = `${G.alive.length} marbles left. ${G.stage === 3 ? 'First across the line wins.' : `Top ${STAGES[G.stage]} go through next.`}`;
+  const pb=G.line?.improved ? 'Personal best '+Championship.time(G.line.finishTicks)+' · ' : '';
+  const left = `${pb}${G.alive.length} marbles left. ${G.stage === 3 ? 'First across the line wins.' : `Top ${STAGES[G.stage]} go through next.`}`;
   $('perkSub').textContent = (first ? 'Upgrades last for this race.' : left + ' ' + (tip || 'Pick one to start.')) + (isMP() ? ` Pick within ${PERK_TIME} seconds.` : '');
   const offer = shuffle(perkPool().slice()).slice(0, 3);
   const list = $('perkList'); list.innerHTML = '';
@@ -6135,6 +6197,11 @@ function showResult(){
   const winner = ranked[0];
   if (p.place === 1){ $('resTitle').textContent = 'You rolled home!'; $('resText').textContent = `First across the line out of ${COUNT} marbles.`; }
   else { $('resTitle').textContent = `${winner.name} takes the crown`; $('resText').textContent = `You finished ${p.place}${ord(p.place)} of ${COUNT}.`; }
+  if(G.mode==='solo' && !G.spectating && G.stage===3){
+    const title=WORLD_BY[G.trackWorld].name;
+    $('resText').textContent=p.place===1?title+' · Gold cup   /   '+Championship.time(G.line.ticks):
+      title+' · Silver cup   /   '+p.place+ord(p.place)+' place';
+  }
   const pod = $('podium'); pod.innerHTML = '';
   [ranked[1], ranked[0], ranked[2]].forEach((m, k) => {
     if (!m) return;
@@ -6433,7 +6500,15 @@ function renderWorldPick(){
   $('btnCourse').dataset.world = active.id;
   $('raceWorldMeta').textContent = 'FIRST HEAT  /  ' + SOLO_ROUTES[active.id][0][0].toUpperCase();
   $('raceWorldName').textContent = active.name;
-  $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => '<li><span>' + (i === 3 ? 'FINAL' : '0' + (i + 1)) + '</span>' + esc(name) + '</li>').join('');
+  $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => {
+    const best=open && Championship.best(w.id,i);
+    return '<li><span>'+(i===3?'FINAL':'0'+(i+1))+'</span><div>'+esc(name)+
+      (i===3?'<small>'+esc(WorldObstacles.finals[w.id][0])+'</small>':'')+'</div>'+
+      (best?'<time>'+Championship.time(best.ticks)+'</time>':'')+'</li>';
+  }).join('');
+  $('raceBest').hidden=!open || !Championship.best(w.id,0);
+  if($('bestToggle').dataset.world!==w.id)$('bestToggle').checked=false;
+  $('bestToggle').dataset.world=w.id;
   $('scrMenu').dataset.world = active.id;
   const signatures=WorldObstacles.worlds[w.id].map(k=>WorldObstacles.notes[k][0]).join(' · ');
   $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(signatures)}` : `🔒 Reach level ${w.level} to unlock`;
@@ -6534,7 +6609,31 @@ function renderSwatches(){
     box.appendChild(b);
   }
 }
+function showCups(){
+  const counts=[0,0,0,0],names=['Unclaimed','Bronze','Silver','Gold'];
+  const shelf=$('cups');shelf.replaceChildren();
+  for(const w of WORLDS){
+    const level=clamp(G.stars[w.id]|0,0,3);
+    counts[level]++;
+    const cup=document.createElement('button');
+    cup.type='button';cup.dataset.level=level;
+    const label=w.name+' · '+names[level];
+    cup.setAttribute('aria-label',label);
+    cup.innerHTML='<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">'+
+      '<path d="M11 6h26c0 14-4 20-11 22v7h7l3 4H12l3-4h7v-7C15 26 11 20 11 6Z"/>'+
+      '<path d="M12 10H5q0 13 13 13m18-13h7q0 13-13 13" fill="none" stroke="currentColor" stroke-width="3"/>'+
+      '<path d="M24 9l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z" fill="#0b2034"/></svg>'+
+      '<span>'+esc(w.id==='copper'?'Copper':w.name.split(' ')[0])+'</span>';
+    cup.onclick=()=>{
+      $('cupNote').textContent=label+' · '+['Qualify once','Reach the final','Win the final','Champion'][level];
+    };
+    shelf.append(cup);
+  }
+  $('cupTitle').textContent='Championship   /   '+counts[3]+' of '+WORLDS.length+' gold';
+  $('cupNote').textContent='Tap a cup to see your next goal.';
+}
 function openProfile(){
+  showCups();
   const linked = !!(CG.cgUser && CG.cgUser.name);
   const input = $('inpProfile');
   input.value = linked ? CG.cgUser.name : G.name;
@@ -6598,6 +6697,8 @@ function openSettings(fromPause = false){
   showScreen('scrSettings');
 }
 function resetProgress(){
+  Championship.clear();
+  $('bestToggle').checked=false;
   for(const key of ['rollout_trial','rollout_festive','rollout_board_key'])CG.save(key,'');
   G.coins = 0;
   G.stats = { wins: 0, best: 0, played: 0 };
@@ -6640,7 +6741,7 @@ function playSelected(){
     toast('Reach level ' + w.level + ' to play ' + w.name);
     return;
   }
-  startSolo();
+  startSolo(false,$('scrWorlds').classList.contains('on') && !$('raceBest').hidden && $('bestToggle').checked);
 }
 $('btnZen').addEventListener('click', startZen);
 $('zenRecover').addEventListener('click',recoverZen);
@@ -6765,6 +6866,13 @@ function updateHUD(dt){
   }
   if(tr.split && focus?.branch===tr.split.side && focus.s<tr.split.s-1){
     message=tr.split.hint+' · '+Math.ceil(tr.split.s-focus.s)+' m';
+  }
+  if(tr.split?.sprint && focus?.branch===tr.split.side && focus.s>tr.split.s+1 && focus.s<tr.split.s+16)
+    message='Mint gate · Dash refill';
+  if(!message && G.line?.record && G.state==='race' && !focus.done){
+    const lead=G.line.delta;
+    message=G.line.ticks>=G.line.record.ticks?'Ghost finished':Math.abs(lead||0)<1?'Ghost · Level':
+      'Ghost · '+Math.round(Math.abs(lead))+' m '+(lead>0?'ahead':'behind');
   }
   if (cue.textContent !== message) cue.textContent = message;
   $('stripBar').style.setProperty('--distance',clamp((focus.s-tr.startS)/(tr.finishS-tr.startS),0,1));
@@ -7071,7 +7179,7 @@ function update(dt){
     if (n !== G.cdShown){
       G.cdShown = n;
       if (n > 0 && n <= 3){ banner(String(n), 'pop'); Sfx.play('beep'); }
-      else if (n <= 0){ banner('Go!', 'pop'); Sfx.play('go'); G.state = 'race'; }
+      else if (n <= 0){ if(G.line)G.simT=1.95; banner('Go!', 'pop'); Sfx.play('go'); G.state = 'race'; }
     }
   }
   if (G.mode === 'client'){ clientTick(dt); return; }
@@ -7098,7 +7206,13 @@ function update(dt){
       if(n>=10)G.acc=0;
       return;
     }
-    while (G.acc >= STEP && n < 10){ for (const m of G.racers) stepMarble(m, STEP); collideMarbles(); G.simT += STEP; G.acc -= STEP; n++; }
+    const line=G.state==='race' && G.line;
+    while (G.acc >= STEP && n < 10){
+      for(const m of G.racers){m.previousS=m.s;stepMarble(m,STEP);}
+      if(line)Championship.resolve(G,onFinish,REDUCE_MOTION);
+      collideMarbles(); G.simT += STEP; G.acc -= STEP; n++;
+      if(line && G.finish.length>=G.q)break;
+    }
     if (n >= 10) G.acc = 0;
     for (const m of G.racers) if (m.human) m.input.dash = false;
     RacePack.tick(G,POWERS,packEvent,R);
@@ -7166,6 +7280,10 @@ if (window.RolloutNative){
 }
 
 let last = performance.now(), lastFrame = 0;
+$('photoFinish').onclick=()=>{
+  if(G.line?.photo)G.line.photo.elapsed=3;
+  $('photoFinish').hidden=true;
+};
 function frame(now){
   requestAnimationFrame(frame);
   if (viewW !== innerWidth || viewH !== innerHeight) resize();
@@ -7177,8 +7295,16 @@ function frame(now){
     if ($('scrSkins').classList.contains('on') && skinTab !== 'powers') drawGaragePreview(now);
     return;
   }
+  const photo=G.line?.photo;
+  if(photo && photo.elapsed<2.6 && !G.paused && !G.adPause){
+    $('photoFinish').hidden=false;
+    Championship.replay(photo,$('photoFinish').firstElementChild,drawPreview,dt);
+    return;
+  }
+  $('photoFinish').hidden=true;
   update(dt);
   if(!G.track)return;
+  Championship.display(G,R);
   // Finish the actual solo field off-camera at fixed physics steps after a clear.
   // Never run ahead of another human, the pause menu or an ad break.
   if (G.mode === 'solo' && G.finishedAt != null && !G.paused && !G.adPause &&
@@ -7390,6 +7516,7 @@ function posterSetup(which){
     G.name = pool[(Math.random() * pool.length) | 0] + (10 + ((Math.random() * 89) | 0));
     CG.save('rollout_name', G.name);
   }
+  Championship.open(()=>{if($('scrWorlds').classList.contains('on'))renderWorldPick();});
   await CG.syncUser();
   if (!G.coachDone && !CG.load('rollout_world')){
     G.world = 'coast'; CG.save('rollout_world',G.world);
