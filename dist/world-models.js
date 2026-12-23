@@ -652,5 +652,5 @@ const WorldModels = (() => {
       }
     }
   }
-  return {build,animate};
+  return {build,animate,kit};
 })();

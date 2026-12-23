@@ -55,7 +55,7 @@ const Championship=(()=>{
     const prior=cache.get(run.id);
     if(prior && prior.ticks<=run.ticks)return;
     if(run.ticks%interval)sample(run,p,tr);
-    const entry={revision,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
+    const entry={revision,wild:!!tr.events,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
     cache.set(run.id,entry);
     run.improved=true;
     try{db?.transaction('lines','readwrite').objectStore('lines').put(entry,run.id);}catch{}
@@ -78,7 +78,10 @@ const Championship=(()=>{
     const a=g.track.get(s,{},d,g.simT),y=g.track.get(s,{}).y+(mix(2)-32768)/200;
     if(y<a.y-1)return;
     mesh.visible=true;
-    mesh.position.set(a.x-Math.cos(a.h)*d,y+r,a.z+Math.sin(a.h)*d);
+    if(g.track.events && Mayhem.at(g.track,s)?.type===2){
+      const o=Mayhem.at(g.track,s),f=Mayhem.frame(o,s,a.h,g.track.flatLoop);
+      Mayhem.point(a,f,d,y+r-a.y,mesh.position);
+    }else mesh.position.set(a.x-Math.cos(a.h)*d,y+r,a.z+Math.sin(a.h)*d);
     mesh.rotation.y=a.h;
   }
   // Capture only the last stretch. Compare the instant each centre crosses

@@ -13,7 +13,7 @@ function extract(a,b){
 
 const {RacePack,POWERS,orbLayout,R,routes,track,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random,STEP,STAGES} =
   vm.runInNewContext([
-    read('pack.js'),extract('const POWERS =','function renderPower'),extract('function orbLayout','function spawnOrb'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+    read('mayhem.js'),read('pack.js'),extract('const POWERS =','function renderPower'),extract('function orbLayout','function spawnOrb'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
     extract('const DS =','/* ---------- Track meshes'),extract('const baseStats =','\n'),
     extract('const STAGES =','\n'),extract('const STEP =','\n'),
     extract('function onFinish','function showThrough'),extract('const driverTypes=','function playerJuice'),
@@ -29,7 +29,7 @@ function signal(m,event,kind){
 }
 const cutTimes=[[],[],[],[]];
 for(const world in routes) for(let heat=0;heat<4;heat++){
-  const tr=G.track=track(5057+heat,heat,world,true);
+  const tr=G.track=track(5057+heat,heat,world,true,false,false,true);
   G.simT=0; G.stage=heat; G.finish=[]; G.q=STAGES[heat];
   G.racers=G.marbles=Array.from({length:heat ? STAGES[heat-1] : 30},(_,id)=>{
     const s=tr.startS-1.2-Math.floor(id/5)*1.25;
@@ -41,7 +41,7 @@ for(const world in routes) for(let heat=0;heat<4;heat++){
   });
   tuneBots();
   G.orbs=orbLayout(tr,heat);
-  assert.equal(G.orbs.length,[5,5,7,9][heat]);
+  assert.equal(G.orbs.length,[8,8,10,12][heat]);
   for(const m of G.racers)RacePack.reset(m);
   while(G.simT<[160,160,210,270][heat] && G.finish.length<G.q){
     for(const m of G.racers) if(!m.stun)botThink(m);

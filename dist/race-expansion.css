@@ -96,11 +96,17 @@
 .garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}
 
 /* Keep both drives within the original action row. */
-.start-actions{display:grid;grid-template-columns:1fr minmax(82px,26%);gap:10px;width:min(418px,100%);align-items:stretch}
+.start-actions{display:grid;grid-template-columns:minmax(0,1fr) 24% 21%;gap:7px;width:min(418px,100%);align-items:stretch}
 .start-actions #btnPlay{width:100%;min-width:0;padding-inline:14px;white-space:nowrap}
-#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
-#btnZen svg{color:var(--mint)}
-#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
+#btnSudden,#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
+#btnSudden{font-size:17px;line-height:1;color:var(--signal);padding:4px}
+#btnZen svg{color:var(--mint);width:20px}
+@media(max-width:410px),(max-height:520px){
+  #btnZen svg,.start-actions #btnPlay svg{display:none}
+  .start-actions #btnPlay{font-size:21px;padding-inline:4px;justify-content:center}
+  #btnSudden{font-size:15px}
+}
+#btnSudden:active,#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
 #hud.zen-run .rank,#hud.zen-run #coinChip,#hud.zen-run .strip-bar{display:none}
 #hud.zen-run .strip{grid-column:2}
 #hud.zen-run .strip-head{height:100%}

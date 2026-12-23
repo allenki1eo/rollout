@@ -31,11 +31,11 @@ async def run(pw):
     page.set_default_timeout(60000)
     if os.getenv('SPARSE_DRAW'):
         # Keep the simulation clock and real touch events. Skip some WebGL
-        # submissions on CPU-only runners, after the demonstration.
+        # submissions on CPU-only runners, including during the lesson.
         async def sparse(route):
             res=await route.fetch()
             html=(await res.text()).replace('renderer.render(scene, camera);',
-                'if(G.lesson||!window.lastDraw||now-window.lastDraw>=520){window.lastDraw=now;renderer.render(scene, camera);}')
+                'if(!window.lastDraw||now-window.lastDraw>=750){window.lastDraw=now;renderer.render(scene, camera);}')
             await route.fulfill(response=res,body=html)
         await page.route("**/*?debug=1",sparse)
     await page.goto(f"http://127.0.0.1:{server.server_port}/?debug=1")

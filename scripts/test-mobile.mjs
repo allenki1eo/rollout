@@ -26,6 +26,10 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err){ res.writeHead(404); res.end('missing ' + rel); return; }
     res.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
+    if(process.env.SPARSE_DRAW && rel==="/index.html"){
+      data=data.toString().replace("renderer.render(scene, camera);",
+        "if(!window.draw||now-window.draw>750){window.draw=now;renderer.render(scene, camera);}");
+    }
     res.end(data);
   });
 });
