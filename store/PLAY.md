@@ -1,6 +1,6 @@
 # Rollout 1.0.0 · Android release checklist
 
-Package `tz.co.hanki.rollout` · version code 2 · Android 16 target (API 36) · Android 6 minimum (API 23).
+Package `tz.co.hanki.rollout` · version code 3 · Android 16 target (API 36) · Android 7.0 minimum (API 24) for Play automatic protection.
 
 ## Sign the bundle on your computer
 
@@ -19,7 +19,7 @@ Extract the entire kit. Open a terminal in the folder containing `SignRollout.ja
 - Review privacy.html with the actual developer contact and hosting details. Publish a publicly accessible, non-geoblocked HTML policy before submitting the listing. In the game the policy is under Settings → Privacy. This kit does not publish a site.
 - Complete Data safety using the actual shipped behavior. Review peer signalling, STUN, network addresses, generated alias, room participation and device-only saves. The supplied Android build has no shared leaderboard endpoint. Before enabling it, also review daily pseudonyms, input replay verification, hosting logs and retention. There is no account sign-in. Testers can open the game and play offline. To review rooms they need two adult sessions and a room code.
 - Test on real phones, including a lower-memory model, edge-to-edge displays, rotation, backgrounding, hardware Back, airplane mode and two-device rooms. Run Play's pre-launch report. For personal developer accounts created after 13 November 2023, plan a closed test with at least 12 continuously opted-in testers for 14 days before applying for production access.
-- Check package ownership, version code availability, app signing and the production access status in the developer account. Rebuild with an increased version code if a prior upload used code 2.
+- Check package ownership, version code availability, app signing and the production access status in the developer account. Rebuild with an increased version code if a prior upload used code 3.
 
 ## Primary references
 
