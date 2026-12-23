@@ -96,11 +96,17 @@
 .garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}
 
 /* Keep both drives within the original action row. */
-.start-actions{display:grid;grid-template-columns:1fr minmax(82px,26%);gap:10px;width:min(418px,100%);align-items:stretch}
+.start-actions{display:grid;grid-template-columns:minmax(0,1fr) 24% 21%;gap:7px;width:min(418px,100%);align-items:stretch}
 .start-actions #btnPlay{width:100%;min-width:0;padding-inline:14px;white-space:nowrap}
-#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
-#btnZen svg{color:var(--mint)}
-#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
+#btnSudden,#btnZen{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid #718398;border-radius:4px;cursor:pointer;font:var(--race);font-size:21px;text-transform:uppercase;color:#fff}
+#btnSudden{font-size:17px;line-height:1;color:var(--signal);padding:4px}
+#btnZen svg{color:var(--mint);width:20px}
+@media(max-width:410px),(max-height:520px){
+  #btnZen svg,.start-actions #btnPlay svg{display:none}
+  .start-actions #btnPlay{font-size:21px;padding-inline:4px;justify-content:center}
+  #btnSudden{font-size:15px}
+}
+#btnSudden:active,#btnZen:active{background:var(--ink-2);transform:translateY(2px)}
 #hud.zen-run .rank,#hud.zen-run #coinChip,#hud.zen-run .strip-bar{display:none}
 #hud.zen-run .strip{grid-column:2}
 #hud.zen-run .strip-head{height:100%}
@@ -180,3 +186,7 @@
 @media (orientation:landscape) and (max-height:520px){
   #hud.zen-run ~ #scrPause #btnResume{grid-column:auto}
 }
+.garage-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;scrollbar-color:#536880 transparent}
+.garage-tabs button{white-space:nowrap;flex-shrink:0}
+#skinGrid .skin[data-skin]:is([data-skin=kito],[data-skin=mako],[data-skin=pip],[data-skin=relay]) small{color:var(--signal)}
+.new-award{display:block;color:var(--mint);font-size:15px;margin-top:4px}

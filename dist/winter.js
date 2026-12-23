@@ -2,10 +2,8 @@
 const Winter = (() => {
   const day = () => new Date().toISOString().slice(0,10);
   const seed = date => Number(date.replaceAll('-',''));
-  const season = date => {
-    const mmdd=date.slice(5);
-    return mmdd>='12-01' ? +date.slice(0,4) : mmdd<='01-06' ? +date.slice(0,4)-1 : null;
-  };
+  // This is a single earned-only event. Daily races remain available year-round.
+  const season=date=>date>='2026-12-01' && date<'2027-01-07'?2026:null;
   const tiers=[
     {need:10,coins:40},{need:25,skin:'peppermint'},
     {need:50,coins:75},{need:80,skin:'evergreen'},

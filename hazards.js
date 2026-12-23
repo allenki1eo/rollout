@@ -94,6 +94,7 @@ const RaceHazards = (() => {
   }
 
   function collide(list,m,t,floor,r){
+    if(m.lastHazard && Math.abs(m.lastHazard.s-m.s)>2)m.lastHazard=null;
     for (const o of list){
       const offset = o.s-m.s;
       const reach = r + (o.kind==='shutters' ? .22 : o.radius);
@@ -145,8 +146,8 @@ const RaceHazards = (() => {
       const at=tr.get(o.s,{}), base=new THREE.Group(), moving=new THREE.Group();
       base.position.set(at.x,at.y,at.z);
       base.rotation.set(Math.atan(at.slope),at.h,0,'YXZ');
+      o.base=base;
       if(tr.rotations){
-        o.base=base;
         base.visible=tr.hazards.includes(o);
       }
       base.add(moving);group.add(base);
@@ -213,8 +214,10 @@ const RaceHazards = (() => {
     }
   }
 
-  function animate(list,time){
+  function animate(list,time,focus,low){
     for(const o of list){
+      o.base.visible=o.s-focus>-(o.radius||.22)-.5 && o.s-focus<(low?72:118);
+      if(!o.base.visible)continue;
       const p=pose(o,time);
       if(o.kind==='bounce') o.moving.position.set(-p.d,p.y,0);
       else if(o.kind==='punch'){

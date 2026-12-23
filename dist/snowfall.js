@@ -66,11 +66,11 @@ const SnowVillage=(()=>{
         const margin=tr.split && s>tr.split.s0 && s<tr.split.s1 ? 6.2 : 0;
         const d=sign*(a.hw+margin+4.5+gap*.85);
         const x=a.x+Math.cos(a.h)*d,z=a.z-Math.sin(a.h)*d;
-        if(gap===1) house(x,a.y-3.3,z,a.h+sign*.49);
+        if(gap===1 && tr.clearView(x,z,3)) house(x,a.y-3.3,z,a.h+sign*.49);
         else tree(x,a.y-3.3,z,.9+.2*gap,gap===0);
         if(!low && gap===2) tree(x+sign*7,a.y-3.3,z,1.9,false);
-        if(n%4===0) part('cone',0x95b5de,x+sign*34,a.y-2,z,19,30+(n%3)*9,20);
-        if(a.floor && gap%2===0){
+        if(n%4===0 && tr.clearView(x+sign*34,z,13)) part('cone',0x95b5de,x+sign*34,a.y-2,z,19,30+(n%3)*9,20);
+        if(a.floor && !margin && gap%2===0){
           const l=sign*(a.hw+.7),u=a.x+Math.cos(a.h)*l,v=a.z-Math.sin(a.h)*l;
           part('box',ink,u,a.y-.45,v,.14,5.35,.14);
           part('box',ink,u,a.y+2.27,v,.58,.11,.58);

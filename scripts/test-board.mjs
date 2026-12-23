@@ -10,7 +10,9 @@ assert.equal(season('2026-11-30'),null);
 assert.equal(season('2026-12-01'),2026);
 assert.equal(season('2027-01-06'),2026);
 assert.equal(season('2027-01-07'),null);
-assert.equal(season('2027-12-01'),2027);
+assert.equal(season('2027-12-01'),null);
+assert.equal(season('2026-01-01'),null);
+assert.equal(season('2028-01-02'),null);
 
 const server=board(':memory:').listen(0,'127.0.0.1');
 await once(server,'listening');

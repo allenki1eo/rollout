@@ -87,6 +87,7 @@ for (const [world,heats] of Object.entries(routes)){
       assert.equal(classic.hazards.length,0);
       assert(!classic.machines && !classic.banks && !classic.paddles);
       if(world==='coast'){
+        assert(tr.Z.every((z,i)=>!i || z>tr.Z[i-1]),'Sea folds across the track');
         assert(tr.banks.some(b=>Math.abs(b)>.1) && tr.banks.every(b=>Math.abs(b)<=.29));
         assert.equal(tr.paddles.length,heat===0?1:heat===2?2:0);
         for(const o of tr.paddles){
@@ -98,13 +99,16 @@ for (const [world,heats] of Object.entries(routes)){
         }
       }
       const kind=obstacles.kindFor(world,heat);
-      assert.equal(tr.machines.length,heat<2?2:3);
+      assert.equal(tr.machines.filter(o=>!o.challenge && !o.boss).length,heat<2?2:3);
+      assert.equal(tr.machines.filter(o=>o.challenge).length,(heat+1)*(heat===3?4:3));
+      assert(tr.machines.every((o,i,a)=>!i || o.s>a[i-1].s));
+      assert.equal(tr.machines.filter(o=>o.boss===world).length,heat===3?3:0);
       if(exclusive.has(kind))assert.equal(exclusive.get(kind),world);
       exclusive.set(kind,world);
       current.add(kind);
       assert(orders.size && tr.features.includes(kind));
       for(const o of tr.machines){
-        assert.equal(o.kind,kind);
+        assert(o.boss===world && heat===3 || o.kind===kind || (o.challenge && o.kind===obstacles.challengeFor(world,heat)));
         assert(o.s>tr.startS+18 && o.s<tr.finishS-12 && tr.get(o.s,{}).floor);
         for(let j=0;j<32;j++){
           const t=j*.157;
@@ -115,9 +119,9 @@ for (const [world,heats] of Object.entries(routes)){
             assert(Object.values(b).every(Number.isFinite));
             assert(!obstacles.contact(b,safe*o.side,R,b.z,R),kind+' blocked');
             assert(!obstacles.contact(b,b.x,b.y+6,b.z,R));
-            if(i===0){
+            if(i===0 && b.h>.04){
               const m={s:o.s+b.z,d:b.x*o.side,y:b.y-R,vd:0,vs:14};
-              assert.equal(obstacles.step([o],m,t,0,R,1/120),kind);
+              assert.equal(obstacles.step([o],m,t,0,R,1/120),o.kind);
               assert.equal(obstacles.step([o],m,t,0,R,1/120),null);
               assert([m.vy,m.vd,m.vs].every(Number.isFinite));
             }

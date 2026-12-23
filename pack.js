@@ -2,11 +2,12 @@
 // A warning reserves its targets: jumping dodges the shot, it never retargets.
 const RacePack=(()=>{
   function reset(m){
+    m.giant=m.veil=m.pulse=0; m.waveMesh=null;
     m.held=m.shot=m.incoming=m.dodged=m.powerIcon=null;
     m.claimed=m.protectedUntil=m.shieldUntil=m.coinIndex=m.usedPowers=0;
   }
   function inRange(g,from,m){
-    return m!==from && !m.done && !m.falling && m.grounded && !m.stun && !(m.ghost>0) &&
+    return m!==from && !m.out && !(m.veil>0) && !m.done && !m.falling && m.grounded && !m.stun && !(m.ghost>0) &&
       !(m.protectedUntil>g.simT) && Math.abs(m.s-from.s)<=18 &&
       !(from.branch && m.branch && from.branch!==m.branch);
   }
@@ -14,11 +15,15 @@ const RacePack=(()=>{
     const priority=m=>Math.abs(m.s-from.s)+(m.s<from.s?18:0);
     return g.racers.filter(m=>inRange(g,from,m) && !m.incoming &&
       (from.human || (m.s>=from.s && g.track.finishS-m.s>22 && !(m.human && g.coaching))))
-      .sort((a,b)=>priority(a)-priority(b)).slice(0,kind==='freeze'?3:1);
+      .sort((a,b)=>priority(a)-priority(b)).slice(0,kind==='shock'?4:kind==='freeze'?3:1);
   }
   function hit(g,m,kind,notify){
     m.protectedUntil=g.simT+6;
     if(m.shield){m.shield=0; notify(m,'blocked',kind); return false;}
+    if(kind==='shock'){
+      m.vs*=.6;m.vd+=m.d<0?-4:4;m.fx=.35;
+      notify(m,'hit',kind);return true;
+    }
     m.broken=kind==='shatter';
     m.stun=m.broken?2:1.2;
     m.vs=m.vd=m.vy=m.jumpBuf=0;
@@ -30,6 +35,7 @@ const RacePack=(()=>{
     const shot=m.shot;
     if(!shot || g.simT<shot.at)return;
     m.shot=null;
+    if(shot.kind==='shock' && !m.stun && !m.done && !m.falling)m.pulse=g.simT+.55;
     for(const t of shot.victims){
       t.incoming=null;
       if(t.dodged!==shot && !m.stun && !m.done && !m.falling && inRange(g,m,t))hit(g,t,shot.kind,notify);
@@ -48,14 +54,14 @@ const RacePack=(()=>{
   }
   function use(g,m,specs,notify){
     const kind=m.held;
-    if(kind==='freeze'||kind==='shatter'){
+    if(kind==='shock'||kind==='freeze'||kind==='shatter'){
       const victims=targets(g,m,kind);
       if(!victims.length)return;
       m.shot={victims,kind,at:g.simT+.95};
       for(const t of victims){t.incoming=m.shot;notify(t,'warn',kind);}
     }else if(kind==='shield'){
       m.shield=1; m.shieldUntil=g.simT+specs.shield.secs;
-    }else if(kind==='magnet')m.magnet=specs.magnet.secs;
+    }else if(kind==='magnet'||kind==='giant'||kind==='veil')m[kind]=specs[kind].secs;
     else m.vs=Math.max(m.vs,Math.min(30,m.vs+7));
     m.held=null; m.usedPowers++; m.glow=1;
     notify(m,'use',kind);
@@ -79,7 +85,7 @@ const RacePack=(()=>{
       resolve(g,m,notify);
       if(m.shield && m.shieldUntil<=g.simT)m.shield=0;
       if(m.done||m.stun||m.falling)continue;
-      if(!m.held && !m.shot && !m.shield && !(m.magnet>0))collect(g,m);
+      if(!m.held && !m.shot && !m.shield && !(m.giant>0 || m.veil>0) && !(m.magnet>0))collect(g,m);
       if(m.held && g.simT>=m.holdUntil)m.held=null;
       if(m.held && m.grounded)use(g,m,specs,notify);
       if(m.magnet>0 || m.stats.collector)coins(g,m,r);

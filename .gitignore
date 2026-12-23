@@ -13,3 +13,5 @@ android/app/src/main/assets/public/
 .wrangler/
 .dev.vars*
 cloudflare/physics.generated.mjs
+*.p12
+*.pfx

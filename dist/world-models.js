@@ -54,7 +54,7 @@ const WorldModels = (() => {
 
   // Build moving pieces in metres at their initial size. The pose supplies
   // both extension and rotation every frame, including on Low.
-  function sculpt(kind,b,i,{part,box,cyl,disk,ball}){
+  function sculpt(kind,b,i,{part,box,cyl,disk,ball},paint){
     const {w,h,l}=b;
     const axle=(color,x,y,z,len,d)=>cyl(color,x,y,z,d,len,d,0,0,half);
     const wheels=(y,r)=>{for(const x of [-.3*w,.3*w]){
@@ -62,6 +62,22 @@ const WorldModels = (() => {
       disk(ink,x,y,-l*.44-.155,r*.22,.035);
     }};
     switch(kind){
+      case 'crossfire':
+        ball(i?paint:red,0,0,0,w,h,l);
+        cyl(cream,0,0,0,w+.008,.14,w+.008);
+        disk(ink,0,0,-.53,.44,.1);disk(gold,0,0,-.595,.21,.045);break;
+      case 'iris':
+        box(ink,0,0,0,w,h,l);
+        box(paint,0,0,-.23,w*.91,h*.84,.04);
+        box(cream,(i?-1:1)*w*.45,0,-.26,w*.1,h,.04);
+        for(const sign of [-1,1])box(gold,0,sign*.16,-.29,w*.48,.12,.055,0,0,(i?1:-1)*sign*.36);
+        break;
+      case 'rocker':case 'hurdles':
+        box(ink,0,0,0,w,h,l);
+        box(paint,0,0,0,w-.1,h+.02,l+.02);
+        for(let j=-3;j<=3;j++)box(cream,j*.5,0,0,.21,h+.035,l+.035,0,0,-.22);
+        for(const side of [-1,1])disk(gold,side*(w/2-.13),0,-l*.52,.2,.06);
+        break;
       case 'train':
         box(red,0,-.25,0,2.34,.32,.94);axle(teal,-.41,.05,0,1.43,.67);
         box(blue,.64,.15,0,.81,.82,.86);box(gold,.64,.58,0,.95,.12,.98);
@@ -232,10 +248,151 @@ const WorldModels = (() => {
     }
   }
 
+  function champion(world,b,i,{box,cyl,ball,disk,part}){
+    const {w,h,l}=b,k=i?1:-1;
+    const stripe=(c,y,t)=>box(c,0,y,0,w+.018,t,l+.018);
+    switch(world){
+      case 'coast':
+        ball(red,.13*k,0,0,.99,1.15,1.02);
+        for(const j of [-1,1]){
+          ball(0xff5028,-.21*k,.32*j,0,.9,.49,.78);
+          part('cone',cream,-.47*k,.17*j,0,.24,.27,.27,0,0,j*2.84);
+        }
+        disk(wood,.26*k,0,-.46,.38,.11);disk(gold,.26*k,0,-.52,.21,.05);break;
+      case 'toy':
+        ball(i?red:blue,0,0,0,w,h,l);ball(i?red:blue,-.52*k,-.21,-.25,.66,.69,.71);
+        box(ink,0,.4,0,1,.32,.89);box(cream,0,.42,-.46,.72,.16,.06);break;
+      case 'savanna':
+        cyl(wood,0,.6,0,w,.68,l);cyl(gold,0,.32,0,w+.04,.17,l+.06);
+        part('cone',cream,0,-.33,0,w,1.23,l,Math.PI);break;
+      case 'candy':case 'copper':{
+        const candy=world==='candy';
+        disk(candy?cream:ink,0,0,0,w,l);
+        for(let j=0;j<10;j++){
+          const a=j*Math.PI/5;
+          box(candy?red:copper,.48*Math.cos(a),.48*Math.sin(a),-l*.5,.53,.17,.085,0,0,a+.38);
+        }
+        part('ring',candy?pink:gold,0,0,-l*.5,w,w,.78);
+        disk(candy?red:steel,0,0,-l*.5,.54,.14);disk(candy?cream:ink,0,0,-l*.5-.09,.25,.09);break;
+      }
+      case 'frost':
+        part('rock',0xe3ffff,0,0,0,w,w,w);
+        for(let j=-1;j<=1;j++)part('rock',ice,j*.42,j*.36,-.7+j*j*.19,.35,.42,.27);break;
+      case 'neon':
+        box(i===1?mint:ink,0,0,0,w,h,l);
+        if(i===1)box(cream,0,0,-.21,w,.074,.04);
+        else for(let j=-2;j<=2;j++)box(i?pink:mint,0,j*.33,-.21,.68,.13,.04,0,0,.22);break;
+      case 'observatory':
+        ball(i?0xeb8842:0x5078ce,0,0,0,w);
+        for(const j of [-1,0,1])cyl(i?cream:ice,0,j*.26,0,w-.062*j*j,.096,w-.062*j*j);
+        break;
+      case 'rooftops':
+        box(i?orange:blue,0,0,0,w,h,l);
+        for(let j=-3;j<=3;j++)box(ink,j*.27,0,-l*.5,.061,h,.05);
+        for(const j of [-1,1])stripe(ink,j*.66,.11);
+        box(cream,.46,.18,-.8,.47,.28,.04);break;
+      case 'zen':
+        cyl(wood,0,0,0,.29,w,.29,0,0,half);
+        ball(red,-k*.61,0,0,.64);ball(gold,k*.75,0,0,.34);break;
+      case 'foundry':
+        box(0x413d4d,0,0,0,w,h,l);
+        for(const j of [-1,1])stripe(orange,j*.61,.16);
+        for(let j=-3;j<=3;j++)box(gold,j*.44,0,-.75,.21,.86,.08,0,0,-.46);break;
+      case 'pool':
+        ball([0xf7b327,ink,red][i],0,0,0,w);
+        disk(cream,0,0,-.619,.53,.086);
+        if(i===1)for(const y of [-.094,.094])part('ring',ink,0,y,-.68,.22,.22,.58);
+        else box(ink,0,0,-.68,.078,.32,.05);break;
+      case 'desk':
+        box(i===1?red:ink,0,0,0,w,h,l);stripe(steel,-.4,.16);
+        box(cream,0,0,-.63,.68,.09,.05);
+        for(const j of [-1,1])box(cream,-.21,j*.11,-.63,.32,.09,.05,0,0,-j*.78);break;
+      case 'rack':
+        cyl(cream,0,0,0,h,w,h,0,0,half);
+        for(let j=-5;j<=5;j++)cyl(i?blue:red,j*.34,0,0,h+.02,.18,h+.02,0,0,half);break;
+      case 'snowfall':
+        ball(ink,0,-.49,0,.42);ball(gold,0,.16,0,1.07,1.09,1.07);
+        part('cone',gold,0,-.13,0,w,.82,w);cyl(gold,0,-.37,0,w,.18,w);
+        cyl(red,0,.02,0,1.07,.17,1.07);break;
+    }
+  }
+
+  // Keep the mascot above jumping height. The trim shows the pass number.
+  function crown(o,{box,part,disk,ball},a,b){
+    const y=4.25;
+    // Match each gantry to the object driving the collision below it.
+    const world=o.boss;
+    const round=['pool','observatory','candy','frost','zen','copper','snowfall'].includes(world);
+    if(round){
+      const hue={pool:ink,observatory:0x715bbb,candy:pink,frost:ice,zen:red,copper:copper,snowfall:cream}[world];
+      disk(hue,0,y,0,2.12,.93);
+      part('ring',world==='pool'?cream:b,0,y,-.48,2.2,2.2,.66);
+    }else{
+      box(ink,0,y,0,2.64,1.13,.85);
+      box(a,0,y+.58,0,2.92,.21,1);
+    }
+    for(const k of [-1,1]){
+      if(world==='neon'){
+        box(mint,k*.55,y,-.47,.85,.18,.16,0,0,k*.24);
+        box(pink,k*1.46,y+.15,0,.26,1.15,.55,0,0,-k*.36);
+        continue;
+      }
+      disk(cream,k*.46,y,-.51,.76,.15);
+      disk(ink,k*.45,y-.06,-.611,.39,.12);
+      disk(cream,k*.45-.08,y+.013,-.68,.13,.04);
+      box(world==='snowfall'?ink:a,k*.5,y+.33,-.72,.85,.15,.16,0,0,k*.29);
+      switch(world){
+        case 'coast':
+          ball(red,k*1.54,y,0,.87,.92,.91);
+          for(const j of [-1,1])ball(red,k*(1.54+.25*j),y+.43,0,.36,.67,.64);
+          break;
+        case 'pool':case 'candy':
+          disk(world==='pool'?(k>0?gold:blue):cream,k*1.51,y+.08,0,.98,.62);
+          disk(world==='pool'?cream:pink,k*1.51,y+.08,-.33,.48,.08);break;
+        case 'rack':
+          part('ring',red,k*.96,y+.92,0,1.98,1.04,1,0,0,k*.5);break;
+        case 'savanna':
+          disk(wood,k*1.43,y,0,1.24,.56);
+          part('cone',cream,k*.94,y-.63,-.53,.32,.73,.34,Math.PI,0,k*.3);break;
+        case 'snowfall':
+          box(red,0,y+.86,0,2.11,.46,.92);
+          ball(cream,k*1.11,y+.71,0,.41);break;
+        case 'toy':
+          disk(blue,k*1.52,y,0,.76,.62);disk(gold,k*1.52,y,-.35,.39,.12);break;
+        case 'rooftops':
+          box(gold,k*1.58,y,0,.53,.86,.65);
+          for(let i=-1;i<2;i++)box(ink,k*1.58,y+i*.23,-.35,.53,.1,.08,0,0,k*.34);
+          break;
+        case 'copper':case 'foundry':
+          for(let j=-2;j<=2;j++)box(world==='copper'?gold:orange,k*1.32,y+j*.29,0,.56,.135,.62);
+          break;
+        case 'desk':
+          box(cream,k*1.6,y,0,.59,.92,.55);box(ink,k*1.6,y,-.31,.32,.09,.05);
+          if(k>0)box(ink,k*1.6,y,-.31,.09,.32,.05);
+          break;
+        case 'frost':
+          for(let j=0;j<3;j++)part('cone',ice,k*(1.1+.42*j),y+.22,0,.4,1.38-j*.24,.4,0,0,-k*.21);
+          break;
+        case 'zen':
+          box(wood,k*1.22,y+.22,0,.17,1.92,.18,0,0,-k*.59);
+          ball(gold,k*1.8,y+1.07,0,.46);break;
+      }
+    }
+    if(world==='observatory')part('ring',gold,0,y,-.57,3.71,1.64,1.23,.14,0,.36);
+    if(world==='snowfall')part('cone',orange,0,y-.28,-.94,.38,.75,.38,-half);
+    if(world==='pool')for(const dy of [-.12,.12])part('ring',cream,0,y+.72+dy,-.59,.28,.28,.58);
+    if(round || world==='rack')return;
+    for(let j=-1;j<=1;j++){
+      const tint=j<=o.round-1?gold:b;
+      part('cone',tint,j*.78,y+.98,0,.77,.61,.76);
+      ball(tint,j*.78,y+1.33,0,.21);
+    }
+  }
+
   function fixture(o,world,{box,part,cyl,disk,ball}){
     const w=o.width,k=o.kind,[a,b]=colors[world];
     // Painted lane markers under the machine. A split screen has no fixed bypass.
-    if(k!=='shoji'){
+    if(k!=='shoji' && k!=='iris'){
       for(const z of [-5.3,-4.55,-3.8]){
         for(const sign of [-1,1])box(0x10b999,-w*.68+sign*.24,.021,z,.61,.038,.16,0,sign*.55);
       }
@@ -248,7 +405,19 @@ const WorldModels = (() => {
       for(const side of [-1,1])post(side*(w+.34),height,d,col);
       box(col,0,height,0,2*w+1.25,d,d);box(b,0,height+.5*d,0,2*w+1.43,.11,d+.1);
     };
+    if(o.boss){
+      arch(4.32,.37,a);
+      crown(o,{box,part,disk,ball},a,b);
+      for(const side of [-1,1])for(let j=0;j<=o.round;j++)
+        box(gold,side*(w+.34),2+j*.52,-.22,.42,.24,.06);
+      return;
+    }
     switch(k){
+      case 'crossfire':case 'iris':case 'rocker':case 'hurdles':
+        for(const x of [-w-.21,w+.21])post(x,k==='iris'?1.85:1.2,.24,a);
+        if(k==='rocker')disk(gold,.9,.96,-.26,.39,.13);
+        if(k==='iris')box(ink,0,.012,0,2*w,.03,.5);
+        break;
       case 'train':
         for(const z of [-.34,.34])box(steel,0,.024,z,w*2,.044,.09);
         for(const x of [-w-.4,w+.4]){
@@ -421,9 +590,9 @@ const WorldModels = (() => {
       base.rotation.set(Math.atan(at.slope),at.h,0,'YXZ');
       base.scale.x=-o.side;
       parent.add(base);
-      model(base,d=>fixture(o,tr.world,d),false);
+      o.fixture=model(base,d=>fixture(o,tr.world,d),false);
       o.parts=WorldObstacles.bodies(o,0).map((b,i)=>{
-        const mesh=model(base,d=>sculpt(o.kind,b,i,d));
+        const mesh=model(base,d=>o.boss?champion(o.boss,b,i,d):sculpt(o.kind,b,i,d,colors[tr.world][0]));
         const shade=new THREE.Mesh(shadowGeo,shadow);
         shade.rotation.x=-half;base.add(shade);
         if(o.kind==='fan'||o.kind==='drone'){
@@ -452,16 +621,23 @@ const WorldModels = (() => {
     for(const o of list){
       const dist=o.s-s;
       // Remove passed gates before the chase camera slips behind them.
-      const trailing=['boulder','breaker','curling','bank','pencil'].includes(o.kind)?4:1.55;
-      o.base.visible=dist > -trailing && dist<(low?68:104);
+      // Cull individual bodies once their rear face is behind the racer.
+      // The other half of a pair can still be ahead.
+      o.base.visible=dist > -4.3 && dist<(low?68:104);
       if(!o.base.visible)continue;
+      o.fixture.visible=dist>-.85;
+      if(o.cables)for(const cable of o.cables)cable.visible=dist>-.85;
       const poses=WorldObstacles.bodies(o,t);
       for(const [i,b] of poses.entries()){
         const {mesh,shade,initial}=o.parts[i];
+        mesh.visible=shade.visible=b.h>.04 && dist+b.z+b.l*.5>-.48;
+        if(!mesh.visible)continue;
         mesh.position.set(b.x,b.y,b.z);
         mesh.scale.set(b.w/initial.w,b.h/initial.h,b.l/initial.l);
         mesh.rotation.set(0,0,b.a);
-        if(o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
+        if(o.kind==='crossfire'||o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
+        if(b.wheel)mesh.rotation.z=b.spin;
+        if(o.boss==='frost'||o.boss==='pool')mesh.rotation.x=b.spin;
         if(o.kind==='boulder'||o.kind==='pencil')mesh.rotation.x=b.spin;
         if(o.kind==='curling'||o.kind==='orbit')mesh.rotation.y=b.spin;
         if(o.rotors)for(const [j,rotor] of o.rotors.entries())rotor.rotation.y=j?b.spin:-b.spin;
@@ -476,5 +652,5 @@ const WorldModels = (() => {
       }
     }
   }
-  return {build,animate};
+  return {build,animate,kit};
 })();
