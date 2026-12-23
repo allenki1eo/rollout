@@ -81,6 +81,10 @@ npm run android:apk
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The launcher calls the debug build **Rollout Mayhem**. Local builds use `tz.co.hanki.rollout.preview`. GitHub Actions adds the run ID and attempt because a fresh runner signs with a different debug key. Each hosted preview has separate saves and can coexist with Championship and the Play build. Use the same local debug keystore and package for in-place preview updates. The optional ads experiment keeps its own `.testads` suffix.
+
+Older debug builds used the release ID `tz.co.hanki.rollout`. Keep those installed if they hold saves you need. Test a future Play install on another device if the old build blocks installation. The game does not migrate saves between packages.
+
 ### 2. Build a Signed Release AAB for Google Play Console
 Set your keystore environment variables (never commit keystores to git):
 ```bash
