@@ -72,6 +72,22 @@ const WorldObstacles = (() => {
     rack:['Double Knot','Jump the turning laces.'],
     snowfall:['Bell Tower','Watch the two bells swing apart.']
   };
+  // Encounter layout is opt-in so a saved line still replays on its original road.
+  function encounter(world,heat,start,width,rnd,straight,coins,list,pads){
+    const first=rnd()<.5?-1:1, phase=rnd()*Math.PI*2;
+    const spacing=[[],[36],[34,31],[32,28,25]][heat];
+    let s=start+22;
+    for(let round=0;round<spacing.length;round++){
+      const side=round===1?-first:first;
+      list.push({s,kind:'chief',boss:world,round,side,width,heat,phase:phase+round*2.27,
+        beats:spacing.length,speed:[0,1.26,1.58,1.88][heat]+round*.38});
+      coins(s-12,s-3,-side*width*.72,5);
+      // A timed cut underneath the moving part offers a faster exit.
+      pads.push({s0:s+4,s1:s+9,d0:side*.55-.71,d1:side*.55+.71});
+      s+=spacing[round];
+    }
+    straight(s-start);
+  }
   function showdown(world,start,width,rnd,straight,coins,list,pads){
     const first=rnd()<.5?-1:1, phase=rnd()*Math.PI*2;
     straight(110);
@@ -110,7 +126,15 @@ const WorldObstacles = (() => {
     const hinged=(pivot,height,len,h,l,a)=>box(pivot-len*.5*Math.cos(a),
       height+len*.5*Math.sin(a),0,len,h,l,-a);
     switch(o.kind){
-      case 'chief': return chief(o,p);
+      case 'chief': {
+        if(!o.beats)return chief(o,p);
+        // First read the regular rhythm, then a hesitation, then a reverse sweep.
+        // The visible mesh, collision and driving line all use these same bodies.
+        const beat=o.round===0?p:o.round===1?p+.65*Math.sin(p): -p+.41*Math.sin(2*p);
+        const shapes=chief(o,beat);
+        if(o.round===2)for(const b of shapes)b.z+=.67*Math.sin(p+b.x);
+        return shapes;
+      }
       case 'hurdles': return pair(k=>box(.96,.32+.16*Math.sin(p+k),1.48*k,3.94,.32,.34));
       case 'iris': {
         const gap=1.28+.27*c,mid=1.13*f;
@@ -261,5 +285,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {finals,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
+  return {finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

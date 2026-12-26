@@ -10,7 +10,7 @@ function extract(a,b){
   return src.slice(start,end);
 }
 const {routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
-  read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+  read('mayhem.js'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
   extract('const DS =','/* ---------- Track meshes'),
   '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
 ].join('\n'));
@@ -162,3 +162,29 @@ for(const kind of seen){
   assert(!rules.collide(list,{...marble,y:2,lastHazard:null},0,0,R),kind+' clearance');
 }
 console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, 30 world mechanisms, 7 shared, Coast paddle lifts and 15 Zen loops');
+
+// New solo layouts use measured, shared poses at every speed and stage.
+// Legacy seeds without the tour flag keep the old final-only layout above.
+let gates=0;
+for(const world of Object.keys(routes)){
+  for(const heat of [0,1,2,3]){
+    const tr=track(6622,heat,world,true,false,false,true,true);
+    const chiefs=tr.machines.filter(o=>o.boss);
+    assert.equal(chiefs.length,heat);
+    for(const [round,o] of chiefs.entries()){
+      assert.equal(o.boss,world);assert.equal(o.round,round);
+      assert.equal(o.beats,heat);
+      assert(o.s<tr.finishS-19 && tr.get(o.s,{}).floor);
+      for(let k=0;k<96;k++){
+        const t=k*.092;
+        for(const body of obstacles.bodies(o,t)){
+          assert(!obstacles.contact(body,obstacles.safe(o,t),R,body.z,R),world+' blocked bypass');
+          assert(obstacles.contact(body,body.x,body.y,body.z,R));
+        }
+      }
+      gates++;
+    }
+  }
+}
+assert.equal(gates,90);
+console.log('PASS 90 championship encounters in 15 worlds, contact and bypass at 96 phases');

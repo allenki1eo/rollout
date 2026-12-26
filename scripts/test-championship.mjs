@@ -43,3 +43,23 @@ assert.equal(C.best('coast',0).data.length,9);
 C.clear();
 assert(!C.best('coast',0));
 console.log('PASS 30 mirrored shortcut gates, reward once, clipped and missed gates, crossing order, margin, reduced motion, best-only ghost and reset');
+
+// A photo can now occur mid-pack. Record exactly one pair and preserve the cut.
+{
+  const leader={id:0,done:true,s:22}, player={id:1,s:19,y:0,d:0},bot={id:2,s:19};
+  const g={player,racers:[leader,player,bot],finish:[leader],q:3,stage:1,trackWorld:'coast',
+    track:{tour:true,finishS:20,get:()=>({y:0})}};
+  const run=g.line=C.begin(g,42,null);
+  const finish=m=>{m.done=true;g.finish.push(m);};
+  for(let k=0;k<18;k++)C.resolve(g,finish,false);
+  Object.assign(bot,{previousS:19.95,s:20.15});
+  Object.assign(player,{previousS:19.85,s:20.05});
+  for(const m of [player,bot])C.cross(run,m,20);
+  C.resolve(g,finish,false);
+  assert.equal(run.photo.place,2);assert.equal(run.photo.first,bot);
+  assert.equal(run.photo.second,player);assert.equal(run.photo.deciding,false);
+  assert.deepEqual(g.finish,[leader,bot,player]);
+  assert(Math.abs(run.photo.margin-.1)<1e-6);
+  assert.equal(C.best('coast',1).tour,true);
+  console.log('PASS close mid-pack finish, tour ghost flag and unchanged qualification order');
+}

@@ -13,6 +13,16 @@ On a new save, drag to steer, swipe up over the double hurdle, double-tap to das
 
 Run `node scripts/build.mjs`, then `python scripts/touch-flow.py` with Playwright and Chromium installed to drive the lesson and a seeded knockout with touch events. Set `CHROME_BIN` to a local Chromium path if needed. On CPU-only runners, `SPARSE_DRAW=1` skips intermediate renders and is unsuitable for measuring performance.
 
+## Championship
+
+Open **Profile**, tap a cup and race that world. Qualifying earns bronze, reaching the final earns silver, and a win earns gold. Previous cups count. Win gold in 1, 5 or 15 different worlds to earn Surge, Flare and Halo respectively. Find them in **Garage → Awards**. The same characters race as a shortcut hunter, a sprinter and a defensive driver. Equipping their paint never changes your stats.
+
+In the solo knockout each world introduces its boss once in heat two, twice in heat three and three times in the final. Watch for the hesitation on pass two and the reversed sweep on pass three. Legacy ghost courses, friend rooms, Zen and daily trials keep their original layouts.
+
+Close solo finishes replay once on a 3D timing strip. The strip re-creates the measured distance along the course, separates the two lanes for visibility and orients the rolling prints for the finish photo. The stripe marks the centre crossing. Tap to skip. Reduced motion skips the replay.
+
+Run `node scripts/test-heats.mjs` and `node scripts/test-championship.mjs` for bypass and timing checks. After building, run `node scripts/preview.mjs /tmp/rollout.html` and `python scripts/test-tour.py /tmp/rollout.html` to check the championship and staged finish with Playwright.
+
 ## Tabletop racing and Zen
 
 - In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. All four heats have extra sections, with longer combinations in the last two heats.
