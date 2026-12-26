@@ -731,7 +731,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <section class="screen dim" id="scrSkins">
     <div class="panel shop">
       <div class="shop-head"><div><p class="garage-overline">COLLECTION</p><h2>Garage</h2></div><span class="coinpill" aria-label="Race coin balance"><i class="coin"></i><b id="shopCoins">0</b></span></div>
-      <p class="garage-intro">Win seven racers in Awards. All marbles handle the same.</p>
+      <p class="garage-intro">Drag the marble to turn it. All finishes race equally.</p>
       <div class="shop-body">
         <div class="shop-preview">
           <canvas id="skinBig" width="360" height="360" aria-hidden="true"></canvas>
@@ -749,12 +749,19 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="garage-catalog">
           <div class="garage-tabs" id="skinTabs" aria-label="Garage categories">
             <button id="skinAll" data-tab="all" type="button" aria-pressed="true">All</button>
+            <button id="skinOwned" data-tab="owned" type="button" aria-pressed="false">Owned <b id="skinCount"></b></button>
+            <button data-tab="glass" type="button" aria-pressed="false">Glass</button>
+            <button data-tab="eye" type="button" aria-pressed="false">Cat’s Eye</button>
+            <button data-tab="cosmic" type="button" aria-pressed="false">Galaxy</button>
+            <button data-tab="magma" type="button" aria-pressed="false">Molten</button>
+            <button data-tab="gem" type="button" aria-pressed="false">Gems</button>
+            <button data-tab="metal" type="button" aria-pressed="false">Metal</button>
+            <button data-tab="characters" type="button" aria-pressed="false">Characters</button>
             <button data-tab="awards" type="button" aria-pressed="false">Awards</button>
             <button data-tab="solar" type="button" aria-pressed="false">Solar System</button>
             <button data-tab="avatars" type="button" aria-pressed="false">Avatars</button>
             <button data-tab="heroes" type="button" aria-pressed="false">Superheroes</button>
             <button data-tab="classics" type="button" aria-pressed="false">Classics</button>
-            <button id="skinOwned" data-tab="owned" type="button" aria-pressed="false">Owned <b id="skinCount"></b></button>
             <button id="skinPowers" data-tab="powers" type="button" aria-pressed="false">Powers</button>
           </div>
           <div id="powerGuide" hidden></div>
@@ -895,6 +902,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="pack.js"></script>
 <script src="championship.js"></script>
 <script src="trophies.js"></script>
+<script src="glass.js"></script>
 <script src="world-obstacles.js"></script>
 <script src="split-models.js"></script>
 <script src="world-models.js"></script>
@@ -3549,27 +3557,18 @@ const SKINS = [
   { id: 'melon', name: 'Watermelon', price: 200, color: '#3cb44b', draw(g, w, h){ g.fillStyle = '#5cc95a'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) vwave(g, h, '#1f6e2a', x + 8, 5, 12, x); } },
   { id: 'zebra', name: 'Zebra', price: 200, color: '#efe9dc', draw(g, w, h){ g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, w, h); const r = mulberry32(7);
       for (let x = 0; x < w; x += 22) vwave(g, h, '#1b1f3b', x + 4, 4 + r() * 6, 6 + r() * 8, r() * 6, 2 + r() * 3); } },
-  { id: 'lava', name: 'Lava', price: 280, color: '#ff5a1f', glow: .75, draw(g, w, h){ g.fillStyle = '#2a0905'; g.fillRect(0, 0, w, h); const r = mulberry32(11);
-      g.strokeStyle = '#ff7a1a'; g.shadowColor = '#ffb000'; g.shadowBlur = 10; g.lineCap = 'round';
-      for (let k = 0; k < 26; k++){ const pts = [[r() * w, r() * h]]; for (let s = 0; s < 5; s++){ const q = pts[pts.length - 1]; pts.push([q[0] + (r() - .5) * 50, q[1] + (r() - .5) * 40]); } g.lineWidth = 2 + r() * 4;
-        for (const o of [-w, 0, w]){ g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x + o, y) : g.moveTo(x + o, y)); g.stroke(); } }
-      g.shadowBlur = 0; } },
-  { id: 'galaxy', name: 'Galaxy', price: 320, color: '#5b3cc4', draw(g, w, h){ g.fillStyle = '#120a3a'; g.fillRect(0, 0, w, h); const r = mulberry32(5);
-      for (let k = 0; k < 9; k++){ const x = r() * w, y = r() * h, rad = 20 + r() * 40, c = ['rgba(140,92,255,', 'rgba(255,61,127,', 'rgba(47,140,255,'][k % 3];
-        for (const o of [-w, 0, w]){ const gr = g.createRadialGradient(x + o, y, 0, x + o, y, rad); gr.addColorStop(0, c + '.6)'); gr.addColorStop(1, c + '0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } }
-      g.fillStyle = '#fff'; for (let k = 0; k < 140; k++){ const s = r() < .1 ? 2 : 1; g.fillRect(r() * w, r() * h, s, s); } } },
+  { id: 'lava', name: 'Lava', price: 280, color: '#ff5a1f' },
+  { id: 'galaxy', name: 'Galaxy', price: 320, color: '#5b3cc4' },
   { id: 'planet', name: 'Planet', price: 350, color: '#2f7de1', draw(g, w, h){ g.fillStyle = '#2f7de1'; g.fillRect(0, 0, w, h); const r = mulberry32(3); g.fillStyle = '#4cc35a';
       for (let k = 0; k < 16; k++){ const x = r() * w, y = 20 + r() * (h - 40), a = 8 + r() * 26, b = 6 + r() * 16, t = r() * 3; for (const o of [-w, 0, w]){ g.beginPath(); g.ellipse(x + o, y, a, b, t, 0, 7); g.fill(); } }
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); } },
   { id: 'rainbow', name: 'Rainbow', price: 400, color: '#ff3d7f', draw(g, w, h){ for (let k = 0; k < 7; k++){ g.fillStyle = `hsl(${k * 50},90%,58%)`; g.fillRect(0, k * h / 7, w, h / 7 + 1); } } },
-  { id: 'gold', name: 'Gold', price: 600, color: '#e6b422', metal: .95, rough: .18, draw(g, w, h){ const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#fff1a8'); gr.addColorStop(.35, '#e6b422'); gr.addColorStop(.7, '#a87800'); gr.addColorStop(1, '#e6b422'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } },
+  { id: 'gold', name: 'Gold', price: 600, color: '#e6b422' },
   { id: 'disco', name: 'Disco', price: 800, color: '#c9d1e8', metal: .9, rough: .12, draw(g, w, h){ g.fillStyle = '#3a3f5c'; g.fillRect(0, 0, w, h); const r = mulberry32(9), q = 16;
       for (let y = 0; y < h; y += q) for (let x = 0; x < w; x += q){ const l = 62 + r() * 34, tint = r() < .15; g.fillStyle = tint ? `hsl(${(r() * 360) | 0},70%,${l}%)` : `hsl(230,12%,${l}%)`; g.fillRect(x + 1, y + 1, q - 2, q - 2); } } },
 ];
 SKINS.push(
-  { id: 'reef', name: 'Reef Glass', price: 180, color: '#308678', rough:.22,
-    draw(g,w,h){ g.fillStyle='#26786c';g.fillRect(0,0,w,h);wave(g,w,'#f1deb5',32,h*.56,16,1,6);wave(g,w,'#e17d64',32,h*.49,9,1,6);wave(g,w,'#a5d7b3',20,h*.23,7,3,7); } },
+  { id: 'reef', name: 'Reef Glass', price: 180, color: '#308678' },
   { id: 'patina', name: 'Patina', price: 310, color: '#a46246', metal:.76, rough:.25,
     draw(g,w,h){ g.fillStyle='#965d49';g.fillRect(0,0,w,h);for(let k=0;k<8;k++)vwave(g,h,k%2?'#639d87':'#d99b66',k*w/8,9,k%2?7:4,k); } },
   { id: 'tidepool', name: 'Tide Pool', price: 460, color: '#195e62', rough:.2,
@@ -3944,6 +3943,8 @@ SKINS.push(...tourRacers.map(([id,name,n])=>({
     goal:'Win gold in '+n+(n===1?' world.':' different worlds.'),
     draw:(g,w,h)=>racingWrap(g,w,h,id)
   })));
+MarbleGlass.register(SKINS);
+for(const sk of SKINS)if(!sk.award && (paintKits[sk.id]||sk.face))sk.cat='characters';
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -3988,10 +3989,16 @@ const pool = COLORS.map(col => {
   const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .22, metalness: .05, clearcoat: .74, clearcoatRoughness: .17, envMapIntensity: 1.35 });
   mat.emissive = new THREE.Color(col).convertSRGBToLinear(); mat.emissiveIntensity = 0; mat.userData.base = 0;
   const mesh = new THREE.Mesh(marbleGeo, mat); mesh.castShadow = true; mesh.visible = false; scene.add(mesh);
-  return { mesh, color: col, tex };
+  return { mesh, color: col, tex, paint:mat };
 });
 function dressSlot(i, skinId){
-  const p = pool[i], mat = p.mesh.material, sk = skinId && SKIN_BY[skinId];
+  const p=pool[i],sk=skinId && SKIN_BY[skinId];
+  if(sk?.lens){
+    p.glass ||= MarbleGlass.make();
+    p.mesh.material=MarbleGlass.coat(p.glass,sk.lens,curWorld,Quality.tier==='low');
+    return sk.color;
+  }
+  const mat=p.mesh.material=p.paint;
   finishShell(mat);
   if (!sk){
     mat.map = p.tex; mat.emissiveMap = null; mat.metalness = .04; mat.roughness = .045; mat.envMapIntensity = curWorld.id === 'coast' ? 1.35 : 2.15;
@@ -4060,7 +4067,9 @@ const randPerk = () => {const pool=perkPool(); return pool[(Math.random()*pool.l
 // humans: [{slot, name, skin, isMe}] for local setups; list: [[name, skin, human]] when a host sends the line-up
 function createMarbles(humans = [], list = null){
   const names = shuffle(NAMES.slice()); let ni = 0;
-  const botSkins=SKINS.filter(sk=>!tourRacers.some(([id])=>id===sk.id) && !humans.some(h=>h.skin===sk.id) &&
+  const unclaimed=sk=>!humans.some(h=>h.skin===sk.id);
+  const glassSkins=SKINS.filter(sk=>sk.lens && unclaimed(sk));
+  const botSkins=SKINS.filter(sk=>!sk.lens && !tourRacers.some(([id])=>id===sk.id) && unclaimed(sk) &&
     (!sk.festive || Winter.season(Winter.day())));
   return pool.map((p, i) => {
     let name, skin = null, human = false, isPlayer = false;
@@ -4068,7 +4077,12 @@ function createMarbles(humans = [], list = null){
     else {
       const h = humans.find(x => x.slot === i);
       if (h){ name = h.name; skin = h.skin; human = true; isPlayer = !!h.isMe; }
-      else { name = names[ni++ % names.length]; if (botSkins.length && Math.random() < .75) skin = botSkins.splice((Math.random() * botSkins.length) | 0,1)[0].id; }
+      else {
+        name=names[ni++ % names.length];
+        // Mix glass through the grid, leaving enough painted characters for contrast.
+        const options=glassSkins.length && i%5<3 ? glassSkins : botSkins;
+        if(options.length)skin=options.splice(Math.floor(Math.random()*options.length),1)[0].id;
+      }
     }
     if (skin && !SKIN_BY[skin]) skin = 'sunny';
     const color = dressSlot(i, skin);
@@ -4194,7 +4208,7 @@ function setupStage(i, grid){
     m.faceYaw=-2*Math.PI*offset;
     m.mesh.rotation.set(-.32,Math.PI+SA.h+m.faceYaw,0,'YXZ');
     m.rollS=s;m.rollD=d;m.reactUntil=0;m.reaction='';m.mood='';
-    if(m.skin)m.mesh.material.map=skinAsset(m.skin).t;
+    if(sk && !sk.lens)m.mesh.material.map=skinAsset(m.skin).t;
     m.ranBridge=false;m.stormHits=m.loopBits=0;
     m.branch=0; m.sprint=false; m.launched=m.clipped=m.express=false;
     m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; RacePack.reset(m); m.stun = 0; m.broken = false;
@@ -6224,8 +6238,11 @@ document.addEventListener('visibilitychange', () => {
   if (Sfx.ctx){ try { document.hidden ? Sfx.ctx.suspend() : Sfx.ctx.resume(); } catch (e) {} }
 });
 
-/* ---------- Marble previews (2D, used by the shop and lobby) ---------- */
+/* ---------- Marble previews for the shop and lobby ---------- */
 function drawPreview(ctx, id, off, mood='', spin=0){
+  if(SKIN_BY[id]?.lens){
+    paintGlassPreview(ctx,SKIN_BY[id],spin);return;
+  }
   const W = ctx.canvas.width, r = W / 2, src = skinAsset(id,mood).c, sw = src.width / 2, sx = W / sw;
   ctx.clearRect(0, 0, W, W); ctx.save();
   ctx.beginPath(); ctx.arc(r, r, r - 1, 0, Math.PI * 2); ctx.clip();
@@ -6249,29 +6266,100 @@ function drawPreview(ctx, id, off, mood='', spin=0){
 }
 
 /* ---------- Shop ---------- */
-const SKIN_CAT_LABEL = { awards:'TROPHY', classics: 'CLASSIC', solar: 'SOLAR SYSTEM', avatars: 'AVATAR', heroes: 'SUPERHERO' };
+const SKIN_CAT_LABEL = { ...MarbleGlass.categories, characters:'Character', awards:'TROPHY', classics: 'CLASSIC', solar: 'SOLAR SYSTEM', avatars: 'AVATAR', heroes: 'SUPERHERO' };
 let skinSel = 'sunny', skinTab = 'all', pendingSkin = null, previewStart=0;
-function openSkins(){ skinSel = G.skin; pendingSkin = null; skinTab = 'all'; renderSkins(); showScreen('scrSkins'); }
+function openSkins(){
+  skinSel = G.skin; pendingSkin = null; skinTab = 'all';
+  showScreen('scrSkins');
+  $('skinTabs').scrollLeft=0;$('skinGrid').scrollTop=0;
+  renderSkins();
+}
 function selectSkinTab(next){
   pendingSkin = null;
-  skinTab = next;
+  skinTab = next;$('skinGrid').scrollTop=0;
   if (next === 'owned' && !G.owned.includes(skinSel)) skinSel = G.skin;
-  else if (next !== 'all' && next !== 'owned'){
+  else if (next !== 'all' && next !== 'owned' && next!=='powers'){
     const firstInCat = SKINS.find(s => s.cat === next);
     if (firstInCat && (SKIN_BY[skinSel]?.cat !== next)) skinSel = firstInCat.id;
   }
   renderSkins();
+  $('skinTabs').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'nearest',block:'nearest'});
 }
 for (const btn of $('skinTabs').querySelectorAll('button[data-tab]')){
   btn.addEventListener('click', () => selectSkinTab(btn.dataset.tab));
 }
+// Static inventory icons use a small reusable offscreen target. For the
+// turntable copy a scissored view of the hidden race canvas directly to the
+// preview. No second WebGL context and no pixel readback during animation.
+let studio;
+const icons=new Map(),viewSize=112;
+const turn={id:null,angle:0,tilt:0,auto:true,last:-1};
+function paintGlassPreview(ctx,sk,spin){
+  const live=ctx.canvas.id==='skinBig';
+  const size=ctx.canvas.width;
+  ctx.clearRect(0,0,size,size);
+  if(!live && icons.has(sk.id)){
+    ctx.drawImage(icons.get(sk.id),0,0,size,size);return;
+  }
+  if(!studio){
+    const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(29,1,.1,12);
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(1,52,36),MarbleGlass.make());
+    cam.position.set(0,0,-4.05);cam.lookAt(0,0,0);
+    scene.add(orb);
+    const target=new THREE.WebGLRenderTarget(viewSize,viewSize,{encoding:THREE.sRGBEncoding});
+    studio={scene,cam,orb,target,viewport:new THREE.Vector4(),clip:new THREE.Vector4()};
+  }
+  const {scene,cam,orb,target,viewport,clip}=studio;
+  if(studio.id!==sk.id){
+    MarbleGlass.coat(orb.material,sk.lens,WORLD_BY.coast,false);
+    studio.id=sk.id;
+  }
+  orb.rotation.set(-.36+(live?turn.tilt:0),.22+spin*Math.PI*2,-.58,'XYZ');
+  if(live){
+    const side=Math.min(size,renderer.domElement.width,renderer.domElement.height);
+    const units=side/renderer.getPixelRatio(),scissor=renderer.getScissorTest();
+    renderer.getViewport(viewport);renderer.getScissor(clip);
+    renderer.setViewport(0,0,units,units);renderer.setScissor(0,0,units,units);renderer.setScissorTest(true);
+    renderer.render(scene,cam);
+    renderer.setViewport(viewport);renderer.setScissor(clip);renderer.setScissorTest(scissor);
+    ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size*.493,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(renderer.domElement,0,renderer.domElement.height-side,side,side,0,0,size,size);ctx.restore();
+  }else{
+    const old=renderer.getRenderTarget(),n=viewSize;
+    renderer.setRenderTarget(target);renderer.render(scene,cam);
+    const bytes=new Uint8Array(n*n*4);
+    renderer.readRenderTargetPixels(target,0,0,n,n,bytes);renderer.setRenderTarget(old);
+    const c=document.createElement('canvas');c.width=c.height=n;
+    const image=new ImageData(n,n);
+    for(let i=0;i<n;i++)image.data.set(bytes.subarray(i*n*4,(i+1)*n*4),(n-i-1)*n*4);
+    c.getContext('2d').putImageData(image,0,0);
+    icons.set(sk.id,c);ctx.drawImage(c,0,0,size,size);
+  }
+}
+const globe=$('skinBig');
+globe.addEventListener('pointerdown',e=>{
+  if(turn.id!==null)return;
+  globe.setPointerCapture(e.pointerId);
+  Object.assign(turn,{id:e.pointerId,auto:false,x:e.clientX,y:e.clientY});
+});
+globe.addEventListener('pointermove',e=>{
+  if(turn.id!==e.pointerId)return;
+  const w=globe.clientWidth || 1;
+  turn.angle-=(e.clientX-turn.x)/(2*w);
+  turn.tilt=clamp(turn.tilt+(e.clientY-turn.y)*3/w,-1.45,1.45);
+  turn.x=e.clientX;turn.y=e.clientY;turn.last=null;
+});
+globe.addEventListener('lostpointercapture',()=>{turn.id=null;});
 function drawGaragePreview(now){
-  // Hold the front view for inspection, then rotate the entire wrap together.
-  const u=REDUCE_MOTION?0:clamp(((now-previewStart)%6300-2050)/4250,0,1);
-  drawPreview($('skinBig').getContext('2d'),skinSel,40,'',u*u*(3-2*u));
+  const u=REDUCE_MOTION?0:clamp(((now-previewStart)%6900-1600)/5300,0,1);
+  if(turn.auto)turn.angle=u*u*(3-2*u);
+  if(turn.last===turn.angle || (turn.auto && now-turn.time<48))return;
+  turn.last=turn.angle;turn.time=now;
+  drawPreview(globe.getContext('2d'),skinSel,40,'',turn.angle);
 }
 function renderSkins(){
   previewStart=performance.now();
+  Object.assign(turn,{angle:0,tilt:0,last:-1,time:0,auto:true,id:null});
   $('shopCoins').textContent = G.coins;
   const available=SKINS.filter(sk=>!sk.festive || festiveLive || G.owned.includes(sk.id));
   $('skinCount').textContent = G.owned.length + ' / ' + available.length;
@@ -6290,7 +6378,8 @@ function renderSkins(){
   }
   const grid = $('skinGrid'), y = grid.scrollTop;
   grid.innerHTML = '';
-  for (const sk of available.sort((a,b)=>Number(!!b.award)-Number(!!a.award)||a.price-b.price)){
+  const group=sk=>sk.lens?sk.lens.kind:sk.cat==='characters'?6:sk.award?7:8;
+  for (const sk of available.sort((a,b)=>group(a)-group(b)||a.price-b.price)){
     const owned = G.owned.includes(sk.id), equipped = sk.id === G.skin;
     if (skinTab === 'owned' && !owned) continue;
     if (skinTab !== 'all' && skinTab !== 'owned' && sk.cat !== skinTab) continue;
@@ -6308,12 +6397,17 @@ function renderSkins(){
     grid.appendChild(b);
   }
   grid.scrollTop = y;
+  if(skinTab==='all' && skinSel===G.skin && !y){
+    const eq=grid.querySelector('.eq');
+    if(eq && grid.clientHeight && eq.getBoundingClientRect().bottom>grid.getBoundingClientRect().bottom)
+      grid.scrollTop=eq.getBoundingClientRect().top-grid.getBoundingClientRect().top;
+  }
   const sk = SKIN_BY[skinSel], owned = G.owned.includes(sk.id), act = $('skinAct');
   const confirm = pendingSkin === sk.id && !owned && G.coins >= sk.price;
   $('skinConfirm').hidden = !confirm;
   act.hidden = confirm;
   $('skinName').textContent = sk.name;
-  const catEl = $('skinCat'); if (catEl) catEl.textContent = sk.award || SKIN_CAT_LABEL[sk.cat] || 'CLASSIC';
+  const catEl = $('skinCat'); if (catEl) catEl.textContent = (sk.award || SKIN_CAT_LABEL[sk.cat] || 'CLASSIC').toUpperCase();
   if (confirm){
     $('skinBalancePreview').textContent = G.coins + ' − ' + sk.price + ' = ' + (G.coins - sk.price) + ' coins left';
     $('skinBuy').textContent = 'Buy ' + sk.name;
@@ -7060,7 +7154,7 @@ function resetProgress(){
   G.stats = { wins: 0, best: 0, played: 0 };
   G.xp = 0; G.stars = {};
   G.owned = FREE_SKINS.slice();
-  if (!G.owned.includes(G.skin)) G.skin = 'sunny';
+  if (!G.owned.includes(G.skin)) G.skin = 'sunburst';
   G.world = 'coast';
   CG.save('rollout_coins', '0');
   CG.save('rollout_stats', JSON.stringify(G.stats));
@@ -7461,7 +7555,10 @@ function syncMeshes(dt){
     let glow = (mesh.material.userData.base || 0) + Math.max(0, m.glow) * .34 + (m.onPad ? .14 : 0);
     if (m.isPlayer && G.mode !== 'attract') glow += .06;
     if(m.shield || m.shot || m.broken)glow+=.35;
-    mesh.material.emissiveIntensity = glow;
+    if(mesh.material.isShaderMaterial){
+      const u=mesh.material.uniforms;
+      u.energy.value=glow;u.alpha.value=mesh.material.opacity;u.economy.value=Quality.tier==='low';
+    }else mesh.material.emissiveIntensity=glow;
     if (m.fx && !m.isPlayer && G.mode === 'solo') m.fx = 0;
     if (m.fx){ FX.burst(px, py, pz, m.fx > .7 ? 14 : 8, 1.3 + m.fx * 2, m.fx > .7 ? 3.2 : 1.8); m.fx = 0; }
     // Project on the sloping deck even on Low, where shadow maps are off.
@@ -8027,6 +8124,11 @@ function posterSetup(which){
   load('rollout_stats', v => Object.assign(G.stats, JSON.parse(v)));
   load('rollout_coins', v => G.coins = Math.max(0, parseInt(v, 10) || 0));
   load('rollout_owned', v => { const o = JSON.parse(v); if (Array.isArray(o)) G.owned = [...new Set([...FREE_SKINS, ...o.filter(id => SKIN_BY[id])])]; });
+  // Before Sunburst, a player who never visited Garage had no equipped key.
+  // Keep their original Sunny. Pin the new default on first use for later boots.
+  if(!CG.load('rollout_skin') && !['rollout_coach','rollout_name','rollout_stats','rollout_owned','rollout_world','rollout_prog'].some(k=>CG.load(k)!=null)){
+    G.skin='sunburst';CG.save('rollout_skin',G.skin);
+  }
   load('rollout_skin', v => { if (SKIN_BY[v] && G.owned.includes(v)) G.skin = v; });
   load('rollout_name', v => G.name = cleanName(v));
   load('rollout_prog', v => { const o = JSON.parse(v); G.xp = Math.max(0, +o.xp || 0); if (o.stars && typeof o.stars === 'object') G.stars = o.stars; });

@@ -13,6 +13,14 @@ On a new save, drag to steer, swipe up over the double hurdle, double-tap to das
 
 Run `node scripts/build.mjs`, then `python scripts/touch-flow.py` with Playwright and Chromium installed to drive the lesson and a seeded knockout with touch events. Set `CHROME_BIN` to a local Chromium path if needed. On CPU-only runners, `SPARSE_DRAW=1` skips intermediate renders and is unsuitable for measuring performance.
 
+## Marble collection
+
+New players start with Sunburst. Returning players keep their equipped marble, including Sunny on older saves without an equipped key. Swipe through the category row in **Garage**, drag a marble to turn it, and use **Owned** to switch back to a favourite. Coins only buy cosmetics. Reef Glass, Galaxy, Lava and Gold keep their IDs and prices.
+
+The six material families in `glass.js` share a shader. It traces a ray through a unit sphere and approximates the surroundings from each world's sky and road colours. Low uses six samples for the ribbons instead of eleven. The Garage shares the race renderer and caches icons. Character artwork remains attached to the rolling shell.
+
+After a build, run `node scripts/preview.mjs /tmp/rollout.html` and `python scripts/test-glass.py /tmp/rollout.html` with Playwright to check old and new saves, touch rotation, purchase and equipment across reloads.
+
 ## Championship
 
 Open **Profile**, tap a cup and race that world. Qualifying earns bronze, reaching the final earns silver, and a win earns gold. Previous cups count. Win gold in 1, 5 or 15 different worlds to earn Surge, Flare and Halo respectively. Find them in **Garage → Awards**. The same characters race as a shortcut hunter, a sprinter and a defensive driver. Equipping their paint never changes your stats.

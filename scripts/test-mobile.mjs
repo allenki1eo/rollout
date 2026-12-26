@@ -265,7 +265,7 @@ try {
   await evalJson("document.getElementById('skinAct').click();document.getElementById('skinBuy').click();document.getElementById('skinBuy').click();true");
   assert(await evalJson("window.__rollout.snap().coins===70 && localStorage.getItem('rollout_skin')!=='reef' && JSON.parse(localStorage.getItem('rollout_owned')).includes('reef')"), 'purchase once, equip separately');
   await evalJson("document.getElementById('skinOwned').click();document.getElementById('skinAct').click();true");
-  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===7"), 'equip and owned filter persist');
+  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===8 && !!document.querySelector('[data-skin=sunburst]')"), 'equip and owned filter persist');
   await shot('rollout-garage-mobile.png');
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');
