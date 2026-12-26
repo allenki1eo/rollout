@@ -19,12 +19,12 @@
 .garage-tabs button{min-height:45px;padding:4px 6px;font-size:14px;color:var(--muted);border:0;border-bottom:3px solid transparent;background:none;cursor:pointer}
 .garage-tabs button[aria-pressed=true]{border-bottom-color:var(--signal);color:white}
 .garage-tabs b{font-size:11px;font-weight:600}
-.skin-grid{grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:4px;max-height:min(53dvh,412px);padding:4px;scrollbar-color:#8594a0 transparent}
+.skin-grid{grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:4px;max-height:none;height:min(53dvh,412px);padding:4px;scrollbar-color:#8594a0 transparent}
 .skin,.skin.sel{background:none;box-shadow:none;padding:8px 0;border-radius:4px;gap:3px}
 .skin.sel{background:var(--ink-2);box-shadow:inset 0 0 0 1px var(--signal)}
 .skin canvas,.skin.locked canvas{opacity:1;filter:none;width:52px;height:52px}
 .skin span,.skin.locked span{display:block;color:white;text-align:center;line-height:1.12;font-size:13px;white-space:normal}
-.skin small{color:var(--muted);font-size:10px;font-weight:600}
+.skin small{color:var(--muted);font-size:11px;font-weight:600}
 .skin.eq small{color:var(--mint)}
 .skin.eq span::after{content:none}
 .shop .actions{margin-top:5px}
@@ -42,15 +42,15 @@
   .shop-preview{display:grid;grid-template-columns:34% 1fr;gap:15px;min-height:115px;text-align:left}
   .shop-preview canvas{width:100%;height:auto;max-width:145px}
   .garage-selection{justify-items:start}
-  .skin-grid{max-height:min(43dvh,390px);grid-template-columns:repeat(3,minmax(0,1fr))}
+  .skin-grid{height:min(43dvh,390px);grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-height:650px) and (orientation:portrait){.skin-grid{max-height:34dvh}.garage-intro{display:none}}
+@media(max-height:650px) and (orientation:portrait){.skin-grid{height:34dvh}.garage-intro{display:none}}
 @media(max-height:520px) and (orientation:landscape){
  .shop-body{grid-template-columns:180px 1fr;margin:3px 0}
  .garage-intro,.shop-head .garage-overline{display:none}
  .shop-head h2{font-size:26px}
  .shop-preview canvas{width:76px;height:76px}
- .skin-grid{max-height:46dvh}
+ .skin-grid{height:46dvh}
  .shop .actions{margin:0}
  #scrSkins .shop{padding-block:8px}
 }
@@ -91,8 +91,8 @@
 [data-world="foundry"]{--art:url('art/worlds/foundry.webp')}
 :is([data-world="observatory"],[data-world="rooftops"],[data-world="zen"],[data-world="foundry"]) .world-art .wicon{display:none}
 .garage-catalog{min-width:0}
-#skinTabs{gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
-#skinTabs button{flex:none}
+#skinTabs{justify-content:flex-start;overscroll-behavior-x:contain;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#skinTabs button{flex:none;white-space:nowrap;padding-inline:9px}
 .garage-cat-badge{font-size:11px;font-style:normal;letter-spacing:.08em;color:var(--mint)}
 
 /* Keep both drives within the original action row. */
@@ -190,3 +190,5 @@
 .garage-tabs button{white-space:nowrap;flex-shrink:0}
 #skinGrid .skin[data-skin]:is([data-skin=kito],[data-skin=mako],[data-skin=pip],[data-skin=relay]) small{color:var(--signal)}
 .new-award{display:block;color:var(--mint);font-size:15px;margin-top:4px}
+#skinBig{touch-action:none;cursor:grab}
+#skinBig:active{cursor:grabbing}
