@@ -7,6 +7,12 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## First race and practice
+
+On a new save, drag to steer, swipe up over the double hurdle, double-tap to dash and swipe down to brake. Practice waits for each input. Tap **Race now** to skip. The field starts together, with the full dash charge and no rewards from practice. Replay from **How to play → Try the tutorial** on any save. This runs on Coral Coast and keeps your selected world for later.
+
+Run `node scripts/build.mjs`, then `python scripts/touch-flow.py` with Playwright and Chromium installed to drive the lesson and a seeded knockout with touch events. Set `CHROME_BIN` to a local Chromium path if needed. On CPU-only runners, `SPARSE_DRAW=1` skips intermediate renders and is unsuitable for measuring performance.
+
 ## Tabletop racing and Zen
 
 - In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. All four heats have extra sections, with longer combinations in the last two heats.

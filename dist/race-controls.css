@@ -94,3 +94,46 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 @keyframes teachDouble{0%,30%,60%,100%{transform:scale(1)}15%,45%{transform:scale(.48);background:var(--signal)}}
 @media(orientation:landscape) and (max-height:520px){.touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 7px)}}
 @media(prefers-reduced-motion:reduce){.touch #swipeGuide{display:none}}
+
+/* Hands-on practice. Prompts sit outside the landing line and pass drags
+   through to the same canvas that handles racing. */
+#app.demonstrating #lessonLabel{
+  top:calc(env(safe-area-inset-top,0px) + 14px);font-size:17px;padding:7px 13px 11px;
+  letter-spacing:.055em;line-height:1.2;overflow:hidden;background:#102339ed;
+}
+#lessonCount{margin-left:24px;color:#ffcf48;font:inherit;font-variant-numeric:tabular-nums}
+#lessonLabel i{position:absolute;inset:auto 0 0;height:4px;background:#ffffff35}
+#lessonLabel i:after{content:'';display:block;background:#5ce7cd;width:var(--progress);height:100%;transition:width .22s}
+#app.demonstrating #hud.on ~ #coach{
+  background:#102339f5;border-radius:9px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+  left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);padding:3px 5px;pointer-events:none;
+  box-shadow:0 4px 12px #00112542
+}
+#app.demonstrating #coach .coach-card{padding:7px 10px;min-width:0}
+#app.demonstrating #coachTitle{font-size:20px;letter-spacing:.015em;color:#ffcf48;line-height:1.1}
+#app.demonstrating #coachText{color:#f1f6ff;line-height:1.2;font:600 14px/1.22 Barlow,sans-serif;margin-top:3px}
+#app.demonstrating #coach #coachSkip{color:#fff;border-left:1px solid #ffffff52;min-height:46px;padding:6px 10px;white-space:nowrap;font-size:14px;pointer-events:auto}
+#app.demonstrating #coach.passed #coachTitle{color:#6df4d9}
+#app.demonstrating #coach.passed #coachKeys,#coach.passed #swipeGuide i{display:none}
+#app.demonstrating #coach.passed #swipeGuide:before{
+  width:12px;height:23px;background:none;border:solid #6df4d9;border-width:0 4px 4px 0;transform:rotate(42deg);border-radius:0
+}
+@media(max-width:370px){
+  #app.demonstrating #coachTitle{font-size:17px}
+  #app.demonstrating #coach .coach-card{padding-inline:6px}
+  #app.demonstrating #coach #coachSkip{padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #app.demonstrating #hud.on ~ #coach{left:calc(env(safe-area-inset-left,0px) + 10px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  #app.demonstrating #lessonLabel{top:calc(env(safe-area-inset-top,0px) + 6px)}
+}
+@media(prefers-reduced-motion:reduce){#lessonLabel i:after{transition:none}}
+
+/* Keep the replay action and basic inputs above the longer race reference. */
+#scrHow .actions{margin:16px 0;gap:8px}
+#scrHow .btn{padding-inline:14px}
+.quick-guide{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;text-align:left;font-size:16px;line-height:1.3}
+.quick-guide dt{font:var(--race);font-size:19px;text-transform:uppercase;color:var(--mint)}
+#moreTips{text-align:left;margin-top:16px;border-top:1px solid var(--line)}
+#moreTips summary{cursor:pointer;color:var(--signal);padding:14px 0;min-height:44px}
+#moreTips .how{margin-top:4px}
