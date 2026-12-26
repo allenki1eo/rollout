@@ -200,6 +200,8 @@ try {
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
   assert(routes === 60, '60 valid authored heats and multiplayer generator unchanged');
+  await waitSnap(s => s.coach === 'steer', 'practice is ready');
+  await evalJson("document.getElementById('coachSkip').click();true");
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const tap = () => Promise.all([
@@ -207,7 +209,6 @@ try {
     page.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
   ]);
   await waitSnap(s=>s.accel && s.s>before.s,'automatic touch acceleration');
-  await evalJson("document.getElementById('coachSkip').click();true");
   await shot('rollout-race-mobile.png');
 
   await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_world','toy'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");

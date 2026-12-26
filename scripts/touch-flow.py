@@ -21,12 +21,15 @@ async def run(pw):
         args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
     page = await browser.new_page(viewport={"width": 360, "height": 740},
                             has_touch=True, is_mobile=True)
+    # Repeatable grid and opening layout. Use the normal game and physics.
+    await page.add_init_script("let rSeed=4242; Math.random=()=>((rSeed=Math.imul(1664525,rSeed)+1013904223>>>0)/4294967296)")
     errors = []
     def report_error(error):
         errors.append(str(error))
         print(error.stack)
 
     page.on("pageerror", report_error)
+    page.on("console", lambda m: errors.append(m.text[:200]) if "shader error" in m.text else None)
     await page.route("**/*crazygames.com/**", lambda route: route.abort())
     page.set_default_timeout(60000)
     if os.getenv('SPARSE_DRAW'):
@@ -39,9 +42,6 @@ async def run(pw):
             await route.fulfill(response=res,body=html)
         await page.route("**/*?debug=1",sparse)
     await page.goto(f"http://127.0.0.1:{server.server_port}/?debug=1")
-    await page.wait_for_function("document.querySelector('.demonstrating #coach[data-action=jump]')")
-    await page.screenshot(path=output/'demo.png')
-    await page.wait_for_function("window.__rollout?.snap().state === 'race'")
     cdp = await page.context.new_cdp_session(page)
 
     async def send(kind, *points):
@@ -56,6 +56,33 @@ async def run(pw):
     async def wait(expr):
         await page.wait_for_function("() => {const s=__rollout.snap();return "+expr+"}")
 
+    async def practice_step(action):
+        await page.wait_for_selector(f".demonstrating #coach[data-action={action}]:not(.passed)")
+        snap = await state()
+        assert snap['state']=='countdown' and snap['coins']==0 and snap['dashT']==0
+        assert snap['coach']==action and snap['jumps']==0
+        assert not await page.evaluate("localStorage.rollout_coach")
+
+    async def stroke(x,y):
+        await send("Start",dict(x=96,y=474,id=1))
+        await send("Move",dict(x=x,y=y,id=1))
+        await send("End")
+
+    await practice_step("steer")
+    await stroke(96,380) # an early jump cannot spend a race input or skip steering
+    await practice_step("steer")
+    await stroke(144,474)
+    await practice_step("jump")
+    await shot("demo")
+    await stroke(96,375)
+    await practice_step("dash")
+    tap_point=dict(x=238,y=430,id=2)
+    await asyncio.gather(send("Start",tap_point),send("End"),send("Start",tap_point),send("End"))
+    await practice_step("go")
+    await stroke(96,561)
+    await wait("s.state==='race' && !s.coaching")
+    assert await page.evaluate("localStorage.rollout_coach==='1'")
+    print("PASS all four practice gestures, no race inputs or rewards spent")
     assert (await state())["route"] == "Breakwater" and (await state())["racers"] == 30
     print("New player", await state())
     pad = dict(x=90,y=510,id=1)
@@ -94,7 +121,7 @@ async def run(pw):
             raise AssertionError(("knocked out",snap))
         if snap["s"]//25!=last:
             uses=max(uses,await page.evaluate('window.__rollout.targets().reduce((n,t)=>n+t.used,0)'))
-            print("Racing",round(snap["s"]),uses,"rival powers")
+            print("Racing",round(snap["s"]),uses,"rival powers",snap["d"],snap["jumps"],snap["vs"],snap["cue"])
             last=snap["s"]//25
         if snap["state"]=="race":
             # Stay off the divider, then centre for the jump. Read the actual HUD.
@@ -105,15 +132,17 @@ async def run(pw):
             offset=max(-44,min(44,(target-snap["d"])*22))
             steer=dict(pad,x=pad["x"]+offset)
             await send("Move",steer)
-            if cue.startswith("Jump") and int(cue.split()[-2])<=6 and snap["grounded"] and snap["s"]>lastJump+8:
+            is_hurdle=cue.startswith(("Jump","Double hurdle","Reef break","Gate","Pegs","Bumpers"))
+            takeoff=is_hurdle and cue.endswith(" m") and int(cue.split()[-2])<=max(5,snap["vs"]*.38)
+            if (takeoff or "Jump!" in cue or snap["vs"]<5) and snap["grounded"] and snap["s"]>lastJump+8:
                 lastJump=snap["s"]
                 await flick_up(steer)
-            elif snap["dashT"]==0 and snap["vs"]<18:
+            elif snap["dashT"]<=0 and snap["grounded"] and not is_hurdle:
                 await dash(steer)
         await page.wait_for_timeout(55)
     await send("End")
     assert (await state())["state"]=="perk", await state()
-    print("Qualified",uses,"rival powers",await state())
+    print("Qualified. Rival power uses =",uses,await state())
     assert uses>0
     await shot("through")
     await page.tap("#perkList button:first-child")
