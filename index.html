@@ -429,7 +429,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 </head>
 <body>
 <div id="app">
-  <button id="photoFinish" type="button" hidden aria-label="Slow motion photo finish. Tap to skip"><canvas width="720" height="372"></canvas></button>
+  <button id="photoFinish" type="button" hidden aria-label="Slow motion photo finish. Tap to skip"><span id="photoTitle"></span><span id="photoGap"></span><small>Tap to skip</small></button>
   <div id="speedLines" aria-hidden="true"></div>
   <div class="hud" id="hud">
     <div class="hud-top">
@@ -579,9 +579,11 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       </div>
       <div id="pfProg"></div>
       <section class="cupShelf"><h3 id="cupTitle"></h3>
+        <div id="tourProgress"></div>
         <div id="cups"></div><p id="cupNote">Win the final to take home gold.</p>
+        <button class="btn" id="tourRace" type="button"></button>
       </section>
-      <div class="actions"><button class="btn ghost" id="btnProfileBack" type="button">Done</button></div>
+      <div class="actions"><button class="btn ghost" id="btnProfileBack"  type="button">Done</button></div>
     </div>
   </section>
 
@@ -594,6 +596,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div class="world-card" id="worldCard"><div class="world-art" aria-hidden="true"><span class="wicon" id="wIcon">🧸</span></div><div class="world-copy"><strong id="wName">Toy Box</strong><small id="wInfo"></small></div></div>
         <button class="icon-btn arrow" id="wNext" type="button" aria-label="Next world">›</button>
       </div>
+      <p id="tourPreview"></p>
       <ol class="heat-list" id="heatList" aria-label="Solo heat order"></ol>
       <label id="raceBest" hidden><input type="checkbox" id="bestToggle"> Race my ghost <small>Same course</small></label>
       <div class="actions">
@@ -728,7 +731,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <section class="screen dim" id="scrSkins">
     <div class="panel shop">
       <div class="shop-head"><div><p class="garage-overline">COLLECTION</p><h2>Garage</h2></div><span class="coinpill" aria-label="Race coin balance"><i class="coin"></i><b id="shopCoins">0</b></span></div>
-      <p class="garage-intro">Win four racers in Awards. All marbles handle the same.</p>
+      <p class="garage-intro">Win seven racers in Awards. All marbles handle the same.</p>
       <div class="shop-body">
         <div class="shop-preview">
           <canvas id="skinBig" width="360" height="360" aria-hidden="true"></canvas>
@@ -2599,7 +2602,7 @@ function rotateZenHazards(tr){
   }
 }
 
-function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false){
+function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const banks = authored && W.id==='coast' ? [] : null, paddles=[];
@@ -2938,7 +2941,10 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
         leg++;
       }
     }
-    if(route && stage===3 && !trial){
+    if(tour && route && stage>0 && !trial){
+      hwT=baseHW+.54;straight(15);
+      WorldObstacles.encounter(W.id,stage,sNow(),hwT,rnd,straight,gemLine,machines,pads);
+    }else if(route && stage===3 && !trial){
       hwT=baseHW+.54;
       straight(15);
       WorldObstacles.showdown(W.id,sNow(),hwT,rnd,straight,gemLine,machines,pads);
@@ -2957,7 +2963,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    ...(events.length ? {events} : {}),
+    tour, ...(events.length ? {events} : {}),
     ...(banks ? {banks,paddles} : {}), ...(split ? {split} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
@@ -3394,12 +3400,14 @@ function vwave(g, h, col, x0, amp, lw, ph = 0, freq = 3){
   g.stroke();
 }
 
-// A rolling lacquer shell with a self-leveling visor. Paint the same lens on
-// the Garage portrait and the race sphere, without another mesh or draw call.
+// Bake the artwork into the sphere UVs. Only lighting lives in view space.
 const paintKits={
   sunny:['#ffbd16','#f2640c','#fff4bf','#152442','#28edff'],
   ocean:['#128eff','#4344dc','#aafff4','#082b51','#abff55'],
-  cherry:['#ff3654','#ac1358','#ffe5bd','#360f3e','#ffbd38']
+  cherry:['#ff3654','#ac1358','#ffe5bd','#360f3e','#ffbd38'],
+  surge:['#1ddcb1','#06596e','#f4ffbb','#11283f','#ffbf44'],
+  flare:['#ff7540','#ac2046','#fee9bc','#2d1632','#ffe268'],
+  halo:['#8259f3','#301565','#ffd982','#150d36','#86fff6']
 };
 function racingWrap(g,w,h,id){
   const [coat,shade,trim,ink]=paintKits[id];
@@ -3407,16 +3415,27 @@ function racingWrap(g,w,h,id){
   base.addColorStop(0,shade);base.addColorStop(.32,coat);
   base.addColorStop(.68,coat);base.addColorStop(1,shade);
   g.fillStyle=base;g.fillRect(0,0,w,h);
-  // Paired pinstripes continue across the seam, with a different rhythm per shell.
-  const cycles=id==='ocean'?6:id==='cherry'?2:4;
+  // Thin streams of pigment under the clear coat. The harmonics meet at the seam.
+  const phase=Object.keys(paintKits).indexOf(id)*1.53;
+  g.save();g.scale(w/512,h/256);
   for(const sign of [-1,1]){
-    const y=h*(.5+sign*.245);
-    wave(g,w,shade,13,y,17,0,cycles);
-    wave(g,w,trim,13,y,12,0,cycles);
-    wave(g,w,ink,13,y,6,0,cycles);
+    for(let i=0;i<52;i++){
+      const u=i/51;
+      g.beginPath();
+      for(let x=0;x<=512;x+=2){
+        const a=x*Math.PI/256+phase;
+        const v=14*Math.sin(2*a+.44*u)+7*Math.sin(5*a-2*u)+5*Math.sin(a);
+        const y=128+sign*(42+48*u+v*(.45+u*.66));
+        g.lineTo(x,y);
+      }
+      g.globalAlpha=.14+.45*Math.pow(Math.cos(3*u),6);
+      g.strokeStyle=i===13||i===36?ink:i%7===0||i<8?trim:i<28?shade:coat;
+      g.lineWidth=i===13?4:1.8;g.stroke();
+    }
   }
+  g.restore();
 }
-function visorArt(id){
+function visorArt(id,mood){
   const [,shade,trim,ink,eyes]=paintKits[id];
   const c=document.createElement('canvas');c.width=c.height=256;
   const g=c.getContext('2d');
@@ -3439,9 +3458,16 @@ function visorArt(id){
   g.fillStyle=lens;g.fill();
   for(const s of [-1,1]){
     g.save();g.translate(s*40,0);g.rotate(s*(id==='sunny'?.12:-.14));
-    if(id==='cherry'){
+    if(mood==='hit'){
+      g.strokeStyle=eyes;g.lineWidth=8;g.lineCap='round';g.beginPath();
+      g.moveTo(-13,-14);g.lineTo(13,14);g.moveTo(13,-14);g.lineTo(-13,14);g.stroke();
+    }else if(mood==='air'){
+      oval(0,0,22,28,'white');oval(-3,-5,10,14,ink);oval(-6,-10,4,5,eyes);
+    }else if(mood==='cheer'||(!mood && id==='cherry')){
       g.beginPath();g.arc(0,9,16,Math.PI+.18,Math.PI*2-.18);
       g.strokeStyle=eyes;g.lineWidth=11;g.lineCap='round';g.stroke();
+    }else if(id==='flare'||id==='halo'){
+      oval(0,0,23,10,eyes,-s*.42);oval(0,0,6,9,ink);
     }else{
       oval(0,0,17,27,eyes);
       oval(0,-5,12,20,'#fbffff');
@@ -3452,47 +3478,65 @@ function visorArt(id){
     oval(s*78,18,7,2.5,eyes,-s*.3);
   }
   g.lineCap='round';g.beginPath();
-  g.moveTo(-19,63);g.quadraticCurveTo(0,82,23,58);
+  if(mood==='air')g.ellipse(0,68,9,12,0,0,Math.PI*2);
+  else if(mood==='hit'){g.moveTo(-20,68);g.lineTo(-8,61);g.lineTo(8,69);g.lineTo(20,61);}
+  else {g.moveTo(-19,63);g.quadraticCurveTo(0,mood==='cheer'?94:82,23,58);}
   g.strokeStyle=trim;g.lineWidth=14;g.stroke();
   g.strokeStyle=ink;g.lineWidth=8;g.stroke();
   oval(-51,-35,19,3,'#ffffffa8',-.14);
-  return new THREE.CanvasTexture(c);
-}
-function finishShell(mat,sk){
-  const lens=sk && skinAsset(sk.id).visor;
-  // Two shared programs. Changing a skin on a pooled racer must also
-  // replace its sampler, including when the next racer has no visor.
-  const visor=mat.userData.visor ||= {value:null};
-  visor.value=lens || null;
-  mat.customProgramCacheKey=()=>lens?'racer-visor':'racer-glass';
-  mat.onBeforeCompile=shader=>{
-    if(lens){
-      shader.uniforms.racerLens=visor;
-      shader.fragmentShader='uniform sampler2D racerLens;\n'+shader.fragmentShader;
+  if(['surge','flare','halo'].includes(id)){
+    // Fin, flame and crown crests distinguish the championship racers.
+    g.fillStyle=trim;
+    for(let k=-1;k<=1;k++){
+      g.beginPath();g.moveTo(k*25-14,-52);g.lineTo(k*25+(id==='surge'?23:0),-98+Math.abs(k)*17);
+      g.lineTo(k*25+14,-52);g.fill();
+      if(id==='halo')oval(k*25,-98+Math.abs(k)*17,7,7,eyes);
     }
+  }
+  return c;
+}
+function finishShell(mat){
+  mat.clearcoat=.92;mat.clearcoatRoughness=.105;
+  mat.customProgramCacheKey=()=>'polished-glass';
+  mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-      // Local screen-space normal, corrected for off-axis perspective.
-      vec3 viewDir=normalize(vViewPosition);
-      vec3 across=normalize(cross(vec3(0.,1.,0.),viewDir));
-      vec2 face=vec2(dot(normal,across),dot(normal,cross(viewDir,across)));
-      float facing=max(0.,dot(viewDir,normal));
-      ${lens?`
-      vec4 mask=texture2D(racerLens,face*.5+.5);
-      vec3 tint=sRGBToLinear(mask).rgb*(.56+.50*facing+.22*face.y);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,tint,mask.a);
-      `:''}
-      // A cool edge reflection, warm bounce underneath and one broad softbox.
-      float rim=1.-facing;
-      gl_FragColor.rgb+=rim*rim*mix(vec3(.30,.125,.055),vec3(.36,.64,.83),.5+.5*face.y);
-      vec2 spotOffset=face-vec2(-.36,.61);
-      vec2 uv=vec2(spotOffset.x-.45*spotOffset.y,spotOffset.y+.45*spotOffset.x)*vec2(3.9,11.);
-      gl_FragColor.rgb+=.88*(1.-smoothstep(.50,1.15,dot(uv,uv)));
+      vec3 eyeDir=normalize(vViewPosition);
+      float nv=clamp(dot(eyeDir,normal),0.,1.);
+      float edge=1.-nv;
+      vec3 reflection=reflect(-eyeDir,normal);
+      float sky=smoothstep(-.18,.28,reflection.y);
+      vec3 bounce=mix(vec3(.32,.15,.065),vec3(.44,.67,.94),sky);
+      // Dielectric rim, a darker inner edge and a small transmitted caustic.
+      float fresnel=.034+.966*pow(edge,5.);
+      gl_FragColor.rgb*=1.-.52*edge*edge;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,bounce,fresnel);
+      float caustic=max(0.,dot(normal,normalize(vec3(.26,-.80,.52))));
+      gl_FragColor.rgb+=pow(caustic,38.)*(.18+gl_FragColor.rgb*.42);
+      vec3 lightDir=normalize(vec3(-.54,.78,.31));
+      float glint=max(0.,dot(reflection,lightDir));
+      gl_FragColor.rgb+=vec3(.95,.98,1.)*(.29*pow(glint,14.)+1.35*pow(glint,120.));
       #include <tonemapping_fragment>`);
   };
 }
+const tourRacers=[
+  ['surge','Surge',1,'Scout','dives for shortcuts'],
+  ['flare','Flare',5,'Sprinter','attacks on straights'],
+  ['halo','Halo',15,'Guard','saves a shield for traffic']
+];
+function cupCount(){
+  return WORLDS.filter(w=>G.stars[w.id]===3).length;
+}
+function claimTour(){
+  const gold=cupCount(),wins=[];
+  for(const [id,name,n] of tourRacers)if(gold>=n && !G.owned.includes(id)){
+    G.owned.push(id);wins.push({id,name});
+  }
+  if(wins.length)CG.save('rollout_owned',JSON.stringify(G.owned));
+  return wins;
+}
 // Every skin is drawn as a 2:1 wrap-around texture, so the same canvas paints the 3D marble and the shop preview.
 const SKINS = [
-  ...Object.keys(paintKits).map(id=>({
+  ...['sunny','ocean','cherry'].map(id=>({
     id,name:id[0].toUpperCase()+id.slice(1),price:0,color:paintKits[id][0],
     draw:(g,w,h)=>racingWrap(g,w,h,id)
   })),
@@ -3895,6 +3939,11 @@ for(const [id,name,color,trim] of [
   });
 }
 SKINS.push(...Trophies.skins);
+SKINS.push(...tourRacers.map(([id,name,n])=>({
+    id,name,color:paintKits[id][0],price:Infinity,cat:'awards',award:'Championship',
+    goal:'Win gold in '+n+(n===1?' world.':' different worlds.'),
+    draw:(g,w,h)=>racingWrap(g,w,h,id)
+  })));
 const SKIN_BY = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const FREE_SKINS = SKINS.filter(s => !s.price).map(s => s.id);
 const skinCache = {};
@@ -3914,18 +3963,24 @@ function addGlassFinish(g, w, h, seed){
     g.beginPath(); g.arc(bx, by, 1.4 + (k % 3) * .8, 0, Math.PI * 2); g.fill();
   }
 }
-function skinAsset(id){
-  if (skinCache[id]) return skinCache[id];
-  const sk = SKIN_BY[id] || SKINS[0], c = document.createElement('canvas');
-  c.width = sk.award?512:256; c.height = c.width/2;
-  const ctx = c.getContext('2d');
-  sk.draw(ctx,c.width,c.height);
-  if (!sk.award && sk.cat !== 'classics') addGlassFinish(ctx, 256, 128, id.length * 7 + id.charCodeAt(0));
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-  return (skinCache[id] = { c, t, visor:paintKits[sk.id]?visorArt(sk.id):null });
+function skinAsset(id,mood=''){
+  const key=id+':'+mood;
+  if(skinCache[key])return skinCache[key];
+  const sk=SKIN_BY[id]||SKINS[0], c=document.createElement('canvas');
+  const kit=paintKits[sk.id];
+  c.width=kit||sk.award?512:256;c.height=c.width/2;
+  const ctx=c.getContext('2d');
+  sk.draw(ctx,c.width,c.height,mood);
+  if(kit){
+    const face=visorArt(sk.id,mood);
+    for(const x of [128,384])ctx.drawImage(face,x-93,36,186,184);
+  }else if(!sk.award && sk.cat!=='classics' && !sk.face)addGlassFinish(ctx,256,128,id.length*7+id.charCodeAt(0));
+  const t=new THREE.CanvasTexture(c);
+  t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;
+  return skinCache[key]={c,t};
 }
 
-const marbleGeo = new THREE.SphereGeometry(R, Quality.tier === 'high' ? 24 : Quality.tier === 'medium' ? 18 : 14, Quality.tier === 'high' ? 16 : Quality.tier === 'medium' ? 14 : 10);
+const marbleGeo = new THREE.SphereGeometry(R, Quality.tier === 'high' ? 36 : Quality.tier === 'medium' ? 28 : 20, Quality.tier === 'high' ? 24 : Quality.tier === 'medium' ? 18 : 14);
 const pool = COLORS.map(col => {
   const tex = canvasTex(256, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); const phase = COLORS.indexOf(col) * .8;
     for (let k=0;k<8;k++) wave(g,w,k%2 ? '#ffebbe72' : '#1a143d75',27+k,h/2+6*k-20,2+k%4,phase+.1*k,4);
@@ -3937,7 +3992,7 @@ const pool = COLORS.map(col => {
 });
 function dressSlot(i, skinId){
   const p = pool[i], mat = p.mesh.material, sk = skinId && SKIN_BY[skinId];
-  finishShell(mat,sk);
+  finishShell(mat);
   if (!sk){
     mat.map = p.tex; mat.emissiveMap = null; mat.metalness = .04; mat.roughness = .045; mat.envMapIntensity = curWorld.id === 'coast' ? 1.35 : 2.15;
     mat.emissive.set(p.color).convertSRGBToLinear(); mat.userData.base = 0;
@@ -4005,7 +4060,7 @@ const randPerk = () => {const pool=perkPool(); return pool[(Math.random()*pool.l
 // humans: [{slot, name, skin, isMe}] for local setups; list: [[name, skin, human]] when a host sends the line-up
 function createMarbles(humans = [], list = null){
   const names = shuffle(NAMES.slice()); let ni = 0;
-  const botSkins=SKINS.filter(sk=>!humans.some(h=>h.skin===sk.id) &&
+  const botSkins=SKINS.filter(sk=>!tourRacers.some(([id])=>id===sk.id) && !humans.some(h=>h.skin===sk.id) &&
     (!sk.festive || Winter.season(Winter.day())));
   return pool.map((p, i) => {
     let name, skin = null, human = false, isPlayer = false;
@@ -4077,7 +4132,7 @@ function refreshWarnings(tr){
     ...(tr.split ? [{s:tr.split.s0,label:tr.split.label+(tr.split.side>0?' →':' ←')}] : []),
     ...(tr.paddles||[]).map(o=>({s:o.s,label:o.side>0?'Paddle lift →':'← Paddle lift'})),
     ...(tr.bridges||[]).map(o=>({s:o.s0,label:o.side>0?'Bridge →':'← Bridge'})),
-    ...(tr.machines||[]).map(o=>({s:o.s,label:(o.boss ? WorldObstacles.finals[o.boss][0]+' '+(o.round+1)+'/3' : WorldObstacles.notes[o.kind][0])+
+    ...(tr.machines||[]).map(o=>({s:o.s,label:(o.boss ? WorldObstacles.finals[o.boss][0]+(o.beats===1?'':' '+(o.round+1)+'/'+(o.beats||3)) : WorldObstacles.notes[o.kind][0])+
       (o.kind==='shoji'||o.kind==='iris'?'':o.side===1?' ←':' →')})),
     ...tr.hazards.map(o=>({s:o.s,label:RaceHazards.labels[o.kind]})),
     ...tr.gaps.map(g=>({s:g.s0,label:'Jump'})),
@@ -4097,7 +4152,8 @@ function setupStage(i, grid){
   const record=G.raceBest && !G.spectating && Championship.best(G.trackWorld,i);
   const seed=record?.seed ?? G.seed+i*977;
   G.track = buildTrack(seed, i, G.trackWorld, G.mode === 'solo', G.zen, !!G.trial,
-    G.mode==='solo' && (!record || !!record.wild));
+    G.mode==='solo' && (!record || !!record.wild),
+    G.mode==='solo' && !G.zen && !G.trial && !G.sudden && (!record || !!record.tour));
   buildTrackMeshes(G.track);
   const tr = G.track;
   refreshWarnings(tr);
@@ -4132,6 +4188,13 @@ function setupStage(i, grid){
   for (const [id, s, d] of placement){
     const m = G.marbles[id];
     m.s = s; m.d = d; tr.get(s, SA); m.y = SA.y;
+    // Start facing the chase camera. From here only travel rotates the print.
+    const sk=SKIN_BY[m.skin];
+    const offset=paintKits[m.skin] ? 0 : sk?.award ? .25 : sk?.face ? 40/256 : 0;
+    m.faceYaw=-2*Math.PI*offset;
+    m.mesh.rotation.set(-.32,Math.PI+SA.h+m.faceYaw,0,'YXZ');
+    m.rollS=s;m.rollD=d;m.reactUntil=0;m.reaction='';m.mood='';
+    if(m.skin)m.mesh.material.map=skinAsset(m.skin).t;
     m.ranBridge=false;m.stormHits=m.loopBits=0;
     m.branch=0; m.sprint=false; m.launched=m.clipped=m.express=false;
     m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; RacePack.reset(m); m.stun = 0; m.broken = false;
@@ -4168,11 +4231,12 @@ function tuneBots(){
   const [a, b] = bands[Math.min(3, G.stage | 0)];
   for (const m of G.marbles) if (!m.human){
     m.skill = a + (m.skill0 ?? .5) * (b - a);
-    if(G.mode==='solo' && !G.zen && !G.trial)m.driver=driverTypes[m.id%3];
+    if(G.mode==='solo' && !G.zen && !G.trial)m.driver=m.captain?.[3]||driverTypes[m.id%3];
   }
 }
 function playerJuice(power, soft){
   const m = G.player;
+  if(m && !soft && power>=.5)react(m,'hit',.7);
   if (m) m.fx = Math.max(m.fx || 0, power);
   if (G.mode === 'attract') return;
   if (!soft && power > .65) Juice.shake = Math.min(.38, Juice.shake + power * .28);
@@ -4180,6 +4244,7 @@ function playerJuice(power, soft){
 }
 function styleHit(label){
   if (G.trial || G.zen || G.mode === 'attract' || !G.player || G.player.out || G.state !== 'race') return;
+  if(label==='Overtake')react(G.player,'cheer',.58);
   if (label === 'Overtake' && !G.player.incoming && !G.player.stun && G.simT > (G.run.passTime || 0)){
     G.run.passTime = G.simT + .8;
     const cue = $('raceCue');
@@ -4228,12 +4293,27 @@ function checkPass(){
   }
   if (pos >= 0) G.run.lastPos = pos;
 }
+// Returning captains use the same steering and power rules as the field.
+function captains(world){
+  const start=WORLDS.findIndex(w=>w.id===world)%tourRacers.length;
+  return [...tourRacers.slice(start),...tourRacers.slice(0,start)].filter(([id])=>id!==G.skin);
+}
+function seedCaptains(){
+  const field=G.alive.filter(m=>!m.human);
+  for(const [i,profile] of captains(G.trackWorld).entries()){
+    const [id,name,,driver]=profile;
+    const m=field[(Math.abs(G.seed)+i*7)%field.length];
+    m.captain=profile;m.skin=id;m.name=name;m.driver=driver;
+    m.color=dressSlot(m.id,id);
+  }
+}
 function pickRival(){
   G.rival = null;
   if (G.mode === 'solo'){
     const bots = G.alive.filter(m => !m.isPlayer);
     if (bots.length){
-      const r = bots[Math.abs(G.seed | 0) % bots.length];
+      const r=captains(G.trackWorld).map(c=>bots.find(m=>m.captain===c)).find(Boolean)
+        || bots[Math.abs(G.seed | 0) % bots.length];
       r.rival = true;
       if (!G.coaching) r.skill0 = Math.min(.96, (r.skill0 ?? .5) + .08);
       G.rival = r;
@@ -4690,6 +4770,7 @@ function startSolo(tutorial=false,raceBest=false,sudden=false){
   G.marbles = createMarbles([{ slot: 0, name: 'You', skin: G.skin, isMe: true }]);
   G.player = G.marbles[0]; G.alive = G.marbles.slice();
   G.seed = (Math.random() * 1e9) | 0; G.stage = sudden?3:0;
+  if(!sudden)seedCaptains();
   pickRival();
   buildTags();
   if (!sudden && !G.coachDone){
@@ -4728,7 +4809,9 @@ function beginStage(){
   syncCrazyRoom();
   if (!G.zen && !document.body.classList.contains('touch') && G.stage === 0 && G.player && G.racers.includes(G.player) && !G.coaching){
     later(.4, () => toast(stageHint()));
-    if (G.mode === 'solo' && G.rival) later(2.4, () => { if (G.rival && (G.state === 'countdown' || G.state === 'race')) toast(G.rival.name + ' is your rival this race.'); });
+  }
+  if(G.rival?.captain && !G.coaching && !G.stage && G.mode==='solo'){
+    later(2.4,()=>{if(G.state==='race' && G.rival?.captain)toast(G.rival.name+' '+G.rival.captain[4]+'.');});
   }
 }
 
@@ -4870,7 +4953,8 @@ function finishRun(place, cleared){
   G.run.levelUp = after > before;
   G.run.unlocked = WORLDS.filter(w => w.level > before && w.level <= after);
   const star = place === 1 ? 3 : cleared >= 3 ? 2 : cleared >= 1 ? 1 : 0;
-  if (star > (G.stars[G.trackWorld] || 0)) G.stars[G.trackWorld] = star;
+  if (!G.sudden && star > (G.stars[G.trackWorld] || 0)) G.stars[G.trackWorld] = star;
+  if(!G.sudden)G.run.trophies=[...(G.run.trophies||[]),...claimTour()];
   CG.save('rollout_prog', JSON.stringify({ xp: G.xp, stars: G.stars }));
   CG.save('rollout_stats', JSON.stringify(G.stats));
   CG.save('rollout_coins', String(G.coins));
@@ -5038,6 +5122,7 @@ function stepMarble(m, dt){
   }
   if (!m.falling && !m.done && tr.machines?.length){
     const hit=WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
+    if(hit && m.isPlayer && !['gumdrop','fan'].includes(hit))react(m,'hit',.68);
     if(m.isPlayer && active && !G.zen && !G.trial && G.mode==='solo'){
       const run=G.run;
       if(hit)Trophies.noteGate(run,m.lastMachine,true);
@@ -6140,19 +6225,19 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- Marble previews (2D, used by the shop and lobby) ---------- */
-function drawPreview(ctx, id, off){
-  const W = ctx.canvas.width, r = W / 2, src = skinAsset(id).c, sw = src.width / 2, sx = W / sw;
+function drawPreview(ctx, id, off, mood='', spin=0){
+  const W = ctx.canvas.width, r = W / 2, src = skinAsset(id,mood).c, sw = src.width / 2, sx = W / sw;
   ctx.clearRect(0, 0, W, W); ctx.save();
   ctx.beginPath(); ctx.arc(r, r, r - 1, 0, Math.PI * 2); ctx.clip();
   const skin=SKIN_BY[id];
-  if(skin.award)off=src.width*.25;
+  if(paintKits[id])off=0;
+  else if(skin.award)off=src.width*.25;
   else if(skin.face)off=40;
   else if(skin.cat==='avatars'||skin.cat==='heroes')off=0;
+  off+=spin*src.width;
   const x0 = ((off % src.width) + src.width) % src.width, first = Math.min(sw, src.width - x0);
   ctx.drawImage(src, x0, 0, first, src.height, 0, 0, first * sx, W);
   if (first < sw) ctx.drawImage(src, 0, 0, sw - first, src.height, first * sx, 0, (sw - first) * sx, W);
-  const lens=skinCache[id].visor;
-  if(lens)ctx.drawImage(lens.image,0,0,W,W);
   const sh = ctx.createRadialGradient(r * .7, r * .6, r * .1, r, r, r);
   sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.58, '#0814400a');sh.addColorStop(.86, '#060e3080');sh.addColorStop(.94, '#38194555');sh.addColorStop(1, '#99faff91');
   ctx.fillStyle = sh; ctx.fillRect(0, 0, W, W);
@@ -6165,7 +6250,7 @@ function drawPreview(ctx, id, off){
 
 /* ---------- Shop ---------- */
 const SKIN_CAT_LABEL = { awards:'TROPHY', classics: 'CLASSIC', solar: 'SOLAR SYSTEM', avatars: 'AVATAR', heroes: 'SUPERHERO' };
-let skinSel = 'sunny', skinTab = 'all', pendingSkin = null;
+let skinSel = 'sunny', skinTab = 'all', pendingSkin = null, previewStart=0;
 function openSkins(){ skinSel = G.skin; pendingSkin = null; skinTab = 'all'; renderSkins(); showScreen('scrSkins'); }
 function selectSkinTab(next){
   pendingSkin = null;
@@ -6181,11 +6266,12 @@ for (const btn of $('skinTabs').querySelectorAll('button[data-tab]')){
   btn.addEventListener('click', () => selectSkinTab(btn.dataset.tab));
 }
 function drawGaragePreview(now){
-  const face = SKIN_BY[skinSel].face;
-  const offset = face ? 40 + (REDUCE_MOTION ? 0 : 7*Math.sin(now*.001)) : REDUCE_MOTION ? 40 : now*.019;
-  drawPreview($('skinBig').getContext('2d'), skinSel, offset);
+  // Hold the front view for inspection, then rotate the entire wrap together.
+  const u=REDUCE_MOTION?0:clamp(((now-previewStart)%6300-2050)/4250,0,1);
+  drawPreview($('skinBig').getContext('2d'),skinSel,40,'',u*u*(3-2*u));
 }
 function renderSkins(){
+  previewStart=performance.now();
   $('shopCoins').textContent = G.coins;
   const available=SKINS.filter(sk=>!sk.festive || festiveLive || G.owned.includes(sk.id));
   $('skinCount').textContent = G.owned.length + ' / ' + available.length;
@@ -6444,7 +6530,7 @@ function showResult(){
   const winner = ranked[0];
   if (p.place === 1){ $('resTitle').textContent = 'You rolled home!'; $('resText').textContent = `First across the line out of ${COUNT} marbles.`; }
   else { $('resTitle').textContent = `${winner.name} takes the crown`; $('resText').textContent = `You finished ${p.place}${ord(p.place)} of ${COUNT}.`; }
-  if(G.mode==='solo' && !G.spectating && G.stage===3){
+  if(G.mode==='solo' && !G.spectating && G.stage===3 && G.line){
     const title=WORLD_BY[G.trackWorld].name;
     $('resText').textContent=p.place===1?title+' · Gold cup   /   '+Championship.time(G.line.ticks):
       title+' · Silver cup   /   '+p.place+ord(p.place)+' place';
@@ -6455,7 +6541,7 @@ function showResult(){
     const d = document.createElement('div'); d.className = 'pod' + (m.isPlayer ? ' me' : ''); d.style.setProperty('--c', m.color);
     d.innerHTML = `<canvas class="ball" width="84" height="84"></canvas><div class="step" style="height:${[64, 88, 48][k]}px"><b>${m.place}</b><small>${esc(m.name)}</small></div>`;
     const cnv = d.querySelector('canvas');
-    if (m.skin) drawPreview(cnv.getContext('2d'), m.skin, 30);
+    if (m.skin) drawPreview(cnv.getContext('2d'), m.skin, 30, m.place===1?'cheer':'');
     else { const g = cnv.getContext('2d'); g.fillStyle = m.color; g.beginPath(); g.arc(42, 42, 41, 0, 7); g.fill(); }
     pod.appendChild(d);
   });
@@ -6753,6 +6839,8 @@ function renderWorldPick(){
       (i===3?'<small>'+esc(WorldObstacles.finals[w.id][0])+'</small>':'')+'</div>'+
       (best?'<time>'+Championship.time(best.ticks)+'</time>':'')+'</li>';
   }).join('');
+  const captain=captains(w.id)[0];
+  $('tourPreview').textContent=open?captain[1]+' · '+captain[3]+'  /  '+WorldObstacles.finals[w.id][0]+' from heat 2':'';
   $('raceBest').hidden=!open || !Championship.best(w.id,0);
   if($('bestToggle').dataset.world!==w.id)$('bestToggle').checked=false;
   $('bestToggle').dataset.world=w.id;
@@ -6856,6 +6944,15 @@ function renderSwatches(){
     box.appendChild(b);
   }
 }
+function selectCup(w){
+  const next=$('tourRace'),open=isUnlocked(w.id);
+  for(const el of $('cups').children)el.setAttribute('aria-pressed',String(el.dataset.world===w.id));
+  $('cupNote').textContent=open ? w.name+' · '+['Qualify once','Reach the final','Win the final','Gold secured'][G.stars[w.id]||0]
+    +' · '+captains(w.id)[0][1]+' '+captains(w.id)[0][4]+'.' : w.name+' opens at level '+w.level+'.';
+  next.textContent=open?'Race '+w.name:'Level '+w.level+' required';
+  next.disabled=!open;
+  next.onclick=()=>{G.world=w.id;CG.save('rollout_world',w.id);playSelected();};
+}
 function showCups(){
   const counts=[0,0,0,0],names=['Unclaimed','Bronze','Silver','Gold'];
   const shelf=$('cups');shelf.replaceChildren();
@@ -6871,13 +6968,25 @@ function showCups(){
       '<path d="M12 10H5q0 13 13 13m18-13h7q0 13-13 13" fill="none" stroke="currentColor" stroke-width="3"/>'+
       '<path d="M24 9l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z" fill="#0b2034"/></svg>'+
       '<span>'+esc(w.id==='copper'?'Copper':w.name.split(' ')[0])+'</span>';
-    cup.onclick=()=>{
-      $('cupNote').textContent=label+' · '+['Qualify once','Reach the final','Win the final','Champion'][level];
-    };
+    cup.dataset.world=w.id;
+    cup.onclick=()=>selectCup(w);
     shelf.append(cup);
   }
   $('cupTitle').textContent='Championship   /   '+counts[3]+' of '+WORLDS.length+' gold';
-  $('cupNote').textContent='Tap a cup to see your next goal.';
+  const row=$('tourProgress');row.replaceChildren();
+  for(const [id,name,n] of tourRacers){
+    const prize=document.createElement('div'), portrait=document.createElement('canvas');
+    portrait.width=portrait.height=88;
+    drawPreview(portrait.getContext('2d'),id,0);
+    prize.append(portrait);
+    const desc=document.createElement('span');
+    desc.textContent=name;
+    const goal=document.createElement('small');
+    goal.textContent=G.owned.includes(id)?'Owned':n+' gold';
+    desc.append(goal);prize.append(desc);row.append(prize);
+  }
+  selectCup(WORLDS.find(w=>w.id===G.world && isUnlocked(w.id) && G.stars[w.id]!==3)
+    || WORLDS.find(w=>isUnlocked(w.id) && G.stars[w.id]!==3) || WORLD_BY.coast);
 }
 function openProfile(){
   showCups();
@@ -7237,6 +7346,16 @@ let camSnap = true, camH = 0, camRoll = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 const qRoll = new THREE.Quaternion(), axis = new THREE.Vector3(), dummy = new THREE.Object3D();
 
+function react(m,mood,seconds){
+  if(!m || (mood==='cheer' && m.reaction==='hit' && m.reactUntil>G.simT))return;
+  m.reaction=mood;m.reactUntil=G.simT+seconds;
+}
+function expression(m){
+  if(!m.isPlayer || !(paintKits[m.skin] || SKIN_BY[m.skin]?.award))return;
+  const mood=m.done?'cheer':m.falling||m.stun>0||(m.reaction==='hit' && m.reactUntil>G.simT)?'hit':!m.grounded?'air':
+    m.out?'hit':G.simT<m.reactUntil?m.reaction:'';
+  if(mood!==m.mood){m.mood=mood;m.mesh.material.map=skinAsset(m.skin,mood).t;}
+}
 function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
@@ -7294,10 +7413,20 @@ function syncMeshes(dt){
     if(f)Mayhem.point(SA,f,m.d,m.y-SA.y+R*scale,tmpV);
     else tmpV.set(SA.x+rx*m.d,m.y+R*scale,SA.z+rz*m.d);
     const {x:px,y:py,z:pz}=tmpV;
-    const dx = px - mesh.position.x, dz = pz - mesh.position.z;
     mesh.position.set(px, py, pz);
-    const vx = tx * m.vs + rx * m.vd, vz = tz * m.vs + rz * m.vd, sp = Math.hypot(vx, vz);
-    if (sp > .01 && Math.hypot(dx, dz) < 3){ axis.set(vz, 0, -vx).normalize(); qRoll.setFromAxisAngle(axis, sp * dt / R); mesh.quaternion.premultiply(qRoll); }
+    // Travel in the local track frame, including bank, inversion and giant power.
+    // Pausing, respawning and camera motion can't spin the shell in place.
+    const ds=m.s-m.rollS,dd=m.d-m.rollD;
+    m.rollS=m.s;m.rollD=m.d;
+    const travel=Math.hypot(ds,dd);
+    if(travel>.00001 && travel<3){
+      if(f)axis.set(-ds*f.dx+dd*tx,-ds*f.dy,-ds*f.dz+dd*tz);
+      else axis.set(ds*(-rx)+dd*tx,SA.bank*ds-SA.slope*dd,ds*(-rz)+dd*tz);
+      axis.normalize();
+      qRoll.setFromAxisAngle(axis,travel/(R*scale));
+      mesh.quaternion.premultiply(qRoll).normalize();
+    }
+    expression(m);
     if(m.pulse>t){
       if(!m.waveMesh){
         const ring=new THREE.Mesh(new THREE.RingGeometry(.95,1,48),new THREE.MeshBasicMaterial({
@@ -7620,9 +7749,14 @@ function frame(now){
     return;
   }
   const photo=G.line?.photo;
-  if(photo && photo.elapsed<2.6 && !G.paused && !G.adPause){
+  if(photo && photo.elapsed<2.8 && !G.paused && !G.adPause){
     $('photoFinish').hidden=false;
-    Championship.replay(photo,$('photoFinish').firstElementChild,drawPreview,dt);
+    const frozen=Championship.replay(photo,dt,renderer,scene.environment,blobs,curWorld,viewW/viewH);
+    const who=m=>m.isPlayer?'You':m.name;
+    $('photoTitle').textContent=frozen?who(photo.first)+' · '+photo.place+ord(photo.place)+' place':'Photo finish';
+    const gap=photo.margin<.005?'Under 1 cm':Math.round(photo.margin*100)+' cm';
+    $('photoGap').textContent=frozen?gap+' ahead of '+(photo.second.isPlayer?'you':who(photo.second))
+      :who(photo.first)+' vs '+who(photo.second);
     return;
   }
   $('photoFinish').hidden=true;
@@ -7636,15 +7770,6 @@ function frame(now){
     for (let i=0; i<10 && G.state==='race'; i++) update(.05);
   }
   syncMeshes(dt); updateCamera(dt); updateHUD(dt);
-  // Keep printed characters readable even on inverted track sections.
-  const player=G.player, skin=SKIN_BY[player?.skin];
-  if(player?.mesh.visible && (skin?.face || skin?.cat==='avatars' || skin?.cat==='heroes')){
-    const ball=player.mesh;
-    ball.quaternion.copy(camera.quaternion);
-    ball.rotateZ(clamp(-player.vd*.048,-.35,.35));
-    if(skin.award)ball.rotateY(-Math.PI/2);
-    else if(skin.face)ball.rotateY(-(104-64)*Math.PI/128);
-  }
   Roll.update(); Music.update(); updateSnow(dt); FX.update(dt);
 
   renderer.render(scene, camera);
@@ -7731,6 +7856,8 @@ function beginLesson(){
   camSnap=true;
   promptDrill();
   tickLesson(0);
+  p.rollS=p.s;p.rollD=p.d;
+  p.mesh.rotateOnWorldAxis(axis.set(0,1,0),G.track.get(p.s,{}).h-G.track.get(G.lesson.pose.s,{}).h);
 }
 function promptDrill(){
   const l=G.lesson, touch=document.body.classList.contains('touch');
@@ -7806,6 +7933,8 @@ function endLesson(){
   removeGuide(l);
   Object.assign(G.player,l.pose);
   G.player.mesh.quaternion.copy(l.orientation);
+  G.player.rollS=G.player.s;G.player.rollD=G.player.d;
+  G.player.reactUntil=0;
   G.lesson=null;G.simT=l.clock;G.cd=1.45;G.cdShown=-1;camSnap=true;
   FX.ribbon.hist.length=FX.hist.length=0;
   clearRaceInput();
@@ -7901,6 +8030,7 @@ function posterSetup(which){
   load('rollout_skin', v => { if (SKIN_BY[v] && G.owned.includes(v)) G.skin = v; });
   load('rollout_name', v => G.name = cleanName(v));
   load('rollout_prog', v => { const o = JSON.parse(v); G.xp = Math.max(0, +o.xp || 0); if (o.stars && typeof o.stars === 'object') G.stars = o.stars; });
+  claimTour();
   load('rollout_world', v => { if (WORLD_BY[v]) G.world = v; });
   load('rollout_muted', v => { if (v === '1'){ Sfx.muted = true; renderMute(); } });
   load('rollout_music', v => { if (v === '0'){ Sfx.musicOn = false; renderMute(); } });

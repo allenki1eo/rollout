@@ -55,7 +55,7 @@ const Championship=(()=>{
     const prior=cache.get(run.id);
     if(prior && prior.ticks<=run.ticks)return;
     if(run.ticks%interval)sample(run,p,tr);
-    const entry={revision,wild:!!tr.events,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
+    const entry={revision,tour:!!tr.tour,wild:!!tr.events,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
     cache.set(run.id,entry);
     run.improved=true;
     try{db?.transaction('lines','readwrite').objectStore('lines').put(entry,run.id);}catch{}
@@ -106,8 +106,8 @@ const Championship=(()=>{
     for(const {m,fraction} of run.crossings){
       if(g.finish.length>=g.q)break;
       const deciding=g.finish.length===g.q-1;
-      const opening=!g.finish.length;
-      if((deciding || opening) && !reduce && !run.photo && !p.done && run.history.length>=4){
+
+      if(!reduce && !run.photo && !p.done && run.history.length>=4){
         const at=o=>o.previousS+(o.s-o.previousS)*fraction;
         let chase=null,margin=1.45;
         for(const o of g.racers){
@@ -115,11 +115,11 @@ const Championship=(()=>{
           const gap=line-at(o);
           if(gap>=-1e-6 && gap<margin){chase=o;margin=Math.max(0,gap);}
         }
-        if(chase && (m===p || (deciding && chase===p))){
+        if(chase && (m===p || chase===p)){
           const frames=run.history.slice();
           if(run.ticks%3===0)frames.pop();
           const last=[];last[m.id]=0;last[chase.id]=-margin;frames.push(last);
-          run.photo={frames,first:m,second:chase,margin,elapsed:0,deciding};
+          run.photo={frames,first:m,second:chase,margin,elapsed:0,deciding,place:g.finish.length+1};
         }
       }
       finish(m);
@@ -127,43 +127,80 @@ const Championship=(()=>{
     }
     run.crossings.length=0;
   }
-  // Side-on timing camera. Separate the two lanes for legibility and use
-  // the real longitudinal samples, including the interpolated last frame.
-  function replay(photo,canvas,preview,dt){
-    if(!photo.art){
-      photo.art=[photo.first,photo.second].map(m=>{
-        const c=document.createElement('canvas');c.width=c.height=96;
-        const ctx=c.getContext('2d');
-        if(m.skin)preview(ctx,m.skin,30);
-        else {ctx.fillStyle=m.color;ctx.beginPath();ctx.arc(48,48,46,0,7);ctx.fill();}
-        return c;
-      });
+  // Reconstruct the timing strip from measured distances, separating lanes
+  // vertically like a finish camera. Never move a live racer or advance physics.
+  let strip;
+  function timingStrip(env,shadow,first){
+    const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera();
+    scene.environment=env;
+    scene.add(new THREE.HemisphereLight(0xfff5e2,0x949eba,.84));
+    const key=new THREE.DirectionalLight(0xfff3dd,1.58);
+    key.position.set(-4,9,3);scene.add(key);
+    const c=document.createElement('canvas');c.width=2048;c.height=512;
+    const g=c.getContext('2d');
+    const map=new THREE.CanvasTexture(c);map.encoding=THREE.sRGBEncoding;map.anisotropy=4;
+    const deck=new THREE.Mesh(new THREE.PlaneGeometry(32,8),new THREE.MeshBasicMaterial({map,toneMapped:false}));
+    deck.rotation.x=-Math.PI/2;deck.position.x=-10;scene.add(deck);
+    const racers=[0,1].map(i=>{
+      const ball=new THREE.Mesh(first.mesh.geometry,first.mesh.material);
+      const shade=new THREE.Mesh(shadow.geometry,shadow.material);
+      shade.rotation.x=-Math.PI/2;
+      ball.position.z=shade.position.z=i?.79:-.79;
+      scene.add(ball,shade);return {ball,shade};
+    });
+    return {scene,cam,g,map,racers};
+  }
+  function paintStrip(strip,world){
+    const {scene,g,map}=strip;
+    const color=v=>'#'+v.toString(16).padStart(6,'0');
+    scene.background=new THREE.Color(world.deck[0]).convertSRGBToLinear();
+    for(let j=0;j<32;j++){
+      g.fillStyle=color(world.deck[j%2]);g.fillRect(j*64,0,64,512);
+      g.fillStyle='#08182822';g.fillRect(j*64,0,2,512);
+      g.fillStyle='#ffffff25';g.fillRect(j*64+2,0,2,512);
     }
-    const g=canvas.getContext('2d'), frames=photo.frames;
-    const t=Math.min(1,photo.elapsed/1.28)*(frames.length-1),i=Math.floor(t);
+    g.fillStyle='#06183026';g.fillRect(0,0,2048,512);
+    for(const y of [152,256,360]){
+      g.fillStyle='#0b2132';g.fillRect(0,y-4,2048,8);
+      g.fillStyle='#fff7da';g.fillRect(0,y-2,2048,4);
+      for(let x=0;x<2048;x+=16)g.fillRect(x,y,2,x%64===0?11:6);
+    }
+    // x=0 on the road corresponds to pixel 1664. Timing uses sphere centres.
+    for(let j=0;j<32;j++)for(let i=0;i<3;i++){
+      g.fillStyle=(i+j)%2?'#f9fcff':'#142032';g.fillRect(1664+i*16,j*16,16,16);
+    }
+    g.fillStyle='#fc3d40';g.fillRect(1661,0,3,512);
+    map.needsUpdate=true;
+  }
+  function replay(photo,dt,renderer,env,shadow,world,aspect){
+    strip ||= timingStrip(env,shadow,photo.first);
+    const {cam,scene,racers}=strip;
+    if(!photo.painted){paintStrip(strip,world);photo.painted=true;}
+    const frames=photo.frames,u=Math.min(1,photo.elapsed/1.58);
+    const t=(1-(1-u)**1.45)*(frames.length-1),i=Math.floor(t);
     const x=m=>frames[i][m.id]+(frames[Math.min(i+1,frames.length-1)][m.id]-frames[i][m.id])*(t-i);
-    const shift=Math.max(0,-x(photo.first)-3.4),px=576+shift*102;
-    g.fillStyle='#0b2034';g.fillRect(0,0,720,372);
-    g.font='italic 800 40px Sprint,sans-serif';g.fillStyle='#ffce32';
-    g.fillText('PHOTO FINISH',30,51);g.textAlign='right';
-    g.fillStyle='#e2eef7';g.fillText(t<frames.length-1?'REPLAY':Math.max(0,Math.round(photo.margin*100))+' CM',690,51);
-    g.textAlign='left';
-    for(let j=0;j<2;j++){
-      const y=140+119*j,m=j?photo.second:photo.first;
-      g.fillStyle='#1a3c55';g.fillRect(0,y-58,720,115);
-      g.fillStyle='#638095';
-      for(let n=-24;n<4;n++)g.fillRect(px+102*n,y+41,3,15);
-      g.fillStyle='#fff';g.fillRect(px-2,y-58,4,119);
-      for(let k=0;k<8;k++)g.fillRect(px+3+(k%2)*15,y-58+k*15,15,15);
-      g.save();g.translate(px+x(m)*102,y);g.rotate(x(m)/.36);
-      g.drawImage(photo.art[j],-37,-37,74,74);g.restore();
-      g.fillStyle=m.isPlayer?'#ffce32':'#f5fbff';g.font='600 29px Barlow,sans-serif';
-      g.fillText(m.isPlayer?'YOU':m.name,22,y+8,153);
+    const lead=x(photo.first),second=x(photo.second);
+    const target=(lead+second)*.5+.38*(1-u);
+    const zoom=1-u*u*(3-2*u);
+    const width=Math.max(2.84+zoom*1.9,Math.abs(lead-second)+1.2,aspect*3.48);
+    const height=width/aspect;
+    cam.left=-width/2;cam.right=width/2;cam.top=height/2;cam.bottom=-height/2;
+    cam.near=.1;cam.far=80;cam.updateProjectionMatrix();
+    cam.position.set(target,10,1.5+zoom*6);cam.lookAt(target,0,0);
+    for(const [j,m] of [photo.first,photo.second].entries()){
+      const {ball,shade}=racers[j];
+      const d=j?second:lead;
+      ball.material=m.mesh.material;
+      ball.position.set(d,.36,ball.position.z);
+      // Phase the replay print so the portrait comes into view at the
+      // freeze frame. One revolution still covers exactly one circumference.
+      const last=frames[frames.length-1][m.id];
+      ball.rotation.set(-1.34,m.faceYaw||0,(last-d)/.36,'ZXY');
+      shade.position.set(d+.05,.008,ball.position.z);
     }
-    g.fillStyle='#73f2ce';g.font='600 26px Barlow,sans-serif';
-    g.fillText(t<frames.length-1?'Race to the line':(photo.first.isPlayer?'You':photo.first.name)+' across first',26,353,490);
-    g.fillStyle='#eee';g.fillText('Tap to skip',559,353);
+    renderer.render(scene,cam);
     photo.elapsed+=dt;
+    return u===1;
   }
   return {best,open,clear,time,begin,display,cross,resolve,replay};
 })();

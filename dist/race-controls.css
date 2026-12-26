@@ -137,3 +137,19 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 #moreTips{text-align:left;margin-top:16px;border-top:1px solid var(--line)}
 #moreTips summary{cursor:pointer;color:var(--signal);padding:14px 0;min-height:44px}
 #moreTips .how{margin-top:4px}
+#tourProgress{display:flex;justify-content:space-between;gap:4px;margin:12px 0 6px}
+#tourProgress div{display:flex;align-items:center;gap:5px;font-size:14px}
+#tourProgress canvas{position:static;width:clamp(26px,9vw,44px);height:auto}
+#tourProgress small{display:block;color:var(--mint);font-size:12px}
+#cups button[aria-pressed=true]{background:var(--ink-2);box-shadow:inset 0 -2px var(--mint)}
+#tourRace{width:100%;margin-top:12px}
+@media(max-width:360px){#tourProgress div{flex-direction:column;text-align:center}}
+#tourPreview{font-size:14px;color:var(--mint);text-align:left;margin:7px 0 0}
+#tourPreview:empty{display:none}
+@media(orientation:landscape) and (max-height:520px){#tourPreview{display:none}}
+#photoFinish:not([hidden]){display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 7vh) 8px calc(env(safe-area-inset-bottom,0px) + 8vh);background:none;font:var(--race);text-transform:uppercase}
+#photoFinish span,#photoFinish small{display:block;padding:8px 15px;background:#071a2bf5;color:var(--paper);border-radius:4px}
+#photoFinish #photoTitle{color:var(--signal);font-size:clamp(24px,4vh,42px)}
+#photoFinish small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 1vh);font:600 14px Barlow,sans-serif;text-transform:none}
+#app:has(#photoFinish:not([hidden])) :is(#hud,#banner,#toast,#speedLines){visibility:hidden}
+@media(max-height:500px){#photoFinish:not([hidden]){padding-block:8px;font-size:18px}#photoFinish small{right:6px;font-size:12px}}
