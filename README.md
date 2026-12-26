@@ -7,6 +7,14 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## Friend rooms
+
+Five-character rooms use PeerJS with the existing host ID and game protocol. The client reserves a guest ID locally, keeps the bundled TURN options, retries a broker failure once and waits for the room host to acknowledge the guest. No runtime credentials or separately provisioned service are required for this path.
+
+For a private network or a separately configured relay, see the [room helper](server/rooms/README.md). A relay creates six-character rooms on the server serving the game. Both phones must open that same address. Opening a downloaded HTML directly uses the public broker. The default build has no public relay endpoint. Before shipping changes to the Android client review the published privacy notice against the updated draft in `store/privacy.html`.
+
+Build the preview, then run `python scripts/test-rooms.py /tmp/rollout.html` with aiohttp and Playwright. This runs two browser contexts against a real loopback server. `python scripts/test-peer.py /tmp/rollout.html` exercises the bundled PeerJS client against scripted signaling responses. Both scripts respect `CHROME_BIN`.
+
 ## First race and practice
 
 On a new save, drag to steer, swipe up over the double hurdle, double-tap to dash and swipe down to brake. Practice waits for each input. Tap **Race now** to skip. The field starts together, with the full dash charge and no rewards from practice. Replay from **How to play → Try the tutorial** on any save. This runs on Coral Coast and keeps your selected world for later.
