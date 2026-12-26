@@ -3,6 +3,8 @@
 <head>
 <meta name="rollout-board" content="">
 <meta charset="utf-8">
+<meta name="rollout-rooms" content="">
+<script src="room-link.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d1020">
 <meta name="mobile-web-app-capable" content="yes">
@@ -676,7 +678,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <details class="set-quiet" style="line-height:1.45">
           <summary style="cursor:pointer;padding:12px 0">Privacy policy</summary>
           <p>Rollout saves your progress, settings and best daily replay on this device. Reset progress below to clear race progress, the best replay and your leaderboard key.</p>
-          <p>The Android online check discards your birth month and year immediately. Joining uses PeerJS and direct connections. Other players receive a room alias on Android, your marble and race actions. Network addresses may be visible to peers. Use a nickname.</p>
+          <p>The Android online check discards your birth month and year immediately. Rooms use PeerJS or a room relay. Other players receive a room alias on Android, your marble and race actions. Network addresses may be visible to peers. Use a nickname.</p>
           <p>Connecting to the leaderboard checks for shared scores. Sharing sends a random daily key and your inputs for verification. The board keeps a daily identifier and best time. Old scores are removed on the next active day. Resetting progress does not retract a shared time.</p>
           <p id="adsInfo" hidden>Google AdMob may process device identifiers, IP address, ad interactions, and diagnostics for ads, measurement and fraud prevention. Where available, use Ad privacy choices below.</p>
           <p>For privacy questions, use the developer contact on Rollout’s Google Play listing.</p>
@@ -790,12 +792,13 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <section class="screen dim" id="scrFriends">
     <div class="panel">
       <h2>Play with friends</h2>
-      <p>Up to 8 players. Bots fill the rest of the 30 spots, so you can start any time.</p>
-      <p class="set-quiet">Only share codes with people you know. Your room alias and network address may be visible to peers.</p>
+      <p id="roomHelp">Share your five-character code with up to seven friends. Bots fill the grid.</p>
+      <p class="set-quiet">Only share codes with people you know. Other players may see your alias and network address.</p>
       <label class="field"><span id="roomNameLabel">Your name</span><input id="inpName" maxlength="16" autocomplete="off" spellcheck="false"></label>
       <div class="actions"><button class="btn" id="btnHost">Create a room</button></div>
       <p class="or">Got a code from a friend?</p>
-      <div class="joinrow"><input id="inpCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn" id="btnJoin">Join</button></div>
+      <div class="joinrow"><input id="inpCode" maxlength="6" autocapitalize="characters" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn" id="btnJoin">Join</button></div>
+      <p id="netStatus" role="status"></p>
       <p class="err" id="netErr" role="alert"></p>
       <div class="actions"><button class="btn ghost" id="btnFriendsBack">Back</button></div>
     </div>
@@ -4796,11 +4799,14 @@ function startSolo(tutorial=false,raceBest=false,sudden=false){
   beginStage();
 }
 
+function roomWorld(){
+  const selected=playableWorld();
+  return (['coast','copper','snowfall'].includes(selected) || WORLD_BY[selected]?.tabletop) ? 'toy' : selected;
+}
 function startHostGame(){
   Sfx.ensure(); resetRun('host');
   // New terrain is solo-only: older builds can still join the same friend rooms.
-  const selected = playableWorld();
-  G.trackWorld = (selected === 'coast' || selected === 'copper' || selected === 'snowfall' || WORLD_BY[selected]?.tabletop) ? 'toy' : selected;
+  G.trackWorld = roomWorld();
   applyWorld(G.trackWorld);
   const humans = Net.roster.map(r => ({ slot: r.slot, name: r.name, skin: r.skin, isMe: r.slot === 0 }));
   G.marbles = createMarbles(humans);
@@ -5439,26 +5445,10 @@ function botThink(m){
 }
 
 /* =========================================================
-   Online multiplayer (peer-to-peer, host runs the race)
+   Online multiplayer (host runs the race)
    ========================================================= */
 const PEER_PREFIX = 'rollout-race-', CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_HUMANS = 8;
-// No custom host: PeerJS uses its public cloud broker at 0.peerjs.com for signalling.
-// ICE is public STUN only. The cloud broker is shared and has no uptime guarantee.
-const PEER_OPTS = { debug: 0, config: { iceServers: [
-  { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
-] } };
 const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Racer';
-function netMsg(e){
-  switch (e && e.type){
-    case 'browser-incompatible': return 'This browser cannot play online. Try Chrome, Edge or Firefox.';
-    case 'peer-unavailable': return 'No room with that code. Check the letters and try again.';
-    case 'unavailable-id': return 'That room code is already in use. Try again.';
-    case 'network': case 'server-error': case 'socket-error': case 'socket-closed': case 'timeout': case 'disconnected':
-      return 'Could not reach the room server. Check your connection and try again.';
-    default: return 'The connection failed. Try again.';
-  }
-}
-
 const Net = {
   role: null, peer: null, code: '', slot: 0, roster: [], conns: new Map(), host: null, lastS: 0, lastA: 0, lastB: 0, lastT: 0,
   live: false, reconnecting: false, signalGen: 0,
@@ -5467,22 +5457,35 @@ const Net = {
     if (window.Peer) return true;
     return (await loadScript('vendor/peerjs.min.js', 8000)) && !!window.Peer;
   },
-  openPeer(id){
-    return new Promise(res => {
-      let done = false; const fin = r => { if (!done){ done = true; res(r); } };
-      let p;
-      try { p = id ? new window.Peer(id, PEER_OPTS) : new window.Peer(PEER_OPTS); } catch (e) { fin({ err: { type: 'browser-incompatible' } }); return; }
-      p.on('open', () => fin({ p }));
-      p.on('error', e => { if (!done){ try { p.destroy(); } catch (_) {} } fin({ err: e }); });
-      setTimeout(() => { if (!done){ try { p.destroy(); } catch (_) {} } fin({ err: { type: 'timeout' } }); }, 10000);
+  controller:null, relay:null,
+  begin(){
+    if(access!=='online')throw new Error('Online play is unavailable.');
+    if(this.controller)this.leave();
+    this.controller=new AbortController();
+    return this.controller.signal;
+  },
+  async broker(id,signal){
+    const loaded=await this.lib();
+    if(signal.aborted)throw new DOMException('Cancelled','AbortError');
+    if(!loaded)throw new Error('Could not load multiplayer. Reopen the game and retry.');
+    return RoomLink.openPeer(id,signal);
+  },
+  async connectRelay(code,signal){
+    const relay=await RoomLink.relay(code,signal,c=>this.accept(c),()=>{
+      if(signal.aborted)return;
+      this.leave();toMenu();showFriends(code);
+      $('netErr').textContent=code?'Room closed or connection lost. Ask the host to reopen it.':'Room connection lost. Create a new room.';
     });
+    if(signal.aborted){relay.destroy();throw new DOMException('Cancelled','AbortError');}
+    this.relay=relay; this.code=relay.code;
+    return relay.client;
   },
   markLive(){
     const p = this.peer; if (!p || this.live) return;
     this.live = true;
-    p.on('disconnected', () => this.onSignalDrop());
+    p.on('disconnected', () => {if(this.peer===p)this.onSignalDrop();});
     p.on('open', () => {
-      if (!this.reconnecting) return;
+      if (this.peer!==p || !this.reconnecting) return;
       this.reconnecting = false; this.signalGen++;
       toast('Reconnected to the room.');
     });
@@ -5508,35 +5511,47 @@ const Net = {
     const dataUp = this.role === 'host'
       ? [...this.conns.values()].some(x => x.c && x.c.open)
       : !!(this.host && this.host.open);
-    const racing = isMP() && ['countdown', 'race', 'stageEnd', 'perk'].includes(G.state);
-    if (racing && dataUp){
-      toast('The room server is still down. This race can finish, but new players cannot join.');
+    if (dataUp){
+      toast('Players are connected. New joins may be unavailable.');
+      setTimeout(()=>{if(this.signalGen===gen && this.peer===p && !p.open)this.onSignalDrop();},12000);
       return;
     }
     const msg = 'Could not reconnect to the room server. Check your connection and try again.';
     this.leave();
-    showFriends('');
+    toMenu(); showFriends('');
     const err = $('netErr'); if (err) err.textContent = msg;
   },
   async create(){
-    if (!await this.lib()) throw new Error('Online play could not load. Check your internet connection.');
-    for (let k = 0; k < 4 && !this.peer; k++){
-      const code = Array.from({ length: 5 }, () => CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0]).join('');
-      const r = await this.openPeer(PEER_PREFIX + code);
-      if (r.p){ this.peer = r.p; this.code = code; }
-      else if (r.err.type !== 'unavailable-id') throw new Error(netMsg(r.err));
+    const signal=this.begin();
+    if(RoomLink.endpoint){
+      await this.connectRelay('',signal);
+    }else{
+      for(let k=0;k<4 && !this.peer;k++){
+        const code=RoomLink.random(5,CODE_CHARS);
+        try{
+          const peer=await this.broker(PEER_PREFIX+code,signal);
+          if(signal.aborted){peer.destroy();return;}
+          this.peer=peer;this.code=code;
+        }catch(e){if(e.type!=='unavailable-id')throw e;}
+      }
+      if(!this.peer)throw new Error('Could not reserve a room. Try again.');
+      this.peer.on('connection',c=>{if(!signal.aborted)this.accept(c);});
+      this.markLive();
     }
-    if (!this.peer) throw new Error('Could not create a room. Try again.');
-    this.role = 'host'; this.slot = 0; this.conns.clear();
-    this.peer.on('connection', c => this.accept(c));
-    this.markLive();
+    this.role='host';this.slot=0;this.conns.clear();
     this.roster = [{ slot: 0, name: roomAlias(), skin: G.skin, host: true }];
     syncCrazyRoom();
   },
   accept(c){
-    c.on('data', msg => this.onHostData(c, msg));
-    c.on('close', () => this.drop(c));
-    c.on('error', () => this.drop(c));
+    const signal=this.controller.signal;
+    const timer=setTimeout(()=>{if(!signal.aborted && !this.conns.has(c.connectionId))c.close();},25000);
+    c.on('data',msg=>{
+      if(signal.aborted)return;
+      if(msg?.t==='hello')clearTimeout(timer);
+      this.onHostData(c,msg);
+    });
+    const drop=()=>{clearTimeout(timer);if(!signal.aborted)this.drop(c);};
+    c.on('close',drop);c.on('error',drop);
   },
   onHostData(c, msg){
     if (!msg || typeof msg !== 'object') return;
@@ -5586,28 +5601,29 @@ const Net = {
   broadcast(msg){ for (const { c } of this.conns.values()) this.sendTo(c, msg); },
   send(msg){ this.sendTo(this.host, msg); },
   async join(code){
-    if (!await this.lib()) throw new Error('Online play could not load. Check your internet connection.');
-    const r = await this.openPeer(null);
-    if (!r.p) throw new Error(netMsg(r.err));
-    this.peer = r.p; this.role = 'client';
-    const c = this.peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-    try {
-      await new Promise((res, rej) => {
-        let done = false; const fin = e => { if (done) return; done = true; e ? rej(e) : res(); };
-        c.on('open', () => fin());
-        this.peer.on('error', e => fin(new Error(netMsg(e))));
-        setTimeout(() => fin(new Error('Could not reach that room. Check the code, or try another network.')), 12000);
-      });
-    } catch (e) { this.leave(); throw e; }
-    this.host = c; this.code = code;
-    c.on('data', onClientData);
-    c.on('close', hostGone);
-    c.on('error', () => {});
-    this.markLive();
-    this.send({ t: 'hello', name: roomAlias(), skin: G.skin });
+    const signal=this.begin();
+    try{
+      let c;
+      if(code.length===6)c=await this.connectRelay(code,signal);
+      else {
+        const peer=await this.broker(null,signal);
+        if(signal.aborted){peer.destroy();return;}
+        this.peer=peer;
+        c=peer.connect(PEER_PREFIX+code,{reliable:true,serialization:'json'});
+        if(!c)throw new Error('Connection unavailable. Try again.');
+      }
+      this.host=c;this.role='client';this.code=code;
+      await RoomLink.join(c,this.peer,signal,{t:'hello',name:roomAlias(),skin:G.skin},onClientData,hostGone);
+      if(!signal.aborted)this.markLive();
+    }catch(e){
+      if(!signal.aborted)this.leave();
+      throw e;
+    }
   },
   leave(){
-    if (this.role === 'host') this.broadcast({ t: 'bye' });
+    if (this.role === 'host') this.broadcast({t:'bye'});
+    this.controller?.abort();this.controller=null;
+    this.relay?.destroy();this.relay=null;
     const p = this.peer;
     this.live = false; this.reconnecting = false; this.signalGen++;
     this.peer = null; this.role = null; this.host = null; this.conns.clear(); this.roster = []; this.code = '';
@@ -6176,7 +6192,14 @@ function banner(text, cls = 'pop', sub = ''){
 function clearBanner(){ $('banner').className = 'banner display'; }
 async function copyText(txt){
   try { await navigator.clipboard.writeText(txt); toast('Copied'); }
-  catch (e) { toast(txt); }
+  catch (e) {
+    const field=document.createElement('textarea');
+    field.value=txt;field.readOnly=true;field.style.cssText='position:fixed;top:0;opacity:0';
+    document.body.appendChild(field);field.select();field.setSelectionRange(0,txt.length);
+    let copied=false;
+    try{copied=document.execCommand('copy');}catch{}
+    field.remove();toast(copied?'Copied':txt);
+  }
 }
 
 const SOUND_ON = '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-4v14l-4-4H3z"/><path d="M13 6.5a5 5 0 0 1 0 7" stroke="#fff7ea" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -6451,7 +6474,15 @@ $('skinBuy').addEventListener('click', () => {
 });
 /* ---------- Friends & lobby ---------- */
 let roomTimer = 0;
-function roomCodeOf(raw){ return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function roomCodeOf(raw){
+  let value=String(raw||'').trim();
+  try{const q=new URL(value).searchParams;value=q.get('room')||q.get('roomId')||'';}catch{}
+  return value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+}
+$('inpCode').addEventListener('paste',e=>{
+  const code=roomCodeOf(e.clipboardData?.getData('text'));
+  if(code.length===5 || code.length===6){e.preventDefault();$('inpCode').value=code;}
+});
 function roomJoinable(){
   if (!Net.role || !Net.code) return false;
   if (Net.roster.length >= MAX_HUMANS) return false;
@@ -6469,6 +6500,7 @@ function syncCrazyRoom(){
 const androidAlias='Racer '+Math.floor(1000+Math.random()*9000);
 function roomAlias(){return familyApp ? androidAlias : displayName();}
 function showFriends(code){
+  if(RoomLink.endpoint)$('roomHelp').textContent='Open this game link on both phones. Share the six-character code with up to seven friends.';
   const linked = !!(CG.cgUser && CG.cgUser.name);
   $('inpName').value = roomAlias();
   $('roomNameLabel').textContent=familyApp?'Room alias':'Your name';
@@ -6477,6 +6509,9 @@ function showFriends(code){
   setNetBusy(false); showScreen('scrFriends');
 }
 function setNetBusy(on, which){
+  $('netStatus').textContent=on?(which==='host'?'Reserving a room code…':'Connecting to the host…'):'';
+  $('btnFriendsBack').textContent=on?'Cancel':'Back';
+  $('inpCode').disabled=on;
   $('btnHost').disabled = on; $('btnJoin').disabled = on;
   $('btnHost').textContent = on && which === 'host' ? 'Creating…' : 'Create a room';
   $('btnJoin').textContent = on && which === 'join' ? 'Joining…' : 'Join';
@@ -6484,50 +6519,54 @@ function setNetBusy(on, which){
 function readName(){ if(!familyApp)applyName($('inpName').value); }
 async function hostRoom(){
   readName(); $('netErr').textContent = ''; setNetBusy(true, 'host');
-  try { await Net.create(); showLobby(); }
-  catch (e) { Net.leave(); $('netErr').textContent = e.message; }
+  try { await Net.create(); if(Net.role!=='host')return; showLobby(); }
+  catch (e) { if(e.name==='AbortError')return; Net.leave(); $('netErr').textContent = e.message; }
   setNetBusy(false);
 }
 async function joinRoom(){
   readName();
-  const code = $('inpCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if($('btnJoin').disabled)return;
+  const code = roomCodeOf($('inpCode').value);
   $('inpCode').value = code;
-  if (code.length !== 5){ $('netErr').textContent = 'Enter the 5-letter room code.'; return; }
+  if (code.length !== 5 && code.length !== 6){ $('netErr').textContent = 'Enter the full room code.'; return; }
   $('netErr').textContent = ''; setNetBusy(true, 'join');
   try { await Net.join(code); }
-  catch (e) { $('netErr').textContent = e.message; }
+  catch (e) { if(e.name==='AbortError')return; $('netErr').textContent = e.message; }
   setNetBusy(false);
 }
 function showLobby(){ renderLobby(); showScreen('scrLobby'); }
 function renderLobby(){
   $('lobbyCode').textContent = Net.code;
+  $('btnCopyLink').hidden=!CG.inviteLink(Net.code);
+  $('lobbyCode').classList.toggle('relay',Net.code.length===6);
   $('roster').innerHTML = Net.roster.map(r =>
     `<li><canvas width="60" height="60" data-skin="${esc(r.skin)}"></canvas><span>${esc(r.name)}</span>${r.host ? '<em>Host</em>' : ''}${r.slot === Net.slot ? '<em class="you">You</em>' : ''}</li>`).join('');
   $('roster').querySelectorAll('canvas').forEach(c => drawPreview(c.getContext('2d'), SKIN_BY[c.dataset.skin] ? c.dataset.skin : 'sunny', 20));
   const host = Net.role === 'host';
   $('btnStartRoom').hidden = !host;
   $('lobbyNote').textContent = host
-    ? `${Net.roster.length} of ${MAX_HUMANS} players. World: ${WORLD_BY[playableWorld()].icon} ${WORLD_BY[playableWorld()].name}. Bots fill the other spots, so you can start any time.`
+    ? `${Net.roster.length} of ${MAX_HUMANS} players. World: ${WORLD_BY[roomWorld()].icon} ${WORLD_BY[roomWorld()].name}. Bots fill the other spots, so you can start any time.`
     : 'Waiting for the host to start the race.';
   syncCrazyRoom();
 }
 async function enterInvite(raw){
   const code = roomCodeOf(raw);
-  if (code.length !== 5) return;
+  if (code.length !== 5 && code.length !== 6) return;
   if (Net.code === code && Net.role){ if (!isMP()) showLobby(); return; }
-  if (Net.role) Net.leave();
+  if (Net.controller) Net.leave();
   startAttract();
   $('lobbyCode').textContent = code;
+  $('btnCopyLink').hidden=true;
   $('roster').innerHTML = '';
   $('btnStartRoom').hidden = true;
   $('lobbyNote').textContent = 'Joining the room…';
   showScreen('scrLobby');
   try { await Net.join(code); }
-  catch (e) { showFriends(code); $('netErr').textContent = e.message || 'Could not join that room.'; }
+  catch (e) { if(e.name==='AbortError')return; showFriends(code); $('netErr').textContent = e.message || 'Could not join that room.'; }
 }
 async function enterInstant(){
   if (Net.role === 'host' && Net.code){ showLobby(); return; }
-  if (Net.role) Net.leave();
+  if (Net.controller) Net.leave();
   startAttract();
   $('lobbyCode').textContent = '-----';
   $('roster').innerHTML = '';
@@ -7250,7 +7289,7 @@ $('btnResetYes').addEventListener('click', () => { Sfx.play('click'); resetProgr
 $('btnSkinsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
 $('btnHow').addEventListener('click', () => { Sfx.play('click'); renderHow(); showScreen('scrHow'); });
 $('btnHowBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
-$('btnFriendsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
+$('btnFriendsBack').addEventListener('click', () => { Net.leave(); Sfx.play('click'); showScreen('scrMenu'); });
 $('btnHost').addEventListener('click', hostRoom);
 $('btnJoin').addEventListener('click', joinRoom);
 $('inpCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
@@ -7803,6 +7842,8 @@ if (window.RolloutNative){
     toast: msg => toast(msg),
     onBack: () => {
       if(accessDialog.open){accessDialog.close();return true;}
+      if($('scrFriends').classList.contains('on')){ $('btnFriendsBack').click();return true; }
+      if($('scrLobby').classList.contains('on')){ leaveRoom();return true; }
       if(G.adPause) return true;
       if($('scrSettings').classList.contains('on')){ $('btnSettingsBack').click();return true; }
       if($('scrWinter').classList.contains('on')){$('winterBack').click();return true;}
@@ -8287,7 +8328,7 @@ function posterSetup(which){
   }
   const invite = roomCodeOf(CG.inviteParam());
   if (poster){ posterSetup(poster); return; }
-  if (invite.length === 5){
+  if (invite.length === 5 || invite.length === 6){
     if(familyApp){startAttract();showScreen('scrMenu');checkOnline(()=>showFriends(invite));}
     else await enterInvite(invite);
     return;

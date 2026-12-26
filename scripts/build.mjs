@@ -18,6 +18,16 @@ if (endpoint) {
   await writeFile(file,(await readFile(file,'utf8')).replace('name="rollout-board" content=""',
     'name="rollout-board" content="' + url.href + '"'));
 }
+const rooms=process.env.ROLLOUT_ROOMS_URL;
+if(rooms){
+  const url=new URL(rooms);
+  if(url.protocol!=='wss:' || url.username || url.password || url.pathname!=='/rooms' || url.search || url.hash)
+    throw Error('Expected a WSS /rooms endpoint');
+  const file=path.join(dist,'index.html');
+  await writeFile(file,(await readFile(file,'utf8')).replace('name="rollout-rooms" content=""',
+    'name="rollout-rooms" content="'+url.href+'"'));
+}
+await cp('room-link.js',path.join(dist,'room-link.js'));
 await cp('postrace.js', path.join(dist, 'postrace.js'));
 for(const file of ['world-obstacles.js','world-models.js','detours.js','pack.js','mayhem.js','mayhem-models.js','championship.js','glass.js','trophies.js','split-models.js'])await cp(file,path.join(dist,file));
 await cp('hazards.js', path.join(dist, 'hazards.js'));
