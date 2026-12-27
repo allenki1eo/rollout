@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     p.wait_for_selector('#scrMenu.on')
     p.evaluate("Winter.day=()=> '2026-12-22';document.dispatchEvent(new Event('visibilitychange'))")
     p.tap('#btnSkins');p.tap('[data-tab=awards]')
-    assert p.locator('#skinGrid .skin').count()==4
+    assert p.locator('#skinGrid .skin').count()==7
     assert p.locator('#skinAct').is_disabled()
     p.screenshot(path='/tmp/apex-awards.png')
     p.tap('#btnSkinsBack')
@@ -53,5 +53,5 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     p.wait_for_selector('#scrMenu.on')
     assert p.evaluate("localStorage.rollout_skin==='mako'")
     assert not errs,errs
-    print('PASS all 4 awards, one payout, expiry, leaderboard, permanent rewards, equip and reload')
+    print('PASS 7 award slots, 4 feat awards, one payout, expiry, leaderboard, permanent rewards, equip and reload')
     b.close()

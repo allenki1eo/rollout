@@ -25,7 +25,7 @@ const Trophies=(()=>{
   }
   // Painted at twice the resolution of the classic wraps. Centre a face
   // on each hemisphere. The two outer copies meet across the UV seam.
-  function paint(g,w,h,id,coat){
+  function paint(g,w,h,id,coat,mood){
     const ink='#10233a', ivory='#fff2cf', ice='#a9effa';
     function oval(c,x,y,a,b,r=0){
       g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,Math.PI*2);g.fill();
@@ -40,9 +40,15 @@ const Trophies=(()=>{
       g.moveTo(-10,y);g.quadraticCurveTo(0,y+10,11,y-2);g.stroke();
     }
     function eye(sign,x,y){
+      if(mood==='hit'||mood==='cheer'){
+        const x0=sign*x;
+        oval(ink,x0,y,11,3,.6);oval(ink,x0,y,11,3,-.6);
+        if(mood==='cheer')oval(ivory,x0,y+6,12,6);
+        return;
+      }
       oval(ink,sign*x,y,11,14,sign*.22);
       oval('#fffff3',sign*x,y-1,9,11,sign*.22);
-      oval(ink,sign*(x-2),y,5.8,8);
+      oval(ink,sign*(x-2),y,mood==='air'?3:5.8,mood==='air'?4:8);
       oval('#fff',sign*(x-2)-1,y-4,2,2.5);
     }
     g.save();g.scale(w/256,h/128);g.fillStyle=coat;g.fillRect(0,0,256,128);
@@ -55,7 +61,7 @@ const Trophies=(()=>{
         oval(ivory,0,0,44,46);oval(ink,0,1,40,36);
         poly('#20455a',-36,-10,-24,-25,23,-26,35,-12);
         for(const sign of [-1,1]){
-          oval('#6effd1',sign*16,-3,7,12);
+          oval('#6effd1',sign*16,-3,7,mood==='hit'?3:mood==='air'?16:mood==='cheer'?6:12,sign*(mood==='hit'?-.6:.25));
           oval('#fff',sign*16-1,-8,2.5,4);
           for(let i=0;i<3;i++)oval('#ffaf43',sign*(21+i*4),11,1.3,2.5);
         }
@@ -106,7 +112,7 @@ const Trophies=(()=>{
   }
   const skins=roster.map(([id,name,title,goal,color])=>({
     id,name,color,cat:'awards',face:true,award:title,goal,price:Infinity,rough:.16,
-    draw:(g,w,h)=>paint(g,w,h,id,color)
+    draw:(g,w,h,mood)=>paint(g,w,h,id,color,mood)
   }));
   return {skins,noteGate,unlock};
 })();

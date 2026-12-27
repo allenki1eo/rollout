@@ -200,6 +200,8 @@ try {
   await waitSnap(s => s.mode === 'solo' && s.racers === 30, 'first-run solo');
   const routes = await evalJson('window.__rollout.courseCheck().filter(t=>t.valid).length');
   assert(routes === 60, '60 valid authored heats and multiplayer generator unchanged');
+  await waitSnap(s => s.coach === 'steer', 'practice is ready');
+  await evalJson("document.getElementById('coachSkip').click();true");
   await waitSnap(s => s.state === 'race', 'race starts');
   const before = await evalJson('window.__rollout.snap()');
   const tap = () => Promise.all([
@@ -207,7 +209,6 @@ try {
     page.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
   ]);
   await waitSnap(s=>s.accel && s.s>before.s,'automatic touch acceleration');
-  await evalJson("document.getElementById('coachSkip').click();true");
   await shot('rollout-race-mobile.png');
 
   await evalJson("localStorage.setItem('rollout_coach','1'); localStorage.setItem('rollout_world','toy'); localStorage.setItem('rollout_prog',JSON.stringify({xp:450})); true");
@@ -264,7 +265,7 @@ try {
   await evalJson("document.getElementById('skinAct').click();document.getElementById('skinBuy').click();document.getElementById('skinBuy').click();true");
   assert(await evalJson("window.__rollout.snap().coins===70 && localStorage.getItem('rollout_skin')!=='reef' && JSON.parse(localStorage.getItem('rollout_owned')).includes('reef')"), 'purchase once, equip separately');
   await evalJson("document.getElementById('skinOwned').click();document.getElementById('skinAct').click();true");
-  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===7"), 'equip and owned filter persist');
+  assert(await evalJson("localStorage.getItem('rollout_skin')==='reef' && document.querySelectorAll('#skinGrid .skin').length===8 && !!document.querySelector('[data-skin=sunburst]')"), 'equip and owned filter persist');
   await shot('rollout-garage-mobile.png');
   await go(base,390,844,true);
   await waitSnap(s=>s.mode==='attract'&&s.coins===70,'purchase survived reload');

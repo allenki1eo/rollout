@@ -1,26 +1,26 @@
 # Rollout obstacle guide
 
-In solo knockout, each world teaches two moves. The first returns in heat three, the second in the final. The last two heats have three encounters per section instead of two. Timing, spacing and the starting side vary with the seed. The last encounter can stay on the same side to break the zigzag rhythm.
+Solo knockout introduces a different lead obstacle in alternating heats. A third moving obstacle changes the line through every world, including Zen. The first heat leaves a longer landing area. The final links four moves at a time.
 
 Watch the arrow beside the obstacle name. The teal chevrons and outer coin line mark a bypass. Inside coins reward a well-timed jump or pass. For the paper doors, follow the opening itself.
 
-| World | Heats 1 and 3 | Heats 2 and 4 |
-|---|---|---|
-| Toy Box | Cross behind the toy train | Hop over a fallen domino |
-| Jungle Temple | Dash under the stone jaw | Sidestep the rolling boulder |
-| Candy Canyon | Slip under stretched taffy | Ride a gumdrop for a spring jump |
-| Frost Peak | Read the ripple of falling icicles | Leap over a sliding curling stone |
-| Neon Night | Clear both low beams together | Pass under the climbing drone |
-| Coral Coast | Time the lifting harbour boom | Jump the crest of a reef breaker |
-| Copperworks | Dodge the rotating gear teeth | Countersteer against the magnet |
-| Orbital Observatory | Pass beneath the higher moon | Escape the swirling gravity well |
-| Hero Rooftops | Pass under a crane girder | Steer into a rooftop crosswind |
-| Zen Courtyard | Wait for the bamboo to tip up | Track the opening between sliding screens |
-| Molten Foundry | Pass between molten pours | Weave around sequential fire vents |
-| Pool Hall | Jump the extending cue | Read the bank shot off the cushion |
-| Office Desk | Race under the open stapler | Hop over a rolling pencil |
-| Shoe Rack | Skip a swinging shoelace | Stay off the stamping shoe's tread marks |
-| Snowfall Village | Cut behind a snowplow | Thread the gap between revolving presents |
+| World | Heats 1 and 3 | Heats 2 and 4 | New solo and Zen obstacle |
+|---|---|---|---|
+| Toy Box | Cross behind the toy train | Hop over a fallen domino | Pass under the high bouncing die |
+| Jungle Temple | Dash under the stone jaw | Sidestep the rolling boulder | Cross behind sinking stone steps |
+| Candy Canyon | Slip under stretched taffy | Ride a gumdrop for a spring jump | Slip underneath the spinning candy wheel |
+| Frost Peak | Read the ripple of falling icicles | Leap over a sliding curling stone | Jump the second sliding ice floe |
+| Neon Night | Clear both low beams together | Pass under the climbing drone | Wait for the pulse bars to sink |
+| Coral Coast | Time the lifting harbour boom | Jump the crest of a reef breaker | Follow the second swinging buoy |
+| Copperworks | Dodge the rotating gear teeth | Countersteer against the magnet | Cut under the rising twin press |
+| Orbital Observatory | Pass beneath the higher moon | Escape the swirling gravity well | Wait for the tail of the comet |
+| Hero Rooftops | Pass under a crane girder | Steer into a rooftop crosswind | Pass beneath the swinging crate |
+| Zen Courtyard | Wait for the bamboo to tip up | Track the opening between sliding screens | Jump the rolling drum |
+| Molten Foundry | Pass between molten pours | Weave around sequential fire vents | Slip past the lifting forge hammer |
+| Pool Hall | Jump the extending cue | Read the bank shot off the cushion | Take the outside of the break shot |
+| Office Desk | Race under the open stapler | Hop over a rolling pencil | Follow the falling keys |
+| Shoe Rack | Skip a swinging shoelace | Stay off the stamping shoe's tread marks | Hop over the rolling shoe brush |
+| Snowfall Village | Cut behind a snowplow | Thread the gap between revolving presents | Cut behind the sliding snowmen |
 
 ## Shortcuts
 

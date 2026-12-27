@@ -14,7 +14,8 @@ probe="""window.__inspectCourse=(id,stage,clock)=>{
   G.alive=G.marbles.slice(0,[30,22,15,8][stage]);
   applyWorld(id);beginStage();
   G.adPause=true;G.state='race';G.simT=clock;clearBanner();
-  const o=G.track.machines[0];
+  const kind=stage===2?WorldObstacles.specials[id]:WorldObstacles.kindFor(id,stage);
+  const o=G.track.machines.find(o=>o.kind===kind);
   window.__rollout.warp(o.s-7,0,9);
   return [o.kind,WorldObstacles.notes[o.kind][0],o.base.children.length];
 };"""
@@ -35,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     ids='coast toy desk pool savanna neon candy frost copper observatory rooftops zen foundry rack snowfall'
     kinds=set()
     for world in os.getenv('WORLDS',ids).split():
-        for stage in range(2):
+        for stage in map(int,os.getenv('HEATS','0 1 2').split()):
             info=p.evaluate('([w,s,t])=>window.__inspectCourse(w,s,t)',[world,stage,float(os.getenv('CLOCK','1.45'))])
             assert info[0] not in kinds and info[2]>1,info
             kinds.add(info[0])

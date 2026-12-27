@@ -198,8 +198,9 @@ const base = 'http://127.0.0.1:' + PORT + '/index.html?debug=1';
 
 try {
   await go(base,320,568,true);
-  await waitSnap(s => s.mode === 'solo' && s.state === 'race','fresh solo');
+  await waitSnap(s => s.coach === 'steer', 'practice is ready');
   await evalJson("document.getElementById('coachSkip').click();true");
+  await waitSnap(s => s.mode === 'solo' && s.state === 'race','fresh solo');
   let click = id => evalJson("document.getElementById("+JSON.stringify(id)+").click();true");
   let snap = () => evalJson('window.__rollout.snap()');
   const send = (type,...touchPoints) => page.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints});
