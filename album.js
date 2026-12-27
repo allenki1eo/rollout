@@ -40,6 +40,8 @@ const RaceAlbum=(()=>{
   }
   function layout(tr,orbs){
     const list=[];
+    const zones=[...tr.gaps,...tr.dividers,...tr.launch,...tr.bridges,...tr.currents,...tr.honey,...tr.pads];
+    const avoid=[...orbs,...tr.machines,...tr.spinners,...tr.sliders,...tr.hazards,...(tr.paddles||[])];
     for(const f of [.14,.37,.63,.86]){
       const target=tr.startS+(tr.finishS-tr.startS)*f;
       for(let k=0;k<200;k++){
@@ -47,10 +49,11 @@ const RaceAlbum=(()=>{
         if(!at.floor || s<tr.startS+20 || s>tr.finishS-16 ||
            Math.abs(at.bank)>.1 || (tr.split && s>tr.split.s0-10 && s<tr.split.s1+10) ||
            tr.events?.some(o=>s>o.s0-8&&s<o.s1+8) ||
-           [...tr.gaps,...tr.dividers,...tr.launch,...tr.bridges].some(o=>s>o.s0-7&&s<o.s1+7) ||
-           [...orbs,...list,...tr.machines,...tr.spinners,...tr.sliders,...tr.hazards,...tr.paddles||[]].some(o=>Math.abs(o.s-s)<8) ||
+           zones.some(o=>s>o.s0-7&&s<o.s1+7) ||
+           avoid.some(o=>Math.abs(o.s-s)<8) ||
            tr.pegs.some(o=>Math.abs(o.s-s)<3)||tr.bumpers.some(o=>Math.abs(o.s-s)<3))continue;
-        list.push({s,d:0,y:at.y+.58,taken:false});break;
+        const item={s,d:0,y:at.y+.58,taken:false};
+        list.push(item);avoid.push(item);break;
       }
     }
     return list;

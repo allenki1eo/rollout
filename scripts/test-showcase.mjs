@@ -36,7 +36,8 @@ for(const id of Object.keys(routes)){
       const orbs=orbLayout(tr,heat), pieces=album.layout(tr,orbs);
       assert.equal(orbs.length,[10,10,12,14][heat]);
       assert.equal(pieces.length,4,id+' '+heat+' '+seed);
-      for(const p of pieces)assert(tr.get(p.s,{}).floor && orbs.every(o=>Math.abs(o.s-p.s)>=8));
+      for(const p of pieces)assert(tr.get(p.s,{}).floor && orbs.every(o=>Math.abs(o.s-p.s)>=8) &&
+        ![...tr.currents,...tr.honey,...tr.pads].some(o=>p.s>o.s0-7 && p.s<o.s1+7));
       if(id==='toy')assert(tr.machines.some(o=>o.kind==='roadster'));
       const gates=tr.machines.filter(o=>o.challenge);
       assert.equal(tr.machines.filter(o=>o.boss===id).length,[0,1,2,3][heat]);
