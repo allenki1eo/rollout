@@ -1,0 +1,70 @@
+// Exercise the shipped generator without a browser or a second set of course definitions.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const src=read('index.html');
+function extract(a,b){
+  const start=src.indexOf(a), end=src.indexOf(b,start);
+  assert(start>=0 && end>start);
+  return src.slice(start,end);
+}
+const {routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
+  read('mayhem.js'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+  extract('const DS =','/* ---------- Track meshes'),
+  '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
+].join('\n'));
+
+const seen=new Set();
+let cases=0;
+for(const id of Object.keys(routes)){
+  const special=obstacles.specials[id];
+  assert(special && !seen.has(special) && obstacles.notes[special]);
+  seen.add(special);
+  for(const heat of [0,1,2,3]){
+    const build=(seed,crafted)=>track(seed,heat,id,true,false,false,true,true,crafted);
+    assert(!build(42,false).machines.some(o=>o.kind===special),'legacy ghost changed');
+    for(const seed of [42,139,4242]){
+      const tr=build(seed,true);
+      const gates=tr.machines.filter(o=>o.challenge);
+      assert.equal(tr.machines.filter(o=>o.boss===id).length,[0,1,2,3][heat]);
+      const count=heat===3?4:3;
+      assert.equal(gates.length,(heat+1)*count);
+      for(let j=0;j<gates.length;j+=count){
+        const run=gates.slice(j,j+count);
+        assert.equal(new Set(run.map(o=>o.kind)).size,count);
+        assert(run.some(o=>o.kind===special));
+        assert.equal(new Set(run.map(o=>o.side)).size,2);
+        for(let i=1;i<count;i++)assert(run[i].s-run[i-1].s>=22);
+      }
+      if(id==='coast' && !heat){
+        const first=tr.machines[0];
+        assert.equal(first.kind,'hurdles');
+        assert(first.s-tr.startS<100 && tr.machines[1].s-first.s>40);
+        assert.equal(gates[0].kind,'hurdles');
+        assert(gates[1].s-gates[0].s>=40);
+      }
+      for(const o of tr.machines.filter(o=>o.kind===special)){
+        let hit=false;
+        for(let i=0;i<60;i++){
+          const t=i*2*Math.PI/(60*o.speed);
+          for(const b of obstacles.bodies(o,t)){
+            assert(Number.isFinite(b.x+b.y+b.z+b.a+b.w+b.h+b.l) && Math.min(b.w,b.h,b.l)>0);
+            assert(!obstacles.contact(b,obstacles.safe(o,t),R,b.z,R),special+' bypass blocked');
+            const m={s:o.s+b.z,d:b.x*o.side,y:0,vs:15,vd:0,vy:0,grounded:true};
+            if(obstacles.step([o],m,t,0,R,1/120)===special){
+              assert(!m.grounded && m.vs<15);
+              hit=true;
+            }
+          }
+        }
+        assert(hit,special+' has no contact at road level');
+      }
+      cases++;
+    }
+  }
+  const zen=track(42,0,id,true,true,false,true,false,true);
+  assert(zen.machines.some(o=>o.kind===special),id+' Zen missing special');
+  assert(!track(42,0,id,true,false,true).machines.some(o=>o.kind===special));
+}
+console.log('PASS',cases,'solo layouts,',seen.size,'world mechanisms, bypasses, contacts and Zen.');

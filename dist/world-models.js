@@ -62,6 +62,100 @@ const WorldModels = (() => {
       disk(ink,x,y,-l*.44-.155,r*.22,.035);
     }};
     switch(kind){
+      case 'dice':
+        box(i?blue:red,0,0,0,w,h,l);
+        for(const side of [-1,1]){
+          for(const x of [-.26,.26])disk(cream,x,x*side,-.54,.18,.022);
+          cyl(cream,.26*side,.54,.26*side,.2,.023,.2);
+        }
+        if(i)disk(cream,0,0,-.54,.18,.022);
+        break;
+      case 'totem':
+        part('hex',wood,0,0,0,w,h,l);
+        for(const sign of [-1,1]){
+          box(gold,sign*.21,h*.13,-.49,.31,h*.14,.08,0,0,sign*.27);
+          part('hex',ink,0,sign*.39*h,0,w*1.02,h*.13,l*1.02);
+        }
+        box(cream,0,-.17*h,-.49,.46,.08*h,.05);
+        break;
+      case 'pinwheel':
+        disk(cream,0,0,0,w,l);
+        disk([pink,teal,violet][i],0,0,-.19,w*.91,.045);
+        for(let k=0;k<3;k++)box(cream,0,0,-.22,.86,.095,.036,0,0,k*Math.PI/3);
+        disk(gold,0,0,-.24,.26,.056);break;
+      case 'floes':
+        part('hex',blue,0,-.04,0,w,.4,l);
+        part('hex',ice,0,.12,0,w,.19,l);
+        part('hex',cream,-.02,.209,.03,w*.9,.064,l*.91);break;
+      case 'pulse':
+        box(ink,0,0,0,w,h,l);
+        box(i===1?pink:mint,0,h*.31,0,w,h*.38,l+.03);
+        for(let j=-2;j<=2;j++)box(violet,.71*j,-h*.15,-.091,.45,.27*h,.036);
+        break;
+      case 'buoy':
+        cyl(ink,0,-.52,0,1.08,.32,1.08);
+        cyl(orange,0,-.39,0,1.03,.26,1.03);
+        cyl(red,0,-.02,0,.71,.78,.71);
+        cyl(cream,0,-.025,0,.725,.28,.725);
+        cyl(ink,0,.37,0,.81,.14,.81);
+        ball(gold,0,.51,0,.39);
+        disk(ink,0,-.02,-.353,.19,.07);
+        break;
+      case 'press':
+        box(ink,0,0,0,w,h,l);
+        box(copper,0,-.42,0,w,.92,l+.028);
+        box(steel,0,-.88,0,w,.18,l+.08);
+        for(const x of [-.56,0,.56])box(gold,x,-.42,-.59,.26,.74,.04,0,0,-.51);
+        break;
+      case 'comet':
+        ball(i?violet:orange,0,0,0,w);
+        part('ring',i?ice:gold,0,0,0,w*1.03,w*1.03,w,1.12);
+        disk(cream,.14*w,.14*w,-.46*w,w*.2,w*.053);
+        break;
+      case 'cargo':
+        box(wood,0,0,0,w,h,l);
+        for(const sign of [-1,1]){
+          box(gold,.62*sign,0,0,.14,h+.03,l+.044);
+          box(orange,0,.6*sign,-.68,w,.15,.05);
+          box(cream,0,0,-.685,1.39,.095,.055,0,0,sign*.79);
+        }
+        break;
+      case 'drum':
+        disk(red,0,0,0,w,l);
+        disk(cream,0,0,-.57,w*.91,.06);
+        part('ring',ink,0,0,-.61,w,w,.5);
+        for(let k=0;k<8;k++)disk(gold,.63*Math.cos(k*.7854),.63*Math.sin(k*.7854),-.64,.085,.048);
+        disk(red,0,0,-.62,.51,.04);break;
+      case 'hammer':
+        box(ink,0,0,0,w,h,l);
+        box(orange,0,0,0,w-.07,h*.64,l+.025);
+        for(let j=-3;j<=3;j++)box(ink,w*j/8,0,-.6,.22,h*.65,.06,0,0,-.5);
+        for(const sign of [-1,1])disk(steel,sign*(w*.5-.24),0,-.62,.27,.06);
+        break;
+      case 'rackshot':
+        ball([red,ink,blue][i],0,0,0,w);
+        disk(cream,0,0,-.49,.44,.09);
+        if(i===1)for(const y of [-.069,.069])part('ring',ink,0,y,-.54,.162,.162,.16);
+        else for(let j=0;j<=i;j++)disk(ink,0,(j-i/2)*.105,-.54,.077,.026);
+        break;
+      case 'keys':
+        box(ink,0,0,0,w,h,l);
+        box(i===1?gold:cream,0,h*.39,0,w*.94,h*.22,l*.96);
+        box(i===1?gold:steel,0,0,-l*.5,w*.89,h*.42,.04);
+        for(const side of [-1,1])box(ink,side*.13,h*.5,.02,.4,.03,.11,0,side*.74);
+        break;
+      case 'brush':
+        axle(wood,0,0,0,w,.56);
+        for(let j=-7;j<=7;j++)axle(j%3?ink:orange,j*.23,0,0,.196,.92);
+        for(let j=0;j<5;j++)box(cream,0,.423*Math.sin(j*1.257),.423*Math.cos(j*1.257),w*.91,.09,.09);
+        break;
+      case 'snowmen':
+        ball(cream,0,-.35,0,1.1);
+        ball(cream,0,.36,0,.79);
+        cyl(i?teal:red,0,.057,0,.89,.15,.89);
+        cyl(ink,0,.67,0,.92,.085,.92);cyl(ink,0,.78,0,.56,.23,.56);
+        for(const x of [-.14,.14])ball(ink,x,.43,-.36,.096);
+        part('cone',orange,0,.31,-.45,.15,.24,.15,-half);break;
       case 'crossfire':
         ball(i?paint:red,0,0,0,w,h,l);
         cyl(cream,0,0,0,w+.008,.14,w+.008);
@@ -412,6 +506,25 @@ const WorldModels = (() => {
         box(gold,side*(w+.34),2+j*.52,-.22,.42,.24,.06);
       return;
     }
+    if(k===WorldObstacles.specials[world]){
+      // The green lamp stays on the bypass side. The amber one is over the
+      // working rail, including mirrored sequences.
+      for(const sign of [-1,1]){
+        const x=sign*(w+.31);
+        post(x,1.56,.23,a);
+        disk(ink,x,1.43,-.15,.56,.19);
+        disk(sign<0?mint:gold,x,1.43,-.26,.37,.05);
+      }
+      if(k==='press'||k==='cargo'){
+        for(const sign of [-1,1])post(sign*(w+.35),4,.32,b);
+        box(ink,0,4.12,0,w*2+1.13,.38,.41);
+        if(k==='press')for(const x of [-.01,1.91])cyl(steel,x,3.02,0,.46,2.14,.46);
+      }
+      if(k==='hammer')disk(steel,w,.62,-.62,.9,.25);
+      if(k==='keys'||k==='totem'||k==='pulse')box(ink,.94,.009,0,3.94,.02,k==='pulse'?3.26:2.38);
+      if(k==='pinwheel')disk(gold,.96,1.79,.27,.31,.21);
+      return;
+    }
     switch(k){
       case 'crossfire':case 'iris':case 'rocker':case 'hurdles':
         for(const x of [-w-.21,w+.21])post(x,k==='iris'?1.85:1.2,.24,a);
@@ -560,12 +673,21 @@ const WorldModels = (() => {
     });
     if(!template)return;
     const dummy=new THREE.Object3D(),poses=[];
-    for(let s=16,i=0;s<tr.finishS;s+=low?18:13,i++){
-      const a=tr.get(s,{}),side=i%2?1:-1,d=side*(a.hw+3.7+(i*7%5)*.64);
+    // Frame the exits of major sequences and leave open skyline in
+    // between. An outside landmark also previews the next turn.
+    const stations=(tr.machines||[]).filter(o=>o.boss || o.kind===WorldObstacles.specials[tr.world]);
+    const placements=stations.map(o=>[o.s+9,-o.side,1.07]);
+    for(let s=20,i=0;s<tr.finishS;s+=low?41:32,i++){
+      if(placements.some(([at])=>Math.abs(at-s)<20))continue;
+      const bend=tr.get(s+5,{}).h-tr.get(s-6,{}).h;
+      placements.push([s,Math.abs(bend)>.05?Math.sign(bend):i%2?1:-1,.75+.08*(i%4)]);
+    }
+    for(const [s,side,scale] of placements){
+      const a=tr.get(s,{}),d=side*(a.hw+4.4+(s%4)*.49);
       const x=a.x-d*Math.cos(a.h),z=a.z+d*Math.sin(a.h);
       if(!a.floor || !tr.clearView(x,z,2.3))continue;
       dummy.position.set(x,a.y-.41,z);dummy.rotation.y=a.h+side*.37;
-      dummy.scale.setScalar(.76+.08*(i%4));dummy.updateMatrix();
+      dummy.scale.setScalar(scale);dummy.updateMatrix();
       poses.push(dummy.matrix.clone());
     }
     const mesh=new THREE.InstancedMesh(template.geometry,template.material,poses.length);
@@ -574,7 +696,7 @@ const WorldModels = (() => {
   }
 
   function build(tr,parent,low,deck){
-    const {model}=kit(low);
+    const {model}=kit(low,true);
     landmarks(tr,parent,low,model);
     if(tr.split)SplitModels.build(tr,parent,kit(low,true).model,low,deck);
     const canvas=document.createElement('canvas');
@@ -607,7 +729,7 @@ const WorldModels = (() => {
         }
         return {mesh,shade,initial:b};
       });
-      if(o.kind==='girder'){
+      if(o.kind==='girder'||o.kind==='cargo'){
         o.cables=[-1,1].map(()=>model(base,({cyl})=>cyl(ink,0,0,0,.052,1,.052),false));
       }
     }
@@ -638,16 +760,17 @@ const WorldModels = (() => {
         if(o.kind==='crossfire'||o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
         if(b.wheel)mesh.rotation.z=b.spin;
         if(o.boss==='frost'||o.boss==='pool')mesh.rotation.x=b.spin;
-        if(o.kind==='boulder'||o.kind==='pencil')mesh.rotation.x=b.spin;
-        if(o.kind==='curling'||o.kind==='orbit')mesh.rotation.y=b.spin;
+        if(o.kind==='boulder'||o.kind==='pencil'||o.kind==='rackshot'||o.kind==='brush')mesh.rotation.x=b.spin;
+        if(o.kind==='curling'||o.kind==='orbit'||o.kind==='comet')mesh.rotation.y=b.spin;
         if(o.rotors)for(const [j,rotor] of o.rotors.entries())rotor.rotation.y=j?b.spin:-b.spin;
         shade.position.set(b.x,.055,b.z);
         const k=1/(1+Math.max(0,b.y-b.h/2)*.26);
         shade.scale.set((b.w*Math.abs(Math.cos(b.a))+b.h*Math.abs(Math.sin(b.a))+.46)*k,(b.l+.76)*k,1);
         if(o.cables)for(const [j,cable] of o.cables.entries()){
-          const dx=j===0?-1.27:1.27, y=b.y+dx*Math.sin(b.a);
-          cable.position.set(b.x+dx*Math.cos(b.a),(4.63+y)*.5,0);
-          cable.scale.y=4.63-y;
+          const cargo=o.kind==='cargo',top=cargo?4.12:4.63;
+          const dx=(j===0?-1:1)*(cargo?.62:1.27), y=b.y+dx*Math.sin(b.a);
+          cable.position.set(b.x+dx*Math.cos(b.a),(top+y)*.5,0);
+          cable.scale.y=top-y;
         }
       }
     }

@@ -1,5 +1,5 @@
 // Fixed-step definitions shared with the daily replay verifier. Each world
-// alternates two mechanisms, then revisits both with harder combinations.
+// has two classic mechanisms and a third for new solo routes.
 const WorldObstacles = (() => {
   const worlds = {
     toy: ['train','domino'], savanna:['idol','boulder'], candy:['taffy','gumdrop'],
@@ -47,6 +47,28 @@ const WorldObstacles = (() => {
     plow:['Snowplow','Pass behind the snowplow as it clears the road.'],
     parcel:['Gift carousel','Cut inside the turning pair of presents.']
   };
+  const specials={
+    toy:'dice',savanna:'totem',candy:'pinwheel',frost:'floes',neon:'pulse',
+    coast:'buoy',copper:'press',observatory:'comet',rooftops:'cargo',zen:'drum',
+    foundry:'hammer',pool:'rackshot',desk:'keys',rack:'brush',snowfall:'snowmen'
+  };
+  Object.assign(notes,{
+    dice:['Dice bounce','Pass under the high die or follow the arrows.'],
+    totem:['Stone steps','Cross behind the last sinking stone.'],
+    pinwheel:['Candy wheel','Pass below the rising sweets.'],
+    floes:['Ice floes','Jump the second slab as it slides in.'],
+    pulse:['Pulse bars','Cross just after the last flash sinks.'],
+    buoy:['Swing buoys','Watch the second buoy swing back.'],
+    press:['Twin press','Follow the piston as it rises.'],
+    comet:['Comet trail','The small comet follows a beat later.'],
+    cargo:['Sling load','Pass under the crate at the top of its swing.'],
+    drum:['Drum roll','Jump the drum or ride the outside.'],
+    hammer:['Forge hammer','Wait for the hammer to lift.'],
+    rackshot:['Break shot','Follow the arrows past the scattering balls.'],
+    keys:['Key run','Cross the low keys before they pop up.'],
+    brush:['Shoe brush','Jump as the bristles roll toward you.'],
+    snowmen:['Snow patrol','Slip behind the sliding pair.']
+  });
   const kindFor=(world,heat)=>worlds[world][heat%2];
   const level=(wave)=>Math.min(1,Math.max(0,.5+wave*.85));
   const box=(x,y,z,w,h,l,a=0,spin=0)=>({x,y,z,w,h,l,a,spin});
@@ -135,6 +157,36 @@ const WorldObstacles = (() => {
         if(o.round===2)for(const b of shapes)b.z+=.67*Math.sin(p+b.x);
         return shapes;
       }
+      case 'dice':return pair(k=>box(.93+1.11*k+.21*f,.55+1.84*level(k*c),k*.89,1.08,1.08,1.08,.68*f*level(k*c)));
+      case 'totem':return triple(k=>{
+        const h=.03+1.78*level(Math.sin(p-1.4*k))**2;
+        return box(.9+1.26*k,h*.5,.66*k,1.15,h,1.12);
+      });
+      case 'pinwheel':return triple(k=>{
+        const a=p+k*2*Math.PI/3;
+        return {...ball(.96+1.31*Math.cos(a),1.79+1.25*Math.sin(a),0,.54,-a*2),wheel:true,l:.38};
+      });
+      case 'floes':return pair(k=>box(.98+k*(.95+.54*f),.24,1.28*k+.44*c,1.26,.48,1.27));
+      case 'pulse':return triple(k=>{
+        const h=.02+1.26*level(Math.sin(p-.91*k))**3;
+        return box(.96,h*.5,1.36*k,3.82,h,.18);
+      });
+      case 'buoy':return pair(k=>box(.96+1.26*k*f,.73+.16*(1+k*c),1.64*k,1.08,1.42,1.08,.27*k*c));
+      case 'press':return pair(k=>box(.95+k*.96,1.01+1.7*level(k*f)**2,0,1.86,1.94,1.12));
+      case 'comet':return [0,1,2].map(i=>{
+        const a=p-i*.7,r=.71-i*.14;
+        return ball(.96+1.28*Math.cos(a),r+1.61*level(Math.sin(a)),1.2*(1-i),r,a);
+      });
+      case 'cargo':return [box(1.02+1.22*f,.75+1.08*f*f,0,1.62,1.42,1.34,.27*f)];
+      case 'drum':return [{...ball(.93+1.22*Math.sin(p+.52*f),.72,.82*c,.72,-2.1*f),wheel:true,l:1.17}];
+      case 'hammer':return [hinged(w,.62,w+.83,1.07,1.16,1.02*up**2)];
+      case 'rackshot':return triple(k=>ball(.97+k*(.61+.83*up),.53,k?1.41*up:-1.24*up-.92,.53,k?2.66*up:-2.34*up));
+      case 'keys':return triple(k=>{
+        const h=.03+1.13*level(Math.sin(p+k*2.09));
+        return box(.93+1.26*k,h*.5,k*.14,1.21,h,1.78);
+      });
+      case 'brush':return [box(.95,.46,1.95*Math.sin(p+.55*f),3.77,.92,.92,0,-4.24*Math.sin(p+.55*f))];
+      case 'snowmen':return pair(k=>box(.96+k*1.13*Math.sin(p+k*.62),.91,k*1.21,1.12,1.81,1.12,k*.16*c));
       case 'hurdles': return pair(k=>box(.96,.32+.16*Math.sin(p+k),1.48*k,3.94,.32,.34));
       case 'iris': {
         const gap=1.28+.27*c,mid=1.13*f;
@@ -189,14 +241,29 @@ const WorldObstacles = (() => {
       case 'parcel': return pair(k=>box(.66+k*1.31*f,.57,k*1.31*c,1.1,1.14,1.1));
     }
   }
-  function challenge(kind,signature,set,start,width,heat,rnd,straight,coins,list,pads){
+  function challenge(kind,signature,set,start,width,heat,rnd,straight,coins,list,pads,world){
     const first=rnd()<.5?-1:1, beat=rnd()*Math.PI*2;
     const interval=32-heat*2, count=heat===3?4:3;
-    straight(36+interval*(count-1));
+    // Teach, reverse, then link. The first landing needs a long run-out
+    // for the demo's dash and brake. Subsequent sets trade a wide approach
+    // for a tight pair and give steering back before the following section.
+    const special=specials[world],other=world && worlds[world][(heat+1)%2];
+    const plan=[
+      [kind,special,signature,other],
+      [special,other,kind,signature],
+      [other,kind,special,signature],
+      [signature,special,other,kind]
+    ][set];
+    const gaps=heat===0?[42,30]:[[6,-3,2],[-3,6,-1],[2,3,-4],[4,-4,5]][set].map(n=>interval+n);
+    straight(36+(world?gaps.slice(0,count-1).reduce((a,b)=>a+b):interval*(count-1)));
+    let at=start+16;
     for(let j=0;j<count;j++){
-      const s=start+16+j*interval, side=j%2?-first:first;
+      // Some sets hold the second line for a beat, then demand a cut.
+      const shift=world && set%2 && j>=1?1:0;
+      const s=at, side=(j-shift)%2?-first:first;
+      at+=world?(gaps[j]||0):interval;
       // Later sets combine the world's own mechanism with the new one.
-      const obstacle=set%2===j%2 && set>0 ? signature : kind;
+      const obstacle=world ? plan[j] : set%2===j%2 && set>0 ? signature : kind;
       list.push({kind:obstacle,s,width,heat,side,phase:beat+j*2.32,speed:1.45+heat*.22+rnd()*.26,challenge:true});
       // Risk a tighter line to catch the boost on the far side of the obstacle.
       const d=['iris','shoji'].includes(obstacle)?0:.58*side;
@@ -204,15 +271,15 @@ const WorldObstacles = (() => {
       if(d)coins(s-8,s-2,-side*width*.68,4);
     }
   }
-  function section(kind,start,width,heat,rnd,straight,coins,list){
+  function section(kind,start,width,heat,rnd,straight,coins,list,special){
     const count=heat<2?2:3, spacing=25-heat*1.7+rnd()*2;
     const first=rnd()<.5?-1:1, beat=rnd()*Math.PI*2;
     straight(26+(count-1)*spacing);
     for(let i=0;i<count;i++){
       const side=i===1 || (i===2 && rnd()<.4) ? -first : first;
-      const o={kind,width,heat,side,s:start+14+i*spacing,phase:beat+i*(2+rnd()),speed:1.55+heat*.21+rnd()*.38};
+      const o={kind:i===1 && special?special:kind,width,heat,side,s:start+14+i*spacing,phase:beat+i*(2+rnd()),speed:1.55+heat*.21+rnd()*.38};
       list.push(o);
-      if(kind==='shoji')coins(o.s-4,o.s+4,0,4);
+      if(o.kind==='shoji')coins(o.s-4,o.s+4,0,4);
       else {
         coins(o.s-7,o.s+3,-side*width*.68,5);
         // A shorter inside line offers a bonus for timing a jump or duck.
@@ -268,7 +335,9 @@ const WorldObstacles = (() => {
       for(const shape of shapes){
         if(!contact(shape,x,lift+r,z,r))continue;
         m.lastMachine=o;
-        if(o.kind==='fan'){
+        if(o.kind==='brush'||o.kind==='drum'){
+          m.vs*=.75;m.vd-=o.side*4.4;m.vy=7.2;
+        }else if(o.kind==='fan'){
           m.vd-=o.side*(3.6+2*Math.sin(t*o.speed+o.phase));m.vy=4.2;
         }else if(o.kind==='gumdrop'){
           m.vy=8.5;m.vs=Math.min(25,m.vs+2.4);
@@ -285,5 +354,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
+  return {specials,finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

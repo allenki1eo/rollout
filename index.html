@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Rollout: 30-Marble Knockout</title>
+<title>Rollout Mayhem · 30-Marble Knockout</title>
 <script src="mobile-native.js"></script>
 <script src="postrace.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffd23f'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23fff7ea'/%3E%3C/svg%3E">
@@ -467,7 +467,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   <div class="banner display" id="banner"></div>
   <div class="toast" id="toast" role="status"></div>
   <div id="fps" hidden>FPS</div>
-  <div id="lessonLabel" hidden>Practice <strong id="lessonCount"></strong><i></i></div>
+  <div id="lessonLabel" hidden><span id="lessonMode">Practice</span><strong id="lessonCount"></strong><button id="tryNow" type="button">Try it</button><i></i></div>
   <div class="coach" id="coach" hidden>
     <div id="swipeGuide" aria-hidden="true"><i></i></div>
     <div class="coach-card" aria-live="polite" aria-atomic="true">
@@ -479,7 +479,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   </div>
 
   <section class="screen on" id="scrLoad">
-    <div class="display">Rollout</div>
+    <div class="display">Rollout Mayhem</div>
     <div class="loadbar"><i id="loadFill"></i></div>
     <p id="loadNote">Setting the table…</p>
   </section>
@@ -496,7 +496,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
     <div class="menu-wrap">
       <header class="race-masthead">
         <h1 class="title">Roll<span>out</span></h1>
-        <p>30 MARBLES &nbsp; / &nbsp; 4 HEATS</p>
+        <p>Mayhem</p>
       </header>
       <button class="race-ticket" id="btnCourse" type="button" aria-label="Choose a world">
         <span class="race-ticket-copy"><small id="raceWorldMeta">WORLD 01 / 07</small><strong id="raceWorldName">Toy Box</strong></span>
@@ -514,6 +514,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
       </div>
       <p class="week-line" id="weekLine"></p>
     </div>
+    <button type="button" id="watchDemo"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 1v14l12-7z"/></svg><span id="watchText">Watch demo</span></button>
     <nav class="menu-dock" aria-label="More">
       <button class="dock-btn" id="btnSkins" type="button" aria-label="Marble garage">
         <span class="dock-ico"><canvas id="menuBall" width="76" height="76"></canvas></span>
@@ -1924,7 +1925,7 @@ const WORLDS = [
     goo: { color: 0x8a2be2, glow: 0xb06bff }, ground: ['#0b0c22', '#0b0c22', '#2de2ff'],
     scenery: 'neon', add: ['jump'], neon: true, stars: true, music: { tr: 2, bpm: 8, lead: 'sawtooth', minor: true } },
   { id: 'coast', name: 'Coral Coast', icon: '◈', level: 1, blurb: 'A lighthouse causeway. Follow the arrows to anticipate each crosscurrent.',
-    sky: [0x3e6682, 0xffd095, 0xb87e68], fog: [11, 124], hemi: [0xcadfff, 0xbca3a2, .38], sun: [0xffdbac, 1.64],
+    sky: [0x1777c5, 0xc9f5ff, 0x43a5b6], fog: [20, 121], hemi: [0xc1efff, 0xc59879, .54], sun: [0xffe3bc, 1.55],
     deck: [0xc98b69, 0xe7b58d], rail: 0xf5ebca, under: 0x324a43, peg: 0xda3525, hit: 0xf33720, slider: ['#f5ebca','#46716b'],
     goo: { color: 0x356f68, glow: 0x24594b }, ground: ['#347570', '#347570', 'rgba(0,0,0,0)'], hw: .3,
     scenery: 'coast', music: { tr: 3, bpm: -4, lead: 'triangle', mallet: true } },
@@ -2160,7 +2161,7 @@ function applyWorld(id){
   sky.material = w.id === 'coast' ? coast.sky : sky.userData.defaultMaterial;
   setSky(...w.sky);
   renderer.toneMapping = w.id === 'coast' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-  scene.fog = w.id === 'coast' ? new THREE.Fog(0xffcd99,w.fog[0],w.fog[1])
+  scene.fog = w.id === 'coast' ? new THREE.Fog(0xbfe8ef,w.fog[0],w.fog[1])
     : w.fog[0]<1 ? new THREE.FogExp2(lin(w.fog[1]),w.fog[0]) : new THREE.Fog(lin(w.sky[1]),w.fog[0],w.fog[1]);
   hemi.color.copy(lin(w.hemi[0])); hemi.groundColor.copy(lin(w.hemi[1])); hemi.intensity = w.hemi[2];
   sun.color.copy(lin(w.sun[0])); sun.intensity = w.sun[1];
@@ -2613,7 +2614,7 @@ function rotateZenHazards(tr){
   }
 }
 
-function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false){
+function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false, crafted = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const banks = authored && W.id==='coast' ? [] : null, paddles=[];
@@ -2820,7 +2821,8 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   }
   const signature=WorldObstacles.kindFor(W.id,stage);
   for(const kind of WorldObstacles.worlds[W.id]){
-    F_[kind]=()=>WorldObstacles.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,machines);
+    F_[kind]=()=>WorldObstacles.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,machines,
+      crafted && kind===signature ? WorldObstacles.specials[W.id] : null);
   }
   const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
@@ -2831,7 +2833,19 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   ][stage].slice();
   if (route){
     feats = route[1].split(' ');
-    // Hold the opening cue. Breakwater's tutorial landmarks stay in place.
+    // Let first-time racers repeat the demo just past the first boost.
+    // A long clear landing leaves room for the dash and brake on the same road.
+    if(crafted && W.id==='coast' && stage===0){
+      F_.practiceLine=()=>{
+        const s=sNow()+19,side=seed&1?1:-1;
+        straight(60);
+        machines.push({kind:'hurdles',s,side,width:baseHW,heat:0,phase:0,speed:1.45});
+        gemLine(s-10,s-2,-side*baseHW*.68,5);
+        pads.push({s0:s+4,s1:s+8,d0:side*.7-.94,d1:side*.7+.94});
+      };
+      feats.splice(1,0,'practiceLine');
+    }
+    // Hold the opening cue.
     if (!(W.id==='coast' && stage===0)){
       const order=mulberry32(seed^0x51f5);
       const pool=shuffle(feats.slice(1).filter(k=>k!==signature),order);
@@ -2905,8 +2919,8 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
     // Link the authored set pieces with passing lanes. Keep the classic room
     // layout, daily replay and the first Breakwater driving lesson unchanged.
     const legs = route && !trial ? [3,4,5,7][stage] : 0;
-    const open = W.id==='coast' && !stage ? 7 : 1;
-    const pool = feats.filter(k=>!['bridges','detour','tidewheel',signature,'curve','boost','chicane','narrow','fork','jump'].includes(k));
+    const open = W.id==='coast' && !stage ? (crafted?8:7) : 1;
+    const pool = feats.filter(k=>!['practiceLine','bridges','detour','tidewheel',signature,'curve','boost','chicane','narrow','fork','jump'].includes(k));
     const challenge=WorldObstacles.challengeFor(W.id,stage);
     const sets=1+stage;
     let leg = 0;
@@ -2933,7 +2947,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
         // A new sequence for every heat. Later rounds switch lines faster.
         if(Math.floor((leg+1)*sets/legs)>Math.floor(leg*sets/legs)){
           curve(32,-side*.42,2);
-          WorldObstacles.challenge(challenge,signature,Math.floor(leg*sets/legs),sNow(),baseHW,stage,rnd,straight,gemLine,machines,pads);
+          WorldObstacles.challenge(challenge,signature,Math.floor(leg*sets/legs),sNow(),baseHW,stage,rnd,straight,gemLine,machines,pads,crafted?W.id:null);
           straight(10);
         }
         // Leave the legacy ghost, room, endless and date-seeded layouts intact.
@@ -2954,11 +2968,11 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
     }
     if(tour && route && stage>0 && !trial){
       hwT=baseHW+.54;straight(15);
-      WorldObstacles.encounter(W.id,stage,sNow(),hwT,rnd,straight,gemLine,machines,pads);
+      WorldObstacles.encounter(W.id,stage,sNow(),hwT,rnd,straight,gemLine,machines,pads,crafted?W.id:null);
     }else if(route && stage===3 && !trial){
       hwT=baseHW+.54;
       straight(15);
-      WorldObstacles.showdown(W.id,sNow(),hwT,rnd,straight,gemLine,machines,pads);
+      WorldObstacles.showdown(W.id,sNow(),hwT,rnd,straight,gemLine,machines,pads,crafted?W.id:null);
     }
     straight(10);
     finishS = sNow();
@@ -2974,7 +2988,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    tour, ...(events.length ? {events} : {}),
+    tour, crafted, ...(events.length ? {events} : {}),
     ...(banks ? {banks,paddles} : {}), ...(split ? {split} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
@@ -4170,7 +4184,8 @@ function setupStage(i, grid){
   const seed=record?.seed ?? G.seed+i*977;
   G.track = buildTrack(seed, i, G.trackWorld, G.mode === 'solo', G.zen, !!G.trial,
     G.mode==='solo' && (!record || !!record.wild),
-    G.mode==='solo' && !G.zen && !G.trial && !G.sudden && (!record || !!record.tour));
+    G.mode==='solo' && !G.zen && !G.trial && !G.sudden && (!record || !!record.tour),
+    G.mode==='solo' && !G.trial && (!record || !!record.crafted));
   buildTrackMeshes(G.track);
   const tr = G.track;
   refreshWarnings(tr);
@@ -4793,7 +4808,7 @@ function startSolo(tutorial=false,raceBest=false,sudden=false){
   if (!sudden && !G.coachDone){
     G.coaching = true; G.coachStep = 'steer';
     beginStage();
-    beginLesson();
+    beginLesson(tutorial===true);
     return;
   }
   beginStage();
@@ -6964,7 +6979,7 @@ function renderWorldPick(){
   $('worldCard').dataset.world = w.id;
   const active = WORLD_BY[playableWorld()];
   $('btnCourse').dataset.world = active.id;
-  $('raceWorldMeta').textContent = 'FIRST HEAT  /  ' + SOLO_ROUTES[active.id][0][0].toUpperCase();
+  $('raceWorldMeta').textContent = '30 RACERS  ·  4 HEATS  /  ' + SOLO_ROUTES[active.id][0][0].toUpperCase();
   $('raceWorldName').textContent = active.name;
   $('heatList').innerHTML = SOLO_ROUTES[w.id].map(([name], i) => {
     const best=open && Championship.best(w.id,i);
@@ -6978,7 +6993,7 @@ function renderWorldPick(){
   if($('bestToggle').dataset.world!==w.id)$('bestToggle').checked=false;
   $('bestToggle').dataset.world=w.id;
   $('scrMenu').dataset.world = active.id;
-  const signatures=WorldObstacles.worlds[w.id].map(k=>WorldObstacles.notes[k][0]).join(' · ');
+  const signatures=[...WorldObstacles.worlds[w.id],WorldObstacles.specials[w.id]].map(k=>WorldObstacles.notes[k][0]).join(' · ');
   $('wInfo').innerHTML = open ? `<span class="stars">${'★'.repeat(st)}<em>${'★'.repeat(3 - st)}</em></span>${esc(signatures)}` : `🔒 Reach level ${w.level} to unlock`;
   $('worldCard').classList.toggle('locked', !open);
   const worlds = $('btnWorlds');
@@ -7949,7 +7964,7 @@ const COACH_COPY = {
   go: ['Race', 'Finish in the top 22 to qualify.', []],
 };
 // Practice uses the actual track, camera and input recognizers. The field stays
-// on its grid. Each short movement starts with the player's gesture, never a timer.
+// on its grid. After the demo, each move waits for the player's gesture.
 // Draw the same takeoff arc as the drill. The seven points share one draw
 // call, stay above the two crossbars, and disappear on a successful swipe.
 const jumpSpeed=7.2, approachSpeed=14, airTime=2*jumpSpeed/GRAV;
@@ -7981,14 +7996,16 @@ const drills = [
   ['dash','Dash','Double-tap','Burst down the straight','dash'],
   ['go','Brake','Swipe down and hold','Slow down before a turn','brake']
 ];
-function beginLesson(){
+function beginLesson(watching=false){
   const p=G.player, hurdle=G.track.machines.find(o=>o.kind==='hurdles');
   if(!hurdle){showCoach('steer');return;}
-  G.lesson={at:hurdle.s,side:hurdle.side,index:0,time:0,playing:false,
+  G.lesson={watching,at:hurdle.s,side:hurdle.side,index:0,time:0,playing:false,
     pose:{s:p.s,y:p.y,d:p.d,vs:p.vs,vd:p.vd,grounded:p.grounded,glow:p.glow},
     orientation:p.mesh.quaternion.clone(),clock:G.simT};
   for(const o of G.orbs)o.mesh.visible=false;
   $('app').classList.add('demonstrating');
+  $('app').classList.toggle('watching',watching);
+  $('lessonMode').textContent=watching?'Demo':'Your turn';
   $('lessonLabel').hidden=false;
   $('coachSkip').textContent='Race now';
   camSnap=true;
@@ -8001,8 +8018,19 @@ function promptDrill(){
   const l=G.lesson, touch=document.body.classList.contains('touch');
   const [action,title,gesture,goal,...buttons]=drills[l.index];
   if(action==='jump')guideJump(l);
+  if(l.watching){
+    const sign=l.side>0?1:-1;
+    $('swipeGuide').style.setProperty('--turn',sign*18+'px');
+  }
   const c=$('coach');
-  c.dataset.action=G.coachStep=action;
+  c.dataset.action=action;
+  G.coachStep=l.watching?'demo':action;
+  if(l.watching){
+    l.turn=l.side;
+    l.playing=true;
+    l.time=-.28;
+    l.last=performance.now();
+  }
   c.classList.remove('passed');
   $('lessonCount').textContent=(l.index+1)+' / '+drills.length;
   $('lessonLabel').style.setProperty('--progress',l.index*25+'%');
@@ -8031,9 +8059,20 @@ function tickLesson(dt){
   const l=G.lesson,p=G.player;
   if(!l.playing && l.index===0 && Math.abs(Input.steer())>.28)tryDrill('steer');
   if(!l.playing && l.index===3 && Input.brake())tryDrill('go');
+  // Allow a short reading beat before each move. Keep real inputs on
+  // the normal simulation clock, even when rendering at low frame rates.
+  if(l.watching && dt>0){
+    const now=performance.now();
+    dt=Math.min(.16,(now-l.last)/1000)*.78;
+    l.last=now;
+  }
   if(l.playing)l.time+=dt;
   const duration=drillTiming[l.index];
-  const u=Math.min(1,l.time/duration);
+  const u=clamp(l.time/duration,0,1);
+  if(l.watching){
+    $('lessonLabel').style.setProperty('--progress',(l.index+u)*25+'%');
+    $('swipeGuide').style.setProperty('--phase',-u+'s');
+  }
   const speed=approachSpeed, half=speed*airTime*.5;
   const lane=.62*l.side+(l.turn||0)*1.04;
   let lift=0;
@@ -8060,7 +8099,12 @@ function tickLesson(dt){
   const road=G.track.get(p.s,SA,p.d,G.simT);
   p.y=road.y+road.bank*p.d+lift;p.grounded=lift<.001;
   if(u<1)return;
-  if(++l.index===drills.length){finishCoach();return;}
+  removeGuide(l);
+  if(++l.index===drills.length){
+    if(l.watching)practiceNow();
+    else finishCoach();
+    return;
+  }
   l.time=0;l.playing=false;
   forgetTap();
   promptDrill();
@@ -8079,10 +8123,36 @@ function endLesson(){
   $('lessonLabel').hidden=true;
   $('coach').classList.remove('passed');
   for(const o of G.orbs)o.mesh.visible=!o.taken;
-  $('app').classList.remove('demonstrating');
+  $('app').classList.remove('demonstrating','watching');
   $('coachSkip').textContent='Skip';
 }
-$('btnLesson').onclick=()=>{G.coachDone=false;startSolo(true);};
+function practiceNow(){
+  if(!G.lesson?.watching)return;
+  // Reuse this heat and its exact approach, without advancing the grid or save.
+  endLesson();
+  beginLesson();
+}
+$('tryNow').onclick=practiceNow;
+$('btnLesson').onclick=$('watchDemo').onclick=()=>{G.coachDone=false;startSolo(true);};
+function introduceRace(){
+  startAttract();
+  showScreen('scrMenu');
+  if(REDUCE_MOTION)return;
+  let seconds=3;
+  const cancel=()=>{
+    clearInterval(timer);
+    for(const type of ['pointerdown','keydown','visibilitychange'])document.removeEventListener(type,cancel,true);
+    $('watchText').textContent='Watch demo';
+  };
+  const timer=setInterval(()=>{
+    if(!$('scrMenu').classList.contains('on') || document.hidden){cancel();return;}
+    if(--seconds){$('watchText').textContent='Demo in '+seconds;return;}
+    cancel();
+    $('watchDemo').click();
+  },1000);
+  $('watchText').textContent='Demo in '+seconds;
+  for(const type of ['pointerdown','keydown','visibilitychange'])document.addEventListener(type,cancel,true);
+}
 function showCoach(step){
   G.coaching = true; G.coachStep = step;
   $('coach').dataset.action=step;
@@ -8334,7 +8404,7 @@ function posterSetup(which){
     return;
   }
   if (CG.instantMultiplayer()){ await enterInstant(); return; }
-  if (!G.coachDone){ setLoad(.94, 'Lining up the marbles…'); startSolo(); }
+  if (!G.coachDone) introduceRace();
   else { startAttract(); showScreen('scrMenu'); }
 })();
 })();

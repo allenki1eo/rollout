@@ -55,7 +55,7 @@ const Championship=(()=>{
     const prior=cache.get(run.id);
     if(prior && prior.ticks<=run.ticks)return;
     if(run.ticks%interval)sample(run,p,tr);
-    const entry={revision,tour:!!tr.tour,wild:!!tr.events,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
+    const entry={revision,crafted:!!tr.crafted,tour:!!tr.tour,wild:!!tr.events,seed:run.seed,ticks:run.ticks,data:new Uint16Array(run.points)};
     cache.set(run.id,entry);
     run.improved=true;
     try{db?.transaction('lines','readwrite').objectStore('lines').put(entry,run.id);}catch{}

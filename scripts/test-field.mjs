@@ -29,7 +29,7 @@ function signal(m,event,kind){
 }
 const cutTimes=[[],[],[],[]];
 for(const world in routes) for(let heat=0;heat<4;heat++){
-  const tr=G.track=track(5057+heat,heat,world,true,false,false,true);
+  const tr=G.track=track(5057+heat,heat,world,true,false,false,true,true,true);
   G.simT=0; G.stage=heat; G.finish=[]; G.q=STAGES[heat];
   G.racers=G.marbles=Array.from({length:heat ? STAGES[heat-1] : 30},(_,id)=>{
     const s=tr.startS-1.2-Math.floor(id/5)*1.25;

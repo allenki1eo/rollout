@@ -103,7 +103,7 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 }
 #lessonCount{margin-left:24px;color:#ffcf48;font:inherit;font-variant-numeric:tabular-nums}
 #lessonLabel i{position:absolute;inset:auto 0 0;height:4px;background:#ffffff35}
-#lessonLabel i:after{content:'';display:block;background:#5ce7cd;width:var(--progress);height:100%;transition:width .22s}
+#lessonLabel i:after{content:'';display:block;background:#5ce7cd;width:var(--progress);height:100%}
 #app.demonstrating #hud.on ~ #coach{
   background:#102339f5;border-radius:9px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
   left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);padding:3px 5px;pointer-events:none;
@@ -127,7 +127,6 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
   #app.demonstrating #hud.on ~ #coach{left:calc(env(safe-area-inset-left,0px) + 10px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   #app.demonstrating #lessonLabel{top:calc(env(safe-area-inset-top,0px) + 6px)}
 }
-@media(prefers-reduced-motion:reduce){#lessonLabel i:after{transition:none}}
 
 /* Keep the replay action and basic inputs above the longer race reference. */
 #scrHow .actions{margin:16px 0;gap:8px}
@@ -153,3 +152,42 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 #photoFinish small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 1vh);font:600 14px Barlow,sans-serif;text-transform:none}
 #app:has(#photoFinish:not([hidden])) :is(#hud,#banner,#toast,#speedLines){visibility:hidden}
 @media(max-height:500px){#photoFinish:not([hidden]){padding-block:8px;font-size:18px}#photoFinish small{right:6px;font-size:12px}}
+
+/* Opening lap */
+#scrMenu::before{background-position:48% 53%}
+#scrMenu .race-masthead p{
+  display:block;width:max-content;margin:-.12em 0 0 auto;padding:.06em .53em .12em .69em;
+  background:#e63623;color:white;text-transform:uppercase;line-height:1;font-size:clamp(18px,3.3vh,32px);
+  letter-spacing:.17em;box-shadow:0 4px var(--ink);border:2px solid var(--ink)
+}
+#watchDemo{
+  display:flex;align-items:center;gap:8px;position:absolute;z-index:1;
+  left:max(18px,env(safe-area-inset-left));bottom:calc(264px + env(safe-area-inset-bottom));
+  background:#0b2136f5;border:2px solid #fff;color:#fff;padding:0 14px;
+  border-radius:24px;min-height:44px;font:var(--race);font-size:17px;letter-spacing:.04em;
+  text-transform:uppercase;cursor:pointer
+}
+#watchDemo svg{color:var(--signal)}
+#watchDemo:active,#tryNow:active{transform:scale(.96)}
+#tryNow{display:none}
+#app.watching #lessonLabel{display:flex;align-items:center;white-space:nowrap;padding:0 0 4px 14px}
+#app.watching #tryNow{
+  display:block;pointer-events:auto;cursor:pointer;min-height:44px;padding:0 16px;margin-left:16px;
+  border:none;color:var(--ink);background:var(--signal);font:inherit;text-transform:uppercase
+}
+#lessonCount{margin-left:12px}
+@media(max-height:670px) and (orientation:portrait){
+  #scrMenu .menu-wrap{padding-top:calc(env(safe-area-inset-top) + 65px)}
+  #scrMenu .race-masthead .title,#scrMenu .race-masthead .title span{font-size:10vh}
+  #watchDemo{bottom:calc(249px + env(safe-area-inset-bottom));font-size:15px;padding:0 9px;left:10px}
+}
+@media(min-width:700px) and (orientation:landscape),(orientation:landscape) and (max-height:520px){
+  #watchDemo{bottom:calc(16px + env(safe-area-inset-bottom))}
+  #scrMenu .race-masthead{top:6%}
+}
+#scrLoad .display{font:var(--race);font-size:clamp(30px,12vw,68px);text-transform:uppercase}
+
+/* Scrub the demonstration finger with the same clock as the marble. */
+#app.watching #swipeGuide i{animation-duration:1s;animation-delay:var(--phase,0s);animation-play-state:paused;animation-iteration-count:1;animation-fill-mode:both}
+#app.watching #coach[data-action=steer] i{animation-name:showTurn}
+@keyframes showTurn{from{transform:translateX(0)}to{transform:translateX(var(--turn))}}
