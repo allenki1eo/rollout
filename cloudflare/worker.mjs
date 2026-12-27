@@ -1,3 +1,4 @@
+export {Rooms} from "./rooms.mjs";
 import {day,verify} from './physics.generated.mjs';
 
 const alias = id => 'Racer ' + id.slice(0,6).toUpperCase();
@@ -36,6 +37,12 @@ export default {
     const url=new URL(req.url);
     const headers={'Cache-Control':'no-store','Vary':'Origin'};
     const json=(status,body={})=>Response.json(body,{status,headers});
+    if(url.pathname==="/rooms"){
+      if(req.headers.get("Origin")!==env.APP_ORIGIN || req.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json(403);
+      const gate=await env.SUBMISSIONS.limit({key:"rooms/"+req.headers.get("CF-Connecting-IP")});
+      if(!gate.success)return json(429);
+      return env.ROOMS.get(env.ROOMS.idFromName("beta")).fetch(req);
+    }
     if(url.pathname!=='/api/winter')return json(404);
     const origin=req.headers.get('Origin');
     if(origin && origin!==env.APP_ORIGIN && origin!==url.origin) return json(403);

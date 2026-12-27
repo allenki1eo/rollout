@@ -33,6 +33,16 @@ for(const id of Object.keys(routes)){
     assert(!build(42,false).machines.some(o=>o.kind===special),'legacy ghost changed');
     for(const seed of [42,139,4242]){
       const tr=build(seed,true);
+      if(id==='pool' && heat===3){
+        const finale=tr.machines.find(o=>o.breakShot);
+        assert(finale);
+        for(let j=0;j<120;j++){
+          const t=j/20,b=obstacles.bodies(finale,t);
+          assert.equal(b.filter(x=>x.r).length,6);
+          assert(b[6].shaft);
+          for(const shape of b)assert(!obstacles.contact(shape,obstacles.safe(finale,t),R,shape.z,R));
+        }
+      }
       const orbs=orbLayout(tr,heat), pieces=album.layout(tr,orbs);
       assert.equal(orbs.length,[10,10,12,14][heat]);
       assert.equal(pieces.length,4,id+' '+heat+' '+seed);

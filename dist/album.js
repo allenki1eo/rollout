@@ -52,7 +52,8 @@ const RaceAlbum=(()=>{
            zones.some(o=>s>o.s0-7&&s<o.s1+7) ||
            avoid.some(o=>Math.abs(o.s-s)<8) ||
            tr.pegs.some(o=>Math.abs(o.s-s)<3)||tr.bumpers.some(o=>Math.abs(o.s-s)<3))continue;
-        const item={s,d:0,y:at.y+.58,taken:false};
+        const d=list.length===0?0:(list.length%2?1:-1)*Math.min(at.hw-1.1,1.55);
+        const item={s,d,y:at.y+at.bank*d+.58,taken:false};
         list.push(item);avoid.push(item);break;
       }
     }
@@ -73,7 +74,7 @@ const RaceAlbum=(()=>{
     const ring=new THREE.TorusGeometry(.59,.048,6,32);
     for(const [i,item] of tr.fragments.entries()){
       const at=tr.get(item.s,{}),mesh=item.mesh=new THREE.Mesh(geometry,foil);
-      mesh.position.set(at.x,item.y,at.z);mesh.rotation.y=at.h;
+      mesh.position.set(at.x-Math.cos(at.h)*item.d,item.y,at.z+Math.sin(at.h)*item.d);mesh.rotation.y=at.h;
       mesh.castShadow=true;item.heading=at.h;
       const halo=new THREE.Mesh(ring,rim);mesh.add(halo);
       if(i===0)mesh.userData.ownMat=halo.userData.ownMat=true;
