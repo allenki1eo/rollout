@@ -18,7 +18,9 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(e.stack))
     page.on('console', lambda m: errors.append(m.text[:300]) if 'shader error' in m.text.lower() else None)
     page.goto(preview)
-    page.wait_for_selector('.demonstrating #coach')
+    page.tap('#watchDemo')
+    page.tap('#tryNow')
+    page.wait_for_selector('.demonstrating:not(.watching) #coach')
     assert page.evaluate('localStorage.rollout_skin') == 'sunburst'
 
     def open_garage(expected):

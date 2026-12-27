@@ -7,6 +7,17 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## Collection and solo powers
+
+New solo heats use a turn sequence and width profile for each of the 15 venues. Toy Box adds a crossing sports car. Pool Hall uses a sliding maple cue, rolling numbered balls and diamond sights on walnut rails. Snowfall has a moving snowplow. Existing ghost records retain their original course generation. Friend races and daily time trials keep their previous layouts.
+
+- Steer through four gold puzzle pieces with purple rims in the same world. Pieces carry over across races. In **Missions → Collection**, tap tiles to turn the picture upright. Each of the 15 solved pictures pays 120 coins once.
+- Complete all three daily goals and open a 100-coin gift in **Missions** before local midnight. The existing `rollout_missions` record also holds collection progress and the last gift date. No account or spending is required.
+- Chains holds a target for 1.55 seconds. Confusion sends it backward for up to 0.95 seconds, stopping at gaps and fork boundaries. Jump a rival's warning or use a shield. Vanish phases through racers and obstacles for four seconds. You still need to jump gaps.
+- Dash leaves cyan streaks and Nitro leaves amber streaks. Reduced motion removes the burst and its field-of-view change.
+
+Run `node scripts/test-showcase.mjs`, `node scripts/test-pack.mjs` and `node scripts/test-field.mjs` for layouts, powers and simulated fields. After building the standalone preview, run `python scripts/test-expedition.py /tmp/rollout.html` with Playwright for the offline touch checks. The test uses a temporary copy to stage pickups, incoming attacks and completed daily goals.
+
 ## Friend rooms
 
 Five-character rooms use PeerJS with the existing host ID and game protocol. The client reserves a guest ID locally, keeps the bundled TURN options, retries a broker failure once and waits for the room host to acknowledge the guest. No runtime credentials or separately provisioned service are required for this path.
@@ -17,7 +28,7 @@ Build the preview, then run `python scripts/test-rooms.py /tmp/rollout.html` wit
 
 ## First race and practice
 
-On a new save, drag to steer, swipe up over the double hurdle, double-tap to dash and swipe down to brake. Practice waits for each input. Tap **Race now** to skip. The field starts together, with the full dash charge and no rewards from practice. Replay from **How to play → Try the tutorial** on any save. This runs on Coral Coast and keeps your selected world for later.
+On a new save the home screen counts down to a live Coral Coast demonstration. Touching the screen, pressing a key or leaving the page cancels the countdown. Reduced motion keeps the demo manual. Choose **Watch demo** to replay or **Try it** to take over. Drag to steer, swipe up over the double hurdle, double-tap to dash and swipe down to brake. Practice waits for each input. Tap **Race now** to skip. The field starts together, with the full dash charge and no rewards from practice. Replay from **How to play → Try the tutorial** on any save. This runs on Coral Coast and keeps your selected world for later.
 
 Run `node scripts/build.mjs`, then `python scripts/touch-flow.py` with Playwright and Chromium installed to drive the lesson and a seeded knockout with touch events. Set `CHROME_BIN` to a local Chromium path if needed. On CPU-only runners, `SPARSE_DRAW=1` skips intermediate renders and is unsuitable for measuring performance.
 
@@ -73,9 +84,9 @@ Run `node scripts/test-board.mjs` for calendar, replay and ranking tests. For th
 
 In every world, heat two, the final and Zen have two routes through a moving set. Follow the mint arrows to try the shortcut or use the open outside bend. See the [driving guide and shortcut tour](docs/World-Obstacles.md#shortcuts).
 
-Each of the 15 worlds has two exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater retains its opening tutorial. See the [complete obstacle guide](docs/World-Obstacles.md) for all 30 moves and the optional browser tour.
+Each of the 15 worlds has three exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater repeats the practice jump just beyond the opening boost. See the [complete obstacle guide](docs/World-Obstacles.md) for all 45 moves and the optional browser tour.
 
-Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
+Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Run `node scripts/test-showcase.mjs` for the new combinations, floor contact and bypasses. Classic friend rooms, daily challenges and older best times keep their original layouts.
 
 The headless `node scripts/test-field.mjs` check drives one seeded bot field through each of the 60 courses using the game physics. To verify the offline phone preview, follow Mobile review below, then run `CHROME_BIN=/path/to/chromium python3 scripts/test-tabletop.py /tmp/Rollout-Preview.html`. This uses Playwright touch events and debug positioning for loop transitions and pickups.
 
