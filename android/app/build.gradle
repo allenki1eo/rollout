@@ -2,6 +2,12 @@ apply plugin: 'com.android.application'
 
 // Isolated developer experiment. Neither the family APK nor Play AAB includes ads.
 def testAds = providers.gradleProperty('rolloutTestAds').orNull == 'true'
+// A hosted runner gets a fresh debug certificate. Isolate each such build so
+// a tester never has to remove an existing installation just to try a PR.
+def runId = providers.environmentVariable('GITHUB_RUN_ID').orNull
+def attempt = providers.environmentVariable('GITHUB_RUN_ATTEMPT').getOrElse('1')
+def previewSuffix = runId ? ".preview.r${runId}a${attempt}" : '.preview'
+def appPackage = 'tz.co.hanki.rollout'
 android {
     buildFeatures { buildConfig true }
     sourceSets {
@@ -12,10 +18,10 @@ android {
     namespace "tz.co.hanki.rollout"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "tz.co.hanki.rollout"
-        minSdkVersion(testAds ? 24 : rootProject.ext.minSdkVersion)
+        applicationId appPackage
+        minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -35,13 +41,18 @@ android {
     }
     buildTypes {
         debug {
+            def suffix = testAds ? '.testads' : previewSuffix
+            applicationIdSuffix suffix
+            resValue 'string', 'package_name', appPackage + suffix
+            resValue 'string', 'custom_url_scheme', appPackage + suffix
             if (testAds) {
-                applicationIdSuffix '.testads'
                 manifestPlaceholders = [adsApp:'ca-app-pub-3940256099942544~3347511713']
                 buildConfigField 'String', 'INTERSTITIAL', '"ca-app-pub-3940256099942544/1033173712"'
             }
         }
         release {
+            resValue 'string', 'package_name', appPackage
+            resValue 'string', 'custom_url_scheme', appPackage
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             if (System.getenv("ROLLOUT_KEYSTORE_PATH") && file(System.getenv("ROLLOUT_KEYSTORE_PATH")).exists()) {

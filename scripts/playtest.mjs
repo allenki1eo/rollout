@@ -190,6 +190,8 @@ const base = 'http://127.0.0.1:' + PORT + '/index.html?debug=1';
 
 await go(base, 1216, 684, false);
 const race = await waitSnap(s => (s.state === 'countdown' || s.state === 'race') && s.racers === 30 && s.mode === 'solo', 'desktop race');
+await waitSnap(s => s.coach === 'steer', 'practice is ready');
+await evalJson("document.getElementById('coachSkip').click();true");
 const rolling = await waitSnap(s => s.state === 'race', 'go');
 await key('KeyD', 'keyDown');
 await sleep(900);

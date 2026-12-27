@@ -71,3 +71,180 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
 }
 @media(prefers-reduced-motion:reduce){#banner.pop,#banner.hold{animation-name:cueFade;animation-duration:1s}}
 @keyframes cueFade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* Use the course itself as the first driving lesson. */
+#app.demonstrating #hud,#app.demonstrating #banner,#app.demonstrating #speedLines{visibility:hidden}
+#lessonLabel{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);font:var(--race);font-size:20px;text-transform:uppercase;white-space:pre;padding:7px 13px;background:var(--glass);color:white;border-radius:5px;pointer-events:none}
+.touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 52px)}
+.touch #coach .coach-card{display:block;line-height:1.1}
+.touch #coach .coach-card p{font-size:14px}
+.touch #coach #coachSkip{display:block;pointer-events:auto;border-left:1px solid #ffffff38;border-radius:0;background:transparent}
+#swipeGuide{display:none}
+.touch #swipeGuide{display:grid;place-items:center;position:relative;width:52px;height:48px;margin-left:4px}
+#swipeGuide i{width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffb92873;animation:teachTurn 1.55s ease-in-out infinite}
+#swipeGuide:before{content:'';position:absolute;background:#ffca55;width:39px;height:3px}
+#coach:is([data-action=jump],[data-action=go]) #swipeGuide:before{height:31px;width:3px}
+#coach[data-action=dash] #swipeGuide:before{width:31px;height:31px;border:1px solid var(--signal);background:none;border-radius:50%}
+#coach[data-action=jump] i{animation-name:teachUp}
+#coach[data-action=go] i{animation-name:teachDown}
+#coach[data-action=dash] i{animation-name:teachDouble}
+@keyframes teachTurn{0%,100%{transform:translateX(-15px)}50%{transform:translateX(15px)}}
+@keyframes teachUp{0%,18%{transform:translateY(13px)}52%,92%{transform:translateY(-13px)}80%,100%{opacity:0}}
+@keyframes teachDown{0%,18%{transform:translateY(-13px)}45%,90%{transform:translateY(13px)}100%{opacity:0}}
+@keyframes teachDouble{0%,30%,60%,100%{transform:scale(1)}15%,45%{transform:scale(.48);background:var(--signal)}}
+@media(orientation:landscape) and (max-height:520px){.touch #hud.on ~ #coach{bottom:calc(env(safe-area-inset-bottom) + 7px)}}
+@media(prefers-reduced-motion:reduce){.touch #swipeGuide{display:none}}
+
+/* Hands-on practice. Prompts sit outside the landing line and pass drags
+   through to the same canvas that handles racing. */
+#app.demonstrating #lessonLabel{
+  top:calc(env(safe-area-inset-top,0px) + 14px);font-size:17px;padding:7px 13px 11px;
+  letter-spacing:.055em;line-height:1.2;overflow:hidden;background:#102339ed;
+}
+#lessonCount{margin-left:24px;color:#ffcf48;font:inherit;font-variant-numeric:tabular-nums}
+#lessonLabel i{position:absolute;inset:auto 0 0;height:4px;background:#ffffff35}
+#lessonLabel i:after{content:'';display:block;background:#5ce7cd;width:var(--progress);height:100%}
+#app.demonstrating #hud.on ~ #coach{
+  background:#102339f5;border-radius:9px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+  left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);padding:3px 5px;pointer-events:none;
+  box-shadow:0 4px 12px #00112542
+}
+#app.demonstrating #coach .coach-card{padding:7px 10px;min-width:0}
+#app.demonstrating #coachTitle{font-size:20px;letter-spacing:.015em;color:#ffcf48;line-height:1.1}
+#app.demonstrating #coachText{color:#f1f6ff;line-height:1.2;font:600 14px/1.22 Barlow,sans-serif;margin-top:3px}
+#app.demonstrating #coach #coachSkip{color:#fff;border-left:1px solid #ffffff52;min-height:46px;padding:6px 10px;white-space:nowrap;font-size:14px;pointer-events:auto}
+#app.demonstrating #coach.passed #coachTitle{color:#6df4d9}
+#app.demonstrating #coach.passed #coachKeys,#coach.passed #swipeGuide i{display:none}
+#app.demonstrating #coach.passed #swipeGuide:before{
+  width:12px;height:23px;background:none;border:solid #6df4d9;border-width:0 4px 4px 0;transform:rotate(42deg);border-radius:0
+}
+@media(max-width:370px){
+  #app.demonstrating #coachTitle{font-size:17px}
+  #app.demonstrating #coach .coach-card{padding-inline:6px}
+  #app.demonstrating #coach #coachSkip{padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #app.demonstrating #hud.on ~ #coach{left:calc(env(safe-area-inset-left,0px) + 10px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  #app.demonstrating #lessonLabel{top:calc(env(safe-area-inset-top,0px) + 6px)}
+}
+
+/* Keep the replay action and basic inputs above the longer race reference. */
+#scrHow .actions{margin:16px 0;gap:8px}
+#scrHow .btn{padding-inline:14px}
+.quick-guide{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;text-align:left;font-size:16px;line-height:1.3}
+.quick-guide dt{font:var(--race);font-size:19px;text-transform:uppercase;color:var(--mint)}
+#moreTips{text-align:left;margin-top:16px;border-top:1px solid var(--line)}
+#moreTips summary{cursor:pointer;color:var(--signal);padding:14px 0;min-height:44px}
+#moreTips .how{margin-top:4px}
+#tourProgress{display:flex;justify-content:space-between;gap:4px;margin:12px 0 6px}
+#tourProgress div{display:flex;align-items:center;gap:5px;font-size:14px}
+#tourProgress canvas{position:static;width:clamp(26px,9vw,44px);height:auto}
+#tourProgress small{display:block;color:var(--mint);font-size:12px}
+#cups button[aria-pressed=true]{background:var(--ink-2);box-shadow:inset 0 -2px var(--mint)}
+#tourRace{width:100%;margin-top:12px}
+@media(max-width:360px){#tourProgress div{flex-direction:column;text-align:center}}
+#tourPreview{font-size:14px;color:var(--mint);text-align:left;margin:7px 0 0}
+#tourPreview:empty{display:none}
+@media(orientation:landscape) and (max-height:520px){#tourPreview{display:none}}
+#photoFinish:not([hidden]){display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 7vh) 8px calc(env(safe-area-inset-bottom,0px) + 8vh);background:none;font:var(--race);text-transform:uppercase}
+#photoFinish span,#photoFinish small{display:block;padding:8px 15px;background:#071a2bf5;color:var(--paper);border-radius:4px}
+#photoFinish #photoTitle{color:var(--signal);font-size:clamp(24px,4vh,42px)}
+#photoFinish small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 1vh);font:600 14px Barlow,sans-serif;text-transform:none}
+#app:has(#photoFinish:not([hidden])) :is(#hud,#banner,#toast,#speedLines){visibility:hidden}
+@media(max-height:500px){#photoFinish:not([hidden]){padding-block:8px;font-size:18px}#photoFinish small{right:6px;font-size:12px}}
+
+/* Opening lap */
+#scrMenu::before{background-position:48% 53%}
+#scrMenu .race-masthead p{
+  display:block;width:max-content;margin:-.12em 0 0 auto;padding:.06em .53em .12em .69em;
+  background:#e63623;color:white;text-transform:uppercase;line-height:1;font-size:clamp(18px,3.3vh,32px);
+  letter-spacing:.17em;box-shadow:0 4px var(--ink);border:2px solid var(--ink)
+}
+#watchDemo{
+  display:flex;align-items:center;gap:8px;position:absolute;z-index:1;
+  left:max(18px,env(safe-area-inset-left));bottom:calc(264px + env(safe-area-inset-bottom));
+  background:#0b2136f5;border:2px solid #fff;color:#fff;padding:0 14px;
+  border-radius:24px;min-height:44px;font:var(--race);font-size:17px;letter-spacing:.04em;
+  text-transform:uppercase;cursor:pointer
+}
+#watchDemo svg{color:var(--signal)}
+#watchDemo:active,#tryNow:active{transform:scale(.96)}
+#tryNow{display:none}
+#app.watching #lessonLabel{display:flex;align-items:center;white-space:nowrap;padding:0 0 4px 14px}
+#app.watching #tryNow{
+  display:block;pointer-events:auto;cursor:pointer;min-height:44px;padding:0 16px;margin-left:16px;
+  border:none;color:var(--ink);background:var(--signal);font:inherit;text-transform:uppercase
+}
+#lessonCount{margin-left:12px}
+@media(max-height:670px) and (orientation:portrait){
+  #scrMenu .menu-wrap{padding-top:calc(env(safe-area-inset-top) + 65px)}
+  #scrMenu .race-masthead .title,#scrMenu .race-masthead .title span{font-size:10vh}
+  #watchDemo{bottom:calc(249px + env(safe-area-inset-bottom));font-size:15px;padding:0 9px;left:10px}
+}
+@media(min-width:700px) and (orientation:landscape),(orientation:landscape) and (max-height:520px){
+  #watchDemo{bottom:calc(16px + env(safe-area-inset-bottom))}
+  #scrMenu .race-masthead{top:6%}
+}
+#scrLoad .display{font:var(--race);font-size:clamp(30px,12vw,68px);text-transform:uppercase}
+
+/* Scrub the demonstration finger with the same clock as the marble. */
+#app.watching #swipeGuide i{animation-duration:1s;animation-delay:var(--phase,0s);animation-play-state:paused;animation-iteration-count:1;animation-fill-mode:both}
+#app.watching #coach[data-action=steer] i{animation-name:showTurn}
+@keyframes showTurn{from{transform:translateX(0)}to{transform:translateX(var(--turn))}}
+
+/* Daily goals and the world picture collection share the same book. */
+#raceBook{width:min(460px,100%);padding:16px 20px;line-height:1.2}
+#raceBook [hidden]{display:none!important}
+#raceBook button{cursor:pointer;touch-action:manipulation}
+#raceBook button:disabled{cursor:default}
+.book-tabs,.page-heading,#missionGift{display:flex;align-items:center}
+.book-tabs{border-bottom:1px solid #ffffff30;margin-bottom:14px;gap:8px}
+.book-tabs button,.page-heading button,#indexMarks button{
+  border:none;background:transparent;color:#aabdd2;font:var(--race);text-transform:uppercase
+}
+.book-tabs button{flex:1;font-size:clamp(15px,4.65vw,20px);min-height:45px;border-bottom:3px solid transparent}
+.book-tabs button[aria-pressed=true]{border-color:var(--signal);color:var(--signal)}
+#albumTotal{font-size:.8em}
+#missionGift{width:100%;min-height:54px;gap:11px;padding:7px 12px;border:0;border-radius:6px;color:var(--ink);background:var(--signal);font:var(--race);font-size:19px;text-transform:uppercase}
+#missionGift:disabled{background:#203b52;color:white}
+#missionGift strong{margin-left:auto;font-size:16px}
+#missionGift:disabled strong{color:var(--signal)}
+#raceBook .missions{gap:0;margin:8px 0}
+#raceBook .mission{border:0;border-bottom:1px solid #ffffff21;box-shadow:none;border-radius:0;background:none;padding:11px 2px;gap:10px}
+#raceBook .mission>span{width:23px;text-align:center;color:var(--signal);font-size:21px}
+#raceBook .mbar{height:5px;background:#3b5064}
+#raceBook .mbar i{background:#56e4c0}
+#raceBook .mission em{font:var(--race);font-size:18px}
+#raceBook p{font:600 14px/1.3 Barlow,sans-serif;color:#cee1f0;margin-top:8px}
+#raceBook .actions{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-top:16px}
+#raceBook .actions button{min-height:46px;padding:6px 12px}
+.page-heading{justify-content:space-between}
+.page-heading button{width:44px;height:48px;font-size:34px;color:var(--signal)}
+#raceBook .page-heading h2{font:var(--race);font-size:clamp(20px,6vw,28px);color:#fff;text-transform:uppercase}
+.page-heading small{font-size:11px;letter-spacing:.12em;color:#87aac9}
+#tiles{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,34vh,294px);aspect-ratio:1;margin:12px auto}
+#tiles.complete{gap:0}
+#tiles button{border:0;padding:0;background:#193349;color:#7295b4;position:relative;overflow:hidden;font:var(--race);font-size:24px}
+#tiles i{position:absolute;inset:0;background:var(--art) no-repeat;background-size:200% 200%}
+#pictureHint{min-height:38px}
+#indexMarks{display:grid;grid-template-columns:repeat(8,1fr);margin:7px auto}
+#indexMarks button{font-size:17px;min-height:36px}
+#indexMarks .ready{color:var(--signal)}
+#indexMarks .solved{color:#5fe6cc}
+#indexMarks [aria-pressed=true]{background:var(--signal);color:var(--ink);border-radius:4px}
+@media(max-width:370px){
+ #raceBook{padding:10px 12px}
+ #missionGift{font-size:16px;gap:6px}
+ #raceBook .mission{padding-block:8px}
+ #raceBook .mission b{font-size:15px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #raceBook{width:min(680px,100%);padding:10px 18px}
+ #albumPage,#dailyPage{display:grid;grid-template-columns:1fr 1.3fr;column-gap:18px;align-items:center}
+ #tiles{grid-area:1/1/4/2;width:min(47vh,100%);margin:0 auto}
+ #indexMarks{width:100%}
+ #raceBook .missions{grid-area:1/2/4/3;margin:0}
+ #raceBook .mission{padding-block:5px}
+ #raceBook .mission>div{gap:3px}
+ #raceBook .actions,.book-tabs{margin:6px 0}
+}

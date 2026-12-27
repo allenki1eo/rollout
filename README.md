@@ -7,6 +7,49 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## Collection and solo powers
+
+New solo heats use a turn sequence and width profile for each of the 15 venues. Toy Box adds a crossing sports car. Pool Hall uses a sliding maple cue, rolling numbered balls and diamond sights on walnut rails. Snowfall has a moving snowplow. Existing ghost records retain their original course generation. Friend races and daily time trials keep their previous layouts.
+
+- Steer through four gold puzzle pieces with purple rims in the same world. Pieces carry over across races. In **Missions → Collection**, tap tiles to turn the picture upright. Each of the 15 solved pictures pays 120 coins once.
+- Complete all three daily goals and open a 100-coin gift in **Missions** before local midnight. The existing `rollout_missions` record also holds collection progress and the last gift date. No account or spending is required.
+- Chains holds a target for 1.55 seconds. Confusion sends it backward for up to 0.95 seconds, stopping at gaps and fork boundaries. Jump a rival's warning or use a shield. Vanish phases through racers and obstacles for four seconds. You still need to jump gaps.
+- Dash leaves cyan streaks and Nitro leaves amber streaks. Reduced motion removes the burst and its field-of-view change.
+
+Run `node scripts/test-showcase.mjs`, `node scripts/test-pack.mjs` and `node scripts/test-field.mjs` for layouts, powers and simulated fields. After building the standalone preview, run `python scripts/test-expedition.py /tmp/rollout.html` with Playwright for the offline touch checks. The test uses a temporary copy to stage pickups, incoming attacks and completed daily goals.
+
+## Friend rooms
+
+Five-character rooms use PeerJS with the existing host ID and game protocol. The client reserves a guest ID locally, keeps the bundled TURN options, retries a broker failure once and waits for the room host to acknowledge the guest. No runtime credentials or separately provisioned service are required for this path.
+
+For a private network or a separately configured relay, see the [room helper](server/rooms/README.md). A relay creates six-character rooms on the server serving the game. Both phones must open that same address. Opening a downloaded HTML directly uses the public broker. The default build has no public relay endpoint. Before shipping changes to the Android client review the published privacy notice against the updated draft in `store/privacy.html`.
+
+Build the preview, then run `python scripts/test-rooms.py /tmp/rollout.html` with aiohttp and Playwright. This runs two browser contexts against a real loopback server. `python scripts/test-peer.py /tmp/rollout.html` exercises the bundled PeerJS client against scripted signaling responses. Both scripts respect `CHROME_BIN`.
+
+## First race and practice
+
+On a new save the home screen counts down to a live Coral Coast demonstration. Touching the screen, pressing a key or leaving the page cancels the countdown. Reduced motion keeps the demo manual. Choose **Watch demo** to replay or **Try it** to take over. Drag to steer, swipe up over the double hurdle, double-tap to dash and swipe down to brake. Practice waits for each input. Tap **Race now** to skip. The field starts together, with the full dash charge and no rewards from practice. Replay from **How to play → Try the tutorial** on any save. This runs on Coral Coast and keeps your selected world for later.
+
+Run `node scripts/build.mjs`, then `python scripts/touch-flow.py` with Playwright and Chromium installed to drive the lesson and a seeded knockout with touch events. Set `CHROME_BIN` to a local Chromium path if needed. On CPU-only runners, `SPARSE_DRAW=1` skips intermediate renders and is unsuitable for measuring performance.
+
+## Marble collection
+
+New players start with Sunburst. Returning players keep their equipped marble, including Sunny on older saves without an equipped key. Swipe through the category row in **Garage**, drag a marble to turn it, and use **Owned** to switch back to a favourite. Coins only buy cosmetics. Reef Glass, Galaxy, Lava and Gold keep their IDs and prices.
+
+The six material families in `glass.js` share a shader. It traces a ray through a unit sphere and approximates the surroundings from each world's sky and road colours. Low uses six samples for the ribbons instead of eleven. The Garage shares the race renderer and caches icons. Character artwork remains attached to the rolling shell.
+
+After a build, run `node scripts/preview.mjs /tmp/rollout.html` and `python scripts/test-glass.py /tmp/rollout.html` with Playwright to check old and new saves, touch rotation, purchase and equipment across reloads.
+
+## Championship
+
+Open **Profile**, tap a cup and race that world. Qualifying earns bronze, reaching the final earns silver, and a win earns gold. Previous cups count. Win gold in 1, 5 or 15 different worlds to earn Surge, Flare and Halo respectively. Find them in **Garage → Awards**. The same characters race as a shortcut hunter, a sprinter and a defensive driver. Equipping their paint never changes your stats.
+
+In the solo knockout each world introduces its boss once in heat two, twice in heat three and three times in the final. Watch for the hesitation on pass two and the reversed sweep on pass three. Legacy ghost courses, friend rooms, Zen and daily trials keep their original layouts.
+
+Close solo finishes replay once on a 3D timing strip. The strip re-creates the measured distance along the course, separates the two lanes for visibility and orients the rolling prints for the finish photo. The stripe marks the centre crossing. Tap to skip. Reduced motion skips the replay.
+
+Run `node scripts/test-heats.mjs` and `node scripts/test-championship.mjs` for bypass and timing checks. After building, run `node scripts/preview.mjs /tmp/rollout.html` and `python scripts/test-tour.py /tmp/rollout.html` to check the championship and staged finish with Playwright.
+
 ## Tabletop racing and Zen
 
 - In Worlds, select Pool Hall, Office Desk or Shoe Rack (worlds 12–14). All three are available from level one. Each has four knockout routes. All four heats have extra sections, with longer combinations in the last two heats.
@@ -41,9 +84,9 @@ Run `node scripts/test-board.mjs` for calendar, replay and ranking tests. For th
 
 In every world, heat two, the final and Zen have two routes through a moving set. Follow the mint arrows to try the shortcut or use the open outside bend. See the [driving guide and shortcut tour](docs/World-Obstacles.md#shortcuts).
 
-Each of the 15 worlds has two exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater retains its opening tutorial. See the [complete obstacle guide](docs/World-Obstacles.md) for all 30 moves and the optional browser tour.
+Each of the 15 worlds has three exclusive moving obstacles across four solo heats. Follow the teal chevrons for the outside line or time the inside coins. Later heats bring faster, closer encounters. Consecutive heats change obstacle families. Breakwater repeats the practice jump just beyond the opening boost. See the [complete obstacle guide](docs/World-Obstacles.md) for all 45 moves and the optional browser tour.
 
-Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Classic friend rooms keep the prior generator.
+Run `node scripts/test-heats.mjs` to check 32 seeds per course, including fork contents and passable lanes. Run `node scripts/test-showcase.mjs` for the new combinations, floor contact and bypasses. Classic friend rooms, daily challenges and older best times keep their original layouts.
 
 The headless `node scripts/test-field.mjs` check drives one seeded bot field through each of the 60 courses using the game physics. To verify the offline phone preview, follow Mobile review below, then run `CHROME_BIN=/path/to/chromium python3 scripts/test-tabletop.py /tmp/Rollout-Preview.html`. This uses Playwright touch events and debug positioning for loop transitions and pickups.
 
@@ -80,6 +123,10 @@ npm run android:apk
 # Output: android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+The launcher calls the debug build **Rollout Mayhem**. Local builds use `tz.co.hanki.rollout.preview`. GitHub Actions adds the run ID and attempt because a fresh runner signs with a different debug key. Each hosted preview has separate saves and can coexist with Championship and the Play build. Use the same local debug keystore and package for in-place preview updates. The optional ads experiment keeps its own `.testads` suffix.
+
+Older debug builds used the release ID `tz.co.hanki.rollout`. Keep those installed if they hold saves you need. Test a future Play install on another device if the old build blocks installation. The game does not migrate saves between packages.
 
 ### 2. Build a Signed Release AAB for Google Play Console
 Set your keystore environment variables (never commit keystores to git):

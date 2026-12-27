@@ -43,10 +43,12 @@ const Tabletop = (() => {
     for(const sign of [-1,1]){
       const line=(d,y)=>i=>edge(tr,i,sign*(tr.HW[i]+d),y);
       const band=(d1,y1,d2,y2,material,cast=false)=>mesh(strip(a,b,line(d1,y1),line(d2,y2),{uv:i=>i/8}),material,cast);
-      band(0,-.55,0,.38,mat.rail,true);
+      const pool=id==='pool',cap=pool?finish('walnut',0x6a341d):mat.rail;
+      band(0,-.55,0,.38,pool?finish('rubber',0x07523a):mat.rail,true);
       band(0,.38,.07,.45,trim);
-      band(.07,.45,.48,.45,mat.rail);
-      band(.48,.45,.48,-.55,mat.under);
+      band(.07,.45,.48,.45,cap);
+      if(pool)band(.48,.45,.48,.4,trim);
+      band(.48,pool?.4:.45,.48,-.55,mat.under);
       band(.48,-.48,10,-.48,surface);
       band(10,-.48,10,9,mat.under);
       band(9.92,7.6,9.92,7.77,trim);
@@ -146,12 +148,25 @@ const Tabletop = (() => {
       add('box',0x9b6845,0,6.41,-7.51,8.49,.47,.12);
       add('box',black,3.88,3.2,0,.36,6.4,.36);
     }
+    // Inlaid diamond sights on the walnut cushions, batched with the table props.
+    if(id==='pool')for(let s=5;s<tr.endS-5;s+=5){
+      const a=tr.get(s,{});
+      if(!a.floor || (tr.split && s>tr.split.s0-10 && s<tr.split.s1+10))continue;
+      for(const side of [-1,1]){
+        const x=side*(a.hw+.27);
+        frame.position.set(a.x+Math.cos(a.h)*x,a.y+.46,a.z-Math.sin(a.h)*x);
+        frame.rotation.set(Math.atan(a.slope),a.h,0,'YXZ');frame.updateMatrix();
+        add('box',cream,0,0,0,.145,.018,.145,0,Math.PI/4);
+      }
+    }
     const step=low?20:15;
     for(let s=12,n=0;s<tr.endS-5;s+=step,n++){
       const a=tr.get(s,{});
-      if(!a.floor)continue;
+      // The two branches leave the original centreline. Keep props outside
+      // both roadbeds and allow clearance for the chase camera on bends.
+      if(!a.floor || (tr.split && s>tr.split.s0-11 && s<tr.split.s1+11))continue;
       for(const side of [-1,1]){
-        const x=side*(a.hw+(id==='rack'?4.82:3.37));
+        const x=side*(a.hw+(id==='rack'?7.85:4.48));
         frame.position.set(a.x+Math.cos(a.h)*x,a.y-.47,a.z-Math.sin(a.h)*x);
         frame.rotation.set(Math.atan(a.slope),a.h,0,'YXZ');
         frame.updateMatrix();

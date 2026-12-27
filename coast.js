@@ -111,13 +111,13 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       void main(){
         vec3 d=normalize(dir);
         float h=clamp(d.y*3.1,0.,1.);
-        vec3 c=mix(vec3(1.,.58,.29),vec3(.038,.165,.29),sqrt(h));
+        vec3 c=mix(vec3(.55,.86,.94),vec3(.016,.29,.68),sqrt(h));
         vec2 p=d.xz*.19/max(.05,d.y+.13);
         float a=texture2D(field,p).r;
         if(!simple) a+=.24*(texture2D(field,p*3.).r-.5);
-        float cloud=smoothstep(.35,.68,a)*smoothstep(.0,.11,d.y);
+        float cloud=smoothstep(.49,.72,a)*smoothstep(.0,.11,d.y);
         float r=length(d-normalize(vec3(-.175,.126,1.)));
-        c=mix(c,mix(vec3(1.,.68,.46),vec3(.29,.215,.23),smoothstep(.4,.79,a)),cloud*.87);
+        c=mix(c,mix(vec3(1.,.99,.91),vec3(.53,.79,.95),smoothstep(.4,.79,a)),cloud*.87);
         c+=vec3(1.,.53,.17)*(.32*exp(-r*3.)+.72*exp(-r*13.));
         c+=vec3(1.,.96,.68)*(1.-smoothstep(.022,.026,r));
         gl_FragColor=vec4(c,1.);
@@ -144,11 +144,11 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
         float b=simple?a:texture2D(field,p*2.63-time*.04).r;
         float crest=a*.67+b*.33;
         float reflection=pow(1.-abs(d.y),3.);
-        vec3 c=mix(vec3(.002,.065,.105),vec3(.029,.39,.39),smoothstep(.25,.95,crest));
+        vec3 c=mix(vec3(.002,.12,.23),vec3(.018,.74,.68),smoothstep(.25,.95,crest));
         float gold=exp(-abs(d.x+.17)*4.);
-        c=mix(c,mix(vec3(.36,.43,.48),vec3(1.,.52,.23),gold),reflection*.5);
+        c=mix(c,mix(vec3(.14,.53,.78),vec3(.89,.94,.95),gold),reflection*.5);
         c+=smoothstep(.605,.78,crest)*vec3(1.,.81,.59)*(.24+gold);
-        gl_FragColor=vec4(mix(c,vec3(.95,.68,.45),smoothstep(27.,90.,length(ray))),1.);
+        gl_FragColor=vec4(mix(c,vec3(.53,.85,.94),smoothstep(27.,90.,length(ray))),1.);
         #include <encodings_fragment>
       }`
   });
@@ -216,7 +216,9 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
     for(let i=0;i<tr.n;i+=10) rows.push([tr.Z[i],tr.Y[i]]);
     rows.push([tr.Z.at(-1)+410,tr.Y.at(-1)]);
     const point=(i,x)=>[x,rows[i][1]-3.6,rows[i][0]];
-    const surface=stripGeo(0,rows.length-1,i=>point(i,-520),i=>point(i,520));
+    let west=0,east=0;
+    for(const x of tr.X){west=Math.min(west,x);east=Math.max(east,x);}
+    const surface=stripGeo(0,rows.length-1,i=>point(i,west-480),i=>point(i,east+480));
     grp.add(new THREE.Mesh(surface,sea));
     let last=-Infinity;
     for(const c of tr.currents){
@@ -226,7 +228,7 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       const arch=new THREE.Mesh(new THREE.PlaneGeometry(3.2*r,1.6*r),gate);
       arch.position.set(at.x,at.y+.8*r,at.z);
       arch.rotation.y=at.h;
-      grp.add(arch);
+      grp.add(arch); c.arch=arch;
     }
     const rnd=mulberry32(192+tr.stage);
     const batches=new Map(), dummy=new THREE.Object3D();
@@ -286,12 +288,17 @@ function createCoast({canvasTex, std, lin, mulberry32, stripGeo, edge, DS}) {
       for(const [matrix] of batches.get(drum).slice(first)) matrix.premultiply(tower);
       batches.get(roof).at(-1)[0].premultiply(tower);
     }
+    // Leave a recognisable sight line past the practice landing. Keep
+    // the lighthouse off the racing line, including adjacent switchbacks.
+    const lesson=tr.machines?.find(o=>o.kind==='hurdles');
+    const landmark=lesson ? Math.round((lesson.s+14-20)/22) : -1;
     const spot={};
     for(let s=20,k=0;s<tr.endS+10;s+=22,k++){
       tr.get(s,spot);
       if(tr.split && s>tr.split.s0-4 && s<tr.split.s1+4)continue;
-      const side=k%2?-1:1, tower=k===2||k===10;
-      const offset=side*(tower?7.4:10+rnd()*4);
+      const tower=k===landmark || (Math.abs(k-landmark)>2 && (k===2||k===10||k%14===12));
+      const side=k===landmark?lesson.side:k%2?-1:1;
+      const offset=side*(tower?9.6:10+rnd()*4);
       const x=spot.x+Math.cos(spot.h)*offset,z=spot.z-Math.sin(spot.h)*offset,y=spot.y-3.6;
       add(drum,0x479797,x,y+.02,z,5.6,.16,4.2);
       add(rock,0xefbb78,x,y+.08,z,5.3,1.2,4.1);

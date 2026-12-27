@@ -84,9 +84,20 @@ const Detours=(()=>{
     return z<-4?9:z>6?6:0;
   }
   const takeoff={rack:-5,rooftops:-3,observatory:-7,toy:1,coast:-.35};
+  // Aim for the moving exit gate after committing to the express road.
+  // The safe road stays open. Both physics and rendering use the same centre.
+  const gate=(o,t)=>2.1+1.02*Math.sin(o.phase+t*o.speed*.67);
   function step(o,m,t,r,floor){
     const z=m.s-o.s;
-    if(m.d*o.side<0||Math.abs(z)>12)return;
+    if(m.d*o.side<0)return;
+    if(o.sprint && !m.sprint && z>=16 && z<=17){
+      m.sprint=true;
+      if(!m.clipped && Math.abs(m.d*o.side-gate(o,t))<=.84 && m.y-floor<1.65){
+        m.vs=Math.min(34,m.vs+7);m.dashT=0;m.glow=1;
+        return 'sprint';
+      }
+    }
+    if(Math.abs(z)>12)return;
     const launch=takeoff[o.world];
     if(launch!=null && z>=launch && z<launch+1.3 && m.grounded && !m.launched){
       m.launched=true;m.grounded=false;m.vy=o.world==='coast'?5.5+2*wave(o,t):8.4;
@@ -103,5 +114,5 @@ const Detours=(()=>{
       return 'pass';
     }
   }
-  return {designs,create,half,width,inset,shift,offset,height,wave,missing,sample,obstacle,drive,hit,step};
+  return {designs,gate,create,half,width,inset,shift,offset,height,wave,missing,sample,obstacle,drive,hit,step};
 })();

@@ -10,7 +10,7 @@ function extract(a,b){
   return src.slice(start,end);
 }
 const {routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
-  read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
+  read('mayhem.js'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
   extract('const DS =','/* ---------- Track meshes'),
   '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
 ].join('\n'));
@@ -87,6 +87,7 @@ for (const [world,heats] of Object.entries(routes)){
       assert.equal(classic.hazards.length,0);
       assert(!classic.machines && !classic.banks && !classic.paddles);
       if(world==='coast'){
+        assert(tr.Z.every((z,i)=>!i || z>tr.Z[i-1]),'Sea folds across the track');
         assert(tr.banks.some(b=>Math.abs(b)>.1) && tr.banks.every(b=>Math.abs(b)<=.29));
         assert.equal(tr.paddles.length,heat===0?1:heat===2?2:0);
         for(const o of tr.paddles){
@@ -98,13 +99,16 @@ for (const [world,heats] of Object.entries(routes)){
         }
       }
       const kind=obstacles.kindFor(world,heat);
-      assert.equal(tr.machines.length,heat<2?2:3);
+      assert.equal(tr.machines.filter(o=>!o.challenge && !o.boss).length,heat<2?2:3);
+      assert.equal(tr.machines.filter(o=>o.challenge).length,(heat+1)*(heat===3?4:3));
+      assert(tr.machines.every((o,i,a)=>!i || o.s>a[i-1].s));
+      assert.equal(tr.machines.filter(o=>o.boss===world).length,heat===3?3:0);
       if(exclusive.has(kind))assert.equal(exclusive.get(kind),world);
       exclusive.set(kind,world);
       current.add(kind);
       assert(orders.size && tr.features.includes(kind));
       for(const o of tr.machines){
-        assert.equal(o.kind,kind);
+        assert(o.boss===world && heat===3 || o.kind===kind || (o.challenge && o.kind===obstacles.challengeFor(world,heat)));
         assert(o.s>tr.startS+18 && o.s<tr.finishS-12 && tr.get(o.s,{}).floor);
         for(let j=0;j<32;j++){
           const t=j*.157;
@@ -115,9 +119,9 @@ for (const [world,heats] of Object.entries(routes)){
             assert(Object.values(b).every(Number.isFinite));
             assert(!obstacles.contact(b,safe*o.side,R,b.z,R),kind+' blocked');
             assert(!obstacles.contact(b,b.x,b.y+6,b.z,R));
-            if(i===0){
+            if(i===0 && b.h>.04){
               const m={s:o.s+b.z,d:b.x*o.side,y:b.y-R,vd:0,vs:14};
-              assert.equal(obstacles.step([o],m,t,0,R,1/120),kind);
+              assert.equal(obstacles.step([o],m,t,0,R,1/120),o.kind);
               assert.equal(obstacles.step([o],m,t,0,R,1/120),null);
               assert([m.vy,m.vd,m.vs].every(Number.isFinite));
             }
@@ -158,3 +162,29 @@ for(const kind of seen){
   assert(!rules.collide(list,{...marble,y:2,lastHazard:null},0,0,R),kind+' clearance');
 }
 console.log('PASS',runs,'seeded tracks,',comparisons,'adjacent heat pairs, 30 world mechanisms, 7 shared, Coast paddle lifts and 15 Zen loops');
+
+// New solo layouts use measured, shared poses at every speed and stage.
+// Legacy seeds without the tour flag keep the old final-only layout above.
+let gates=0;
+for(const world of Object.keys(routes)){
+  for(const heat of [0,1,2,3]){
+    const tr=track(6622,heat,world,true,false,false,true,true);
+    const chiefs=tr.machines.filter(o=>o.boss);
+    assert.equal(chiefs.length,heat);
+    for(const [round,o] of chiefs.entries()){
+      assert.equal(o.boss,world);assert.equal(o.round,round);
+      assert.equal(o.beats,heat);
+      assert(o.s<tr.finishS-19 && tr.get(o.s,{}).floor);
+      for(let k=0;k<96;k++){
+        const t=k*.092;
+        for(const body of obstacles.bodies(o,t)){
+          assert(!obstacles.contact(body,obstacles.safe(o,t),R,body.z,R),world+' blocked bypass');
+          assert(obstacles.contact(body,body.x,body.y,body.z,R));
+        }
+      }
+      gates++;
+    }
+  }
+}
+assert.equal(gates,90);
+console.log('PASS 90 championship encounters in 15 worlds, contact and bypass at 96 phases');

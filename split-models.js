@@ -64,6 +64,17 @@ const SplitModels=(()=>{
     const root=o.root=new THREE.Group();
     root.position.set(at.x,at.y,at.z);root.rotation.y=at.h;root.scale.x=-o.side;parent.add(root);
     road(o,root,false,deck);road(o,root,true,deck);
+    if(o.sprint){
+      o.gate=model(root,({box,part})=>{
+        for(const k of [-1,1]){
+          box(ink,k*.96,.91,0,.19,1.79,.24);
+          box(mint,k*.96,.91,-.13,.108,1.64,.05);
+          for(const z of [-1.67,-1,-.33])box(mint,k*.34,.053,z,.87,.046,.17,0,k*.58);
+        }
+        part('ring',mint,0,1,0,1.98,1.98,.75);
+      },false);
+      o.gate.rotation.x=Math.atan(.1);
+    }
     const center=Detours.shift+2.1;
     // The frame follows the grade, keeping a clear line through each portal.
     const frame=o.frame=new THREE.Group();
@@ -345,6 +356,11 @@ const SplitModels=(()=>{
     const root=o.root;
     root.visible=s>o.s-(low?99:145)&&s<o.s+43;
     if(!root.visible)return;
+    if(o.gate){
+      const z=16.5;
+      o.gate.visible=s<o.s+z+.2;
+      o.gate.position.set(Detours.offset(z,true)+Detours.gate(o,t),Detours.height(o,z,true,t)-.1*z,z);
+    }
     if(o.adjust)o.adjust(t);
     const wave=Detours.wave(o,t);
     if(o.world==='toy')o.frame.position.y=Detours.height(o,0,true,t);

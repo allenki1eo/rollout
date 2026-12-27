@@ -26,6 +26,10 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err){ res.writeHead(404); res.end('missing ' + rel); return; }
     res.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
+    if(process.env.SPARSE_DRAW && rel==="/index.html"){
+      data=data.toString().replace("renderer.render(scene, camera);",
+        "if(!window.draw||now-window.draw>750){window.draw=now;renderer.render(scene, camera);}");
+    }
     res.end(data);
   });
 });
@@ -194,8 +198,9 @@ const base = 'http://127.0.0.1:' + PORT + '/index.html?debug=1';
 
 try {
   await go(base,320,568,true);
-  await waitSnap(s => s.mode === 'solo' && s.state === 'race','fresh solo');
+  await waitSnap(s => s.coach === 'steer', 'practice is ready');
   await evalJson("document.getElementById('coachSkip').click();true");
+  await waitSnap(s => s.mode === 'solo' && s.state === 'race','fresh solo');
   let click = id => evalJson("document.getElementById("+JSON.stringify(id)+").click();true");
   let snap = () => evalJson('window.__rollout.snap()');
   const send = (type,...touchPoints) => page.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints});

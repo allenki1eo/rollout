@@ -2,6 +2,4 @@
 <resources>
     <string name="app_name">Rollout</string>
     <string name="title_activity_main">Rollout</string>
-    <string name="package_name">tz.co.hanki.rollout</string>
-    <string name="custom_url_scheme">tz.co.hanki.rollout</string>
 </resources>
