@@ -48,7 +48,7 @@ console.log('PASS 30 mirrored shortcut gates, reward once, clipped and missed ga
 {
   const leader={id:0,done:true,s:22}, player={id:1,s:19,y:0,d:0},bot={id:2,s:19};
   const g={player,racers:[leader,player,bot],finish:[leader],q:3,stage:1,trackWorld:'coast',
-    track:{tour:true,finishS:20,get:()=>({y:0})}};
+    track:{tour:true,crafted:true,finishS:20,get:()=>({y:0})}};
   const run=g.line=C.begin(g,42,null);
   const finish=m=>{m.done=true;g.finish.push(m);};
   for(let k=0;k<18;k++)C.resolve(g,finish,false);
@@ -61,5 +61,6 @@ console.log('PASS 30 mirrored shortcut gates, reward once, clipped and missed ga
   assert.deepEqual(g.finish,[leader,bot,player]);
   assert(Math.abs(run.photo.margin-.1)<1e-6);
   assert.equal(C.best('coast',1).tour,true);
+  assert.equal(C.best('coast',1).crafted,true);
   console.log('PASS close mid-pack finish, tour ghost flag and unchanged qualification order');
 }

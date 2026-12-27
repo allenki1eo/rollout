@@ -15,3 +15,7 @@ android/app/src/main/assets/public/
 cloudflare/physics.generated.mjs
 *.p12
 *.pfx
+
+server/rooms/.venv/
+server/rooms/RollOut-Friends.html
+__pycache__/

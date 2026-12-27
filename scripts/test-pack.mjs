@@ -15,21 +15,21 @@ function setup(kind){
   function tick(t){g.simT=t;pack.tick(g,specs,(m,event)=>events.push([m.id,event]),.4);}
   return {g,tick,events,orb,bot:racers[0],p:racers[1]};
 }
-for(const kind of ['freeze','shatter']){
+for(const kind of ['freeze','shatter','chain','confusion']){
   const {g,tick,events,bot,p}=setup(kind);
   tick(0);
   assert(p.incoming && !p.stun && events[0][1]==='warn');
   tick(.9);
   assert(!p.stun);
   tick(1);
-  assert.equal(p.stun,kind==='freeze'?1.2:2);
+  assert.equal(p.stun,{freeze:1.2,shatter:2,chain:1.55,confusion:.95}[kind]);
   assert.equal(g.racers.filter(m=>m.stun).length,kind==='freeze'?3:1);
   p.stun=0;
   assert(!pack.targets(g,bot,kind).includes(p));
   tick(8);
   assert(pack.targets(g,bot,kind).includes(p));
   assert.equal(bot.usedPowers,1);
-  for(const avoid of [{shield:1},{grounded:false},{s:82},{ghost:.4},{dodged:true}]){
+  for(const avoid of [{veil:1},{shield:1},{grounded:false},{s:82},{ghost:.4},{dodged:true}]){
     const {tick,p}=setup(kind);
     tick(0); Object.assign(p,avoid);
     if(avoid.dodged)p.dodged=p.incoming;
