@@ -12,7 +12,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     errors=[]
     p.on('pageerror',lambda e:(errors.append(e.stack),print(e.stack)))
     p.on('console',lambda m:errors.append(m.text[:250]) if m.type=='error' else None)
-    src=Path(sys.argv[1]).read_text().replace('window.__rollout = {','''Object.assign(window,{g:G,book:Missions,checkGems,stepMarble,packEvent,usePower,renderPower,dayKey});
+    src=Path(sys.argv[1]).read_text().replace('window.__rollout = {','''Object.assign(window,{g:G,claim:()=>RacePack.claim(G,R,awardCoin),book:Missions,checkGems,stepMarble,packEvent,usePower,renderPower,dayKey});
     window.__rollout = {''')
     path=Path(tmp)/'test.html'
     path.write_text(src)
@@ -39,6 +39,14 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     assert p.evaluate("""()=>{for(const item of g.track.fragments){
       __rollout.warp(item.s,item.d,12);checkGems();checkGems();
     }return book.album.pages.coast}""")==4
+    p.evaluate("""()=>{__rollout.warp(g.track.machines[0].s-9,0,14);
+      g.power='shield';usePower()}""")
+    shot('Shield')
+    assert p.evaluate("g.player.aura.shield.visible")
+    assert p.evaluate("""()=>{g.player.shield=0;g.activePower=null;g.power='magnet';usePower();
+      claim();g.simT+=.09;return g.track.gems.some(c=>c.pull===g.player)}""")
+    shot('Magnet')
+    p.evaluate("g.activePower=null;g.player.magnet=0;g.simT+=.45")
     p.evaluate("""()=>{__rollout.warp(g.track.machines[0].s-11,0,15);
       g.power='nitro';renderPower()}""")
     p.touchscreen.tap(215,472)
@@ -58,6 +66,11 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
           if(kind==='confusion'?m.s>=start-3:m.s!==start)return false;
           for(let i=0;i<125;i++)stepMarble(m,1/120);
           return !m.stun&&m.vs>0}""",kind)
+
+    stalled=p.evaluate("""()=>{const m=g.player,start=m.s;m.jamAt=null;m.input.brake=false;
+      for(let i=0;i<=365;i++){m.s=start;m.vs=.001;g.simT+=1/120;stepMarble(m,1/120);
+        if(m.rescue>0)return i}}""")
+    assert 360<=stalled<=362,stalled
     home()
     p.tap('#btnMissions')
     p.tap('#tabAlbum')

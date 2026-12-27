@@ -62,6 +62,97 @@ const WorldModels = (() => {
       disk(ink,x,y,-l*.44-.155,r*.22,.035);
     }};
     switch(kind){
+      case 'brick':
+        box(red,0,-.09,0,w,.89,l);
+        for(const x of [-1.15,-.38,.38,1.15])for(const z of [-.37,.37])cyl(0xff3d1f,x,.44,z,.48,.19,.48);
+        for(const x of [-1.15,0,1.15])disk(0xb20f17,x,-.12,-.74,.42,.03);
+        break;
+      case 'log':
+        axle(0x6d361c,0,0,0,w,.97);
+        for(let j=0;j<12;j++){
+          const a=j*Math.PI/6;
+          box(j%2?wood:0x975432,0,.47*Math.cos(a),.47*Math.sin(a),w-.04,.063,.17,a);
+        }
+        for(const x of [-1,1])for(const [k,c] of [cream,wood,0xdfae61,wood].entries())axle(c,x*(w/2+.012*k),0,0,.035,.87-k*.21);
+        break;
+      case 'glue':case 'syrup':{
+        const liquid=kind==='glue'?0x18b9df:0xda6713;
+        ball(liquid,0,0,0,w*.87,.13,l*.83);
+        for(let j=0;j<10;j++){
+          const a=j*.628;
+          ball(liquid,(1.28+.14*Math.sin(3*a))*Math.cos(a),0,.91*Math.sin(a),.78,.115,.68);
+        }
+        for(const k of [-1,1])for(let j=0;j<3;j++)
+          ball(kind==='glue'?0xffffff:0xffd05e,k*(.31+j*.38),.061,-.39+.36*j,.41,.049,.103);
+        break;
+      }
+      case 'paper':
+        box([0xffe7a1,0xffffff,0xb2e2ff][i],0,0,0,w,.045,l);
+        for(let j=-4;j<=4;j++)box(0x4e9edb,0,.026,j*.16,1.33,.005,.024);
+        box(red,-.46,.029,0,.016,.005,1.81);
+        for(let j=-1;j<=1;j++)cyl(ink,-.57,.028,j*.62,.075,.009,.075);
+        for(let j=0;j<4;j++)box(ink,-.22+j*.17,.034,-.35,.11,.009,.042,0,.22);
+        box(0xe9d6b4,.51,.033,-.83,.35,.02,.16,.16);
+        break;
+      case 'shard':
+        part('cone',i===1?0x1d96cf:ice,0,0,0,w,h,l);
+        part('cone',cream,0,h*.36,0,w*.32,h*.28,l*.32);
+        break;
+      case 'arc':
+        axle(violet,0,0,0,w,.21);axle(mint,0,.024,-.075,w,.111);
+        for(const x of [-1.88,-.63,.63,1.88])axle(pink,x,0,0,.15,.29);
+        break;
+      case 'barrel':
+        axle(wood,0,0,0,w,1.04);
+        for(let j=0;j<14;j++){
+          const a=j*Math.PI/7;
+          box(j%2?0xcf843f:0xb2652c,0,.512*Math.cos(a),.512*Math.sin(a),w,.04,.21,a);
+        }
+        for(const k of [-1,1]){
+          axle(ink,.44*k,0,0,.11,1.09);axle(gold,.44*k,0,0,.021,1.1);
+          axle(0xe69e56,.608*k,0,0,.02,.84);
+        }break;
+      case 'piston':
+        axle(steel,0,0,0,w,.78);
+        for(let j=0;j<5;j++)axle(copper,w*(j*.18-.36),0,0,w*.105,.89);
+        axle(ink,-w*.43,0,0,w*.14,1.19);axle(gold,-w*.466,0,0,w*.05,1.21);break;
+      case 'satellite':
+        box(gold,0,0,0,.74,.62,.88);disk(ink,0,0,-.46,.44,.12);disk(mint,0,0,-.53,.28,.04);
+        for(const k of [-1,1]){
+          box(steel,1.08*k,0,0,1.47,.12,.93);
+          for(let j=0;j<5;j++)for(const z of [-.21,.21])box(0x1c3b9a,k*(.52+.27*j),.072,z,.24,.025,.38);
+        }break;
+      case 'cone':
+        box(ink,0,-.55,0,.87,.115,.87);
+        part('cone',orange,0,.05,0,.83,1.11,.83);
+        for(let j=0;j<2;j++)cyl(cream,0,j*.37-.18,0,.66-j*.25,.135,.66-j*.25);break;
+      case 'gong':
+        disk(wood,0,0,0,1.88,.21);disk(gold,0,0,-.093,1.73,.06);
+        disk(copper,0,0,-.13,1.46,.032);part('ring',gold,0,0,-.14,1,1,.18);
+        ball(gold,0,0,-.15,.61,.61,.18);
+        for(let j=0;j<12;j++)ball(ink,.79*Math.cos(j*.524),.79*Math.sin(j*.524),-.13,.06);
+        break;
+      case 'ladle':
+        cyl(ink,0,0,0,1.78,h,1.78);cyl(orange,0,.655,0,1.62,.035,1.62);
+        for(const y of [-.44,.48])cyl(steel,0,y,0,1.88,.09,1.88);
+        for(const x of [-.42,0,.31])ball(gold,x,.68,x*.73,.22,.08,.18);
+        break;
+      case 'chalk':
+        box(i?blue:teal,0,0,0,w,h,l);box(0x249ddd,0,.49,0,1.03,.08,1.03);
+        cyl(0x003967,0,.533,0,.49,.008,.49);
+        for(const y of [-.38,.38])box(cream,0,y,-.515,1.02,.052,.025);
+        disk(cream,0,0,-.514,.51,.023);disk(blue,0,0,-.528,.31,.021);break;
+      case 'spool':
+        axle(red,0,0,0,w,.94);
+        for(let j=-10;j<=10;j++)axle(j%2?pink:red,j*.09,0,0,.072,.998);
+        for(const x of [-1,1]){axle(cream,x,0,0,.17,1.24);axle(ink,1.09*x,0,0,.025,.46);}break;
+      case 'sled':
+        for(const z of [-.48,.48]){
+          box(steel,0,-.37,z,2.33,.092,.09);box(steel,-1.09,-.231,z,.42,.09,.09,0,0,-.79);
+          for(const x of [-.74,.74])box(gold,x,-.16,z,.095,.38,.092);
+        }
+        for(let j=-2;j<=2;j++)box(j%2?wood:red,0,.055,j*.237,2.14,.153,.213);
+        box(red,.91,.279,0,.13,.35,1.16);box(gold,.91,.429,0,.14,.051,1.18);break;
       case 'dice':
         box(i?blue:red,0,0,0,w,h,l);
         for(const side of [-1,1]){
@@ -631,6 +722,20 @@ const WorldModels = (() => {
         cyl(wood,x,.25,0,1.22,.55,1.22);cyl(gold,x,.54,0,1.16,.05,1.16);
         cyl(ink,x,.58,0,.99,.04,.99);
       }break;
+      case 'glue':case 'syrup':{
+        const paint=k==='glue'?0xfaf7e5:0x9e4215;
+        const x=w+.52;
+        box(wood,x,-.04,0,1.25,.18,1.56);
+        cyl(paint,x,.95,0,1.09,1.79,1.09);
+        ball(paint,x,1.78,0,1.08,.62,1.08);
+        cyl(orange,x,2.09,0,.62,.25,.62);part('cone',orange,x,2.46,0,.42,.55,.42);
+        cyl(blue,x,.95,0,1.11,.87,1.11);disk(cream,x,.95,-.559,.65,.03);
+        part('cone',blue,x,1.01,-.586,.21,.3,.21);ball(blue,x,.889,-.585,.213);
+        break;
+      }
+      case 'gong':
+        for(const x of [-w-.1,w+.1])cyl(wood,x,1.99,0,.14,3.98,.14);
+        box(red,0,4,0,2*w+.5,.25,.31);break;
       case 'stapler':box(steel,.72,.039,0,3.75,.076,1.03);box(ink,2.47,.24,0,.51,.49,1.14);break;
       case 'pencil':for(const x of [-w-.33,w+.33]){box(red,x,.36,0,1,.74,1.29);box(cream,x,.42,0,1.03,.22,1.31);}break;
       case 'lace':for(const x of [-1.09,w+.08])part('ring',steel,x,1.17,0,.55,2.38,2.38,0,half);
@@ -842,6 +947,7 @@ const WorldModels = (() => {
           mesh.position.x=b.x-b.w*.5;
         }
         if(o.tires)for(const tire of o.tires)tire.rotation.z=o.kind==='plow'?-b.x/.28:b.spin;
+        if(['barrel','spool','log'].includes(o.kind))mesh.rotation.x=b.spin;
         if(o.kind==='crossfire'||o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
         if(o.kind==='bank')mesh.rotation.x=b.z/b.r;
         if(o.kind==='rackshot')mesh.rotation.z=-(b.x-.97)/b.r;

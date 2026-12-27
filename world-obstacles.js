@@ -78,6 +78,33 @@ const WorldObstacles = (() => {
     brush:['Shoe brush','Jump as the bristles roll toward you.'],
     snowmen:['Snow patrol','Slip behind the sliding pair.']
   });
+  const lead={
+    toy:'brick',savanna:'log',candy:'syrup',frost:'shard',neon:'arc',coast:'barrel',
+    copper:'piston',observatory:'satellite',rooftops:'cone',zen:'gong',foundry:'ladle',
+    pool:'chalk',desk:'glue',rack:'spool',snowfall:'sled'
+  };
+  Object.assign(notes,{
+    brick:['Spring brick','Drive under the raised block.'],
+    log:['Rolling log','Jump the log before it rolls back.'],
+    syrup:['Caramel spill','Jump the sticky pool or stay wide.'],
+    shard:['Ice ridge','Steer around the rising crystals.'],
+    arc:['Arc fence','Jump when the rail drops.'],
+    barrel:['Tide barrels','Cut across after the barrels pass.'],
+    piston:['Brass ram','Wait for the ram to retract.'],
+    satellite:['Solar wings','Cross below the rising satellite.'],
+    cone:['Traffic cones','Weave around the sliding work zone.'],
+    gong:['Temple gong','Slip behind the swinging gong.'],
+    ladle:['Hot crucible','Cross after the crucible lifts.'],
+    chalk:['Cue chalk','Avoid the sliding chalk cubes.'],
+    glue:['Wet glue','Jump the spill to avoid getting stuck.'],
+    paper:['Loose papers','Duck under the fluttering pages.'],
+    spool:['Thread spool','Jump as the spool rolls toward you.'],
+    sled:['Race sled','Cut behind the passing sled.']
+  });
+  function opening(id,heat){
+    const a=lead[id],b=id==='desk'?'paper':specials[id],[c,d]=worlds[id];
+    return [[a,b],[d,a,b],[b,c,a],[a,d,b,c]][heat];
+  }
   const kindFor=(world,heat)=>worlds[world][heat%2];
   const level=(wave)=>Math.min(1,Math.max(0,.5+wave*.85));
   const box=(x,y,z,w,h,l,a=0,spin=0)=>({x,y,z,w,h,l,a,spin});
@@ -180,6 +207,21 @@ const WorldObstacles = (() => {
         if(o.round===2)for(const b of shapes)b.z+=.67*Math.sin(p+b.x);
         return shapes;
       }
+      case 'brick':return [box(.82,.55+2.2*up**2,0,3.18,1.08,1.48)];
+      case 'log':return [box(.9,.49,2.36*f,3.76,.98,.98,0,2.36*f/.49)];
+      case 'syrup':case 'glue':return [box(.87,.045,0,3.54+.22*c,.09,2.45+.2*f)];
+      case 'shard':return triple(k=>{const h=.09+1.85*level(Math.sin(p+k*1.7))**2;return box(.94+k*1.18,h/2,k*.58,.95,h,.89);});
+      case 'arc':return [box(.81,1.22+1.02*c,.54*f,4,.23,.23)];
+      case 'barrel':return pair(k=>box(.94+k*1.02+f*.57,.54,k*1.18*c,1.22,1.08,1.08,0,k*c*2.19));
+      case 'piston':return [box(w-(1.22+f),.68,0,2.44+2*f,1.19,1.25)];
+      case 'satellite':return [box(.96,1.56+1.2*f,c,3.64,.65,.95,.21*c)];
+      case 'cone':return triple(k=>({...box(.9+k*1.11+.54*f,.61,k*1.42,.87,1.22,.87),cone:1}));
+      case 'gong':return [box(.95+1.09*f,1.64-.68*c,0,1.88,1.88,.32,.34*f)];
+      case 'ladle':return [box(.81+.95*c,.68+1.42*up,0,1.88,1.3,1.88,.34*c)];
+      case 'chalk':return pair(k=>box(1+k*1.08+.67*c,.51,k*1.49*f,1.02,1.02,1.02));
+      case 'paper':return triple(k=>box(.85+k*1.07+.42*c,1.06+.86*Math.sin(p+1.7*k),k*1.33,1.38,.09,1.84,.37*Math.cos(p+k)));
+      case 'spool':return [box(.87,.62,1.96*f,2.18,1.24,1.24,0,3.16*f)];
+      case 'sled':return [box(1.02+1.26*f,.43,.77*c,2.4,.86,1.22)];
       case 'dice':return pair(k=>box(.93+1.11*k+.21*f,.55+1.84*level(k*c),k*.89,1.08,1.08,1.08,.68*f*level(k*c)));
       case 'totem':return triple(k=>{
         const h=.03+1.78*level(Math.sin(p-1.4*k))**2;
@@ -362,7 +404,18 @@ const WorldObstacles = (() => {
       for(const shape of shapes){
         if(!contact(shape,x,lift+r,z,r))continue;
         m.lastMachine=o;
-        if(o.kind==='brush'||o.kind==='drum'){
+        if(m.shield>0 && !['gumdrop','fan'].includes(o.kind)){
+          m.shield=0;m.fx=.45;return 'blocked';
+        }
+        if(o.kind==='glue'||o.kind==='syrup'){
+          m.glued=o.kind==='glue'?1.14:.72;m.vs=m.vy=m.vd=0;
+          m.grounded=true;m.y=floor;m.fx=.36;return o.kind;
+        }
+        if(o.kind==='paper'){
+          m.vs*=.67;m.vd-=o.side*5;m.vy=2.3;
+        }else if(o.kind==='gong'||o.kind==='piston'){
+          m.vd=-o.side*8;m.vy=3;m.vs*=.46;
+        }else if(o.kind==='brush'||o.kind==='drum'){
           m.vs*=.75;m.vd-=o.side*4.4;m.vy=7.2;
         }else if(o.kind==='fan'){
           m.vd-=o.side*(3.6+2*Math.sin(t*o.speed+o.phase));m.vy=4.2;
@@ -381,5 +434,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {profiles,specials,finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
+  return {opening,lead,profiles,specials,finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

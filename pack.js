@@ -1,14 +1,15 @@
-// Solo pickups are personal. Three rivals can also collect a copy at each gate.
+// Power gates allow three rivals. Coins have a single winner across the field.
 // A warning reserves its targets: jumping dodges the shot, it never retargets.
 const RacePack=(()=>{
   function reset(m){
+    m.aura=null;m.jamAt=null;m.rescue=m.glued=0;
     m.giant=m.veil=m.pulse=m.surge=0;
     m.surgeType=m.effect=m.prison=null; m.waveMesh=null;
     m.held=m.shot=m.incoming=m.dodged=m.powerIcon=null;
     m.claimed=m.protectedUntil=m.shieldUntil=m.coinIndex=m.usedPowers=0;
   }
   function inRange(g,from,m){
-    return m!==from && !m.out && !(m.veil>0) && !m.done && !m.falling && m.grounded && !m.stun && !(m.ghost>0) &&
+    return m!==from && !m.out && !(m.veil>0) && !m.done && !m.falling && m.grounded && !m.glued && !m.stun && !(m.ghost>0) &&
       !(m.protectedUntil>g.simT) && Math.abs(m.s-from.s)<=18 &&
       !(from.branch && m.branch && from.branch!==m.branch);
   }
@@ -69,17 +70,42 @@ const RacePack=(()=>{
     m.held=null; m.usedPowers++; m.glow=1;
     notify(m,'use',kind);
   }
-  function coins(g,m,r){
+  // Resolve each physics tick before the next. Earlier contact wins. Within
+  // one tick compare swept entry time, then distance, then stable grid ID.
+  function claim(g,r,award){
     const gems=g.track.gems;
-    // Sorted once at placement. A bot's coins never remove the player's coins.
-    const reach=1+(m.stats.collector||0)*.5;
-    while(m.coinIndex<gems.length){
-      const gem=gems[m.coinIndex], ds=gem.s-m.s;
-      if(ds>(m.magnet>0?2.6:.8*reach))break;
-      m.coinIndex++;
-      if(ds>=-1 && Math.abs(gem.d-m.d)<(m.magnet>0?1.9:.75*reach) &&
-        Math.abs(gem.y-m.y-r)<(m.magnet>0?1.6:.85))m.dashT=Math.max(0,m.dashT-.32);
+    if(!gems.length||g.state!=='race'||g.zen||g.trial||g.lesson||!['solo','host'].includes(g.mode))return;
+    const pending=g.track.claims??=[];
+    for(const m of g.racers){
+      if(m.done||m.falling||m.out||m.stun||m.glued)continue;
+      const magnet=m.magnet>0,reach=1+(m.stats.collector||0)*.5;
+      const half=magnet?8:.8*reach;
+      let k=m.coinIndex||0;
+      while(k>0 && gems[k-1].s>=m.s-8)k--;
+      while(k<gems.length && gems[k].s<m.s-8)k++;
+      m.coinIndex=k;
+      for(let i=k;i<gems.length;i++){
+        const coin=gems[i],ds=coin.s-m.s;
+        if(ds>half)break;
+        if(coin.taken || ds< -half)continue;
+        const dx=coin.d-m.d,dy=coin.y-m.y-r,dist=ds*ds+dx*dx+dy*dy;
+        if(magnet?dist>64:Math.abs(dx)>.75*reach||Math.abs(dy)>.85)continue;
+        const travel=m.s-(m.previousS??m.s);
+        const edge=magnet?Math.sqrt(64-dx*dx-dy*dy):half;
+        const when=travel>0?Math.max(0,1+(ds-edge)/travel):0;
+        if(!coin.bid)pending.push(i);
+        else if(when>coin.when || (when===coin.when && (dist>coin.dist || dist===coin.dist && m.id>=coin.bid.id)))continue;
+        coin.bid=m;coin.dist=dist;coin.when=when;
+      }
     }
+    for(const i of pending){
+      const c=gems[i],m=c.bid;
+      c.taken=true;c.bid=null;
+      if(m.magnet>0||m.stats.collector){c.pull=m;c.at=g.simT;}
+      if(m.magnet>0||m.stats.collector)m.dashT=Math.max(0,m.dashT-.32);
+      award(m,i);
+    }
+    pending.length=0;
   }
   function tick(g,specs,notify,r){
     if(g.mode!=='solo'||g.state!=='race'||g.zen||g.trial||!g.orbs?.length)return;
@@ -87,12 +113,12 @@ const RacePack=(()=>{
       if(m.human)continue;
       resolve(g,m,notify);
       if(m.shield && m.shieldUntil<=g.simT)m.shield=0;
-      if(m.done||m.stun||m.falling)continue;
+      if(m.done||m.stun||m.glued||m.falling)continue;
       if(!m.held && !m.shot && !m.shield && !(m.giant>0 || m.veil>0) && !(m.magnet>0))collect(g,m);
       if(m.held && g.simT>=m.holdUntil)m.held=null;
       if(m.held && m.grounded)use(g,m,specs,notify);
-      if(m.magnet>0 || m.stats.collector)coins(g,m,r);
+
     }
   }
-  return {tick,targets,hit,reset,offensive};
+  return {claim,tick,targets,hit,reset,offensive};
 })();

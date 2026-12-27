@@ -63,6 +63,10 @@ async def test(url):
         start=await g.evaluate('__rollout.snap().s')
         await g.wait_for_function('s=>__rollout.snap().s>s+2',arg=start)
         print('PASS synchronized race progression')
+        await a.wait_for_function('__rollout.takenCoins().length>0')
+        taken=await a.evaluate('__rollout.takenCoins()')
+        await g.wait_for_function('ids=>ids.every(i=>__rollout.takenCoins().includes(i))',arg=taken)
+        print('PASS shared coin removal',len(taken))
         await a.close()
         await g.wait_for_function('!__rollout.room().role && scrFriends.classList.contains("on") && netErr.textContent.includes("closed")')
         assert not errors,errors

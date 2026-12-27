@@ -54,7 +54,32 @@ for(const mode of [{coaching:true},{track:{finishS:67}},{branch:true}]){
   const {g,tick,bot}=setup('magnet');
   g.track.gems.push({s:52,y:.4,d:1.5});
   tick(0);tick(.1);
-  assert.equal(bot.dashT,3.68);assert(!g.track.gems[0].taken);
+  const won=[];
+  for(let i=0;i<2;i++)pack.claim(g,.4,(m,index)=>won.push([m.id,index]));
+  assert.equal(bot.dashT,3.68);assert(g.track.gems[0].taken);
+  assert.deepEqual(won,[[0,0]]);
+}
+for(const reverse of [false,true]){
+  const {g,p,bot}=setup('shield');
+  g.mode='host';g.racers=reverse?[p,bot]:[bot,p];
+  Object.assign(bot,{s:50.1,previousS:49});
+  Object.assign(p,{s:50,previousS:49});
+  g.track.gems=[{s:50,d:0,y:.4}];
+  const won=[];
+  pack.claim(g,.4,m=>won.push(m.id));
+  pack.claim(g,.4,m=>won.push(m.id));
+  assert.deepEqual(won,[0]);
+  g.mode='client';g.track.gems[0].taken=false;
+  pack.claim(g,.4,()=>assert.fail('client awarded a coin'));
+}
+{
+  const {g,p}=setup('magnet');
+  g.racers=[p];p.magnet=2;
+  g.track.gems=[[-7,1],[0,-5],[0,6],[6,6]].map(([s,d])=>({s:s+p.s,d,y:.4}));
+  const won=[];
+  pack.claim(g,.4,(m,i)=>won.push(i));
+  assert.deepEqual(won,[0,1,2]);
+  assert(won.every(i=>g.track.gems[i].pull===p));
 }
 {
   const {bot,tick}=setup('shield');

@@ -75,7 +75,7 @@ const RaceEffects=(()=>{
       if(!streaks.visible)return;
       const nitro=m.surgeType==='nitro';
       const left=Math.min(1,m.surge*4);
-      streaks.count=low?22:nitro?64:46;
+      streaks.count=low?30:nitro?64:58;
       streaks.material.opacity=.88*left;
       if(mode!==m.surgeType){
         mode=m.surgeType;
@@ -91,12 +91,54 @@ const RaceEffects=(()=>{
         obj.position.addScaledVector(v,u*(rail?1.76:2.25));
         obj.quaternion.setFromUnitVectors(forward,v.normalize());
         const size=(1-u*.64)*(rail?.027:.041);
-        obj.scale.set(size,size,(rail?.89:(i%3?.24:.075))*(nitro?1.32:1));
+        obj.scale.set(size,size,(rail?1.25:(i%3?.45:.113))*(nitro?1.32:1));
         obj.updateMatrix();streaks.setMatrixAt(i,obj.matrix);
       }
       streaks.instanceMatrix.needsUpdate=true;
     };
   }
   const forward=new THREE.Vector3(0,0,1);
-  return {wake,status};
+  function aura(m,parent,t,reduce,low,camera){
+    const mode=m.shield?'shield':m.magnet>0?'magnet':m.surge>0&&!reduce?'dash':'';
+    if(!mode&&!m.aura)return;
+    const effects=m.aura??={};
+    if(mode && !effects[mode]){
+      const group=effects[mode]=new THREE.Group();parent.add(group);
+      const ring=(color,r)=>{
+        const obj=new THREE.Mesh(new THREE.TorusGeometry(r,.018,5,low?24:48),
+          new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false,toneMapped:false}));
+        obj.userData.ownMat=true;group.add(obj);return obj;
+      };
+      if(mode==='shield'){
+        const geo=new THREE.IcosahedronGeometry(.605,1);
+        const shell=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x00afff,transparent:true,opacity:.21,depthWrite:false}));
+        const seam=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x67eaff,transparent:true,opacity:.48,depthWrite:false}));
+        shell.userData.ownMat=seam.userData.ownMat=true;
+        group.add(shell,seam);ring(0xc2faff,.604);
+      }else{
+        for(let i=0;i<(low?2:3);i++)ring(mode==='magnet'?0xffc525:0x67efff,.57);
+      }
+    }
+    for(const key in effects){
+      const group=effects[key];
+      group.visible=key===mode&&m.mesh.visible&&!m.done&&!m.falling;
+      if(!group.visible)continue;
+      group.position.copy(m.mesh.position);group.scale.setScalar(m.giant>0?1.55:1);
+      if(mode==='shield'){
+        group.children[1].rotation.y=reduce?0:t*.92;
+        group.children[2].quaternion.copy(camera.quaternion);
+      }else{
+        group.quaternion.copy(camera.quaternion);
+        group.children.forEach((ring,i)=>{
+          const pull=mode==='magnet',u=(i/group.children.length+(reduce?0:t*(pull?1.36:3.3)))%1;
+          ring.rotation.x=pull?1.16:0;
+          ring.position.set(0,pull?-.19:0,pull?0:1.52*u);
+          ring.scale.setScalar(pull?1+2.52*(1-u):.94+u*.47);
+          ring.material.opacity=pull?.17+u*.63:(1-u)*.68;
+          if(!pull)ring.material.color.setHex(m.surgeType==='nitro'?0xffaa1b:0x67efff);
+        });
+      }
+    }
+  }
+  return {wake,status,aura};
 })();
