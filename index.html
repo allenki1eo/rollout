@@ -553,12 +553,27 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
   </section>
 
   <section class="screen dim" id="scrMissions">
-    <div class="panel">
-      <h2>Daily missions</h2>
-      <p>Three new ones every day. Finish them in any race, solo or with friends.</p>
+    <div class="panel" id="raceBook">
+      <div class="book-tabs">
+        <button id="tabMissions" aria-pressed="true">Daily missions</button>
+        <button id="tabAlbum" aria-pressed="false">Collection <span id="albumTotal"></span></button>
+      </div>
+      <section id="albumPage" hidden>
+        <div class="page-heading">
+          <button id="pagePrev" aria-label="Previous picture">‹</button>
+          <div><small id="pageNo"></small><h2 id="pictureName"></h2></div>
+          <button id="pageNext" aria-label="Next picture">›</button>
+        </div>
+        <div id="tiles"></div>
+        <p id="pictureHint" aria-live="polite"></p>
+        <div id="indexMarks" aria-label="Choose a picture"></div>
+      </section>
+      <section id="dailyPage">
+      <button type="button" id="missionGift"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path fill="#ffc738" d="M4 16h24v14H4zM2 10h28v5H2z"/><path stroke="#f35636" stroke-width="4" fill="none" d="M16 30V10C3 10 6-4 16 10c10-14 13 0 0 0"/></svg><span id="giftText"></span><strong id="giftPay"></strong></button>
       <ul class="missions" id="missionList"></ul>
       <p class="set-quiet" id="weekNote"></p>
       <p class="set-quiet" id="missionReset"></p>
+      </section>
       <div class="actions"><button class="btn" id="btnMissionsPlay" type="button">Play</button><button class="btn ghost" id="btnMissionsBack" type="button">Back</button></div>
     </div>
   </section>
@@ -904,6 +919,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
 <script src="mayhem.js"></script>
 <script src="mayhem-models.js"></script>
 <script src="pack.js"></script>
+<script src="race-effects.js"></script>
+<script src="album.js"></script>
 <script src="championship.js"></script>
 <script src="trophies.js"></script>
 <script src="glass.js"></script>
@@ -1528,6 +1545,7 @@ const FX = {
   },
 };
 FX.init();
+const showWake=RaceEffects.wake(scene);
 
 function canvasTex(w, h, draw, repeat){
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -2159,6 +2177,10 @@ function applyWorld(id){
   curWorld = w;
   if (!sky.userData.defaultMaterial) sky.userData.defaultMaterial = sky.material;
   sky.material = w.id === 'coast' ? coast.sky : sky.userData.defaultMaterial;
+  // Blend the distant playroom into the same haze as the back of the track.
+  if(sky.material===sky.userData.defaultMaterial && sky.material.fog!==(w.id==='toy')){
+    sky.material.fog=w.id==='toy';sky.material.needsUpdate=true;
+  }
   setSky(...w.sky);
   renderer.toneMapping = w.id === 'coast' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
   scene.fog = w.id === 'coast' ? new THREE.Fog(0xbfe8ef,w.fog[0],w.fog[1])
@@ -2614,7 +2636,7 @@ function rotateZenHazards(tr){
   }
 }
 
-function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false, crafted = false){
+function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false, crafted = false, expedition = false){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const banks = authored && W.id==='coast' ? [] : null, paddles=[];
@@ -2822,7 +2844,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   const signature=WorldObstacles.kindFor(W.id,stage);
   for(const kind of WorldObstacles.worlds[W.id]){
     F_[kind]=()=>WorldObstacles.section(kind,sNow(),baseHW,stage,rnd,straight,gemLine,machines,
-      crafted && kind===signature ? WorldObstacles.specials[W.id] : null);
+      crafted && kind===signature ? WorldObstacles.specials[W.id] : null,expedition);
   }
   const route = authored ? SOLO_ROUTES[W.id][stage] : null;
   let feats = [
@@ -2923,18 +2945,33 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
     const pool = feats.filter(k=>!['practiceLine','bridges','detour','tidewheel',signature,'curve','boost','chicane','narrow','fork','jump'].includes(k));
     const challenge=WorldObstacles.challengeFor(W.id,stage);
     const sets=1+stage;
+    // Outer bends, countersteers and lane widths give each venue a
+    // repeatable racing line between its seeded sections.
+    const profile=expedition && WorldObstacles.profiles[W.id];
     let leg = 0;
     for (let i=0;i<feats.length;i++){
       F_[feats[i]](); straight(4 + rnd()*3);
       if (i+1<open || !legs) continue;
       while (leg<legs && i+1>=open+Math.floor((feats.length-open)*(leg+1)/legs)){
         const side=pickSign(), line=side*(1.1+rnd()*.65), at=sNow();
-        hwT=baseHW+.65;
+        hwT=baseHW+(profile?profile[2]:.65);
         // An inside pad into the turn, or the wider coin line on exit.
         straight(14);
         pads.push({s0:at+4,s1:at+9,d0:line-.84,d1:line+.84});
         gemLine(at+3,at+11,-line,4);
-        curve(34+Math.floor(rnd()*12),side*(.32+.09*stage+rnd()*.18),2);
+        const length=34+Math.floor(rnd()*12),angle=.32+.09*stage+rnd()*.18;
+        if(profile){
+          const [run,bend,,rhythm]=profile;
+          const turn=rhythm[leg%rhythm.length]*bend;
+          curve(run,turn,2);
+          straight(7+2*(leg%3));
+          if(W.id==='toy' && leg===0){
+            machines.push({kind:'roadster',s:sNow()+14,width:baseHW,side,phase:angle*5,speed:1.34+stage*.21,heat:stage});
+            gemLine(sNow()+5,sNow()+16,-side*baseHW*.68,6);
+            straight(32);
+          }
+          curve(length,-turn*.8,2);
+        }else curve(length,side*angle,2);
         hwT=baseHW;
         straight(10);
         const k=pool[(leg+stage)%pool.length];
@@ -2988,7 +3025,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    tour, crafted, ...(events.length ? {events} : {}),
+    tour, crafted, expedition, ...(events.length ? {events} : {}),
     ...(banks ? {banks,paddles} : {}), ...(split ? {split} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
@@ -4185,7 +4222,8 @@ function setupStage(i, grid){
   G.track = buildTrack(seed, i, G.trackWorld, G.mode === 'solo', G.zen, !!G.trial,
     G.mode==='solo' && (!record || !!record.wild),
     G.mode==='solo' && !G.zen && !G.trial && !G.sudden && (!record || !!record.tour),
-    G.mode==='solo' && !G.trial && (!record || !!record.crafted));
+    G.mode==='solo' && !G.trial && (!record || !!record.crafted),
+    G.mode==='solo' && !G.trial && !G.zen && (!record || !!record.expedition));
   buildTrackMeshes(G.track);
   const tr = G.track;
   refreshWarnings(tr);
@@ -4354,8 +4392,10 @@ function pickRival(){
   setRivalTag();
 }
 const POWERS = {
+  chain:{label:'Chains',glyph:'⛓',color:0xffc963,glow:0x933f04,detail:'Bind one nearby rival in place for 1.55 seconds.',secs:0},
+  confusion:{label:'Confusion',glyph:'↶',color:0xff86dc,glow:0xb40f67,detail:'Send one rival backwards for up to 6 metres.',secs:0},
   shock:{label:'Shockwave',glyph:'◎',color:0xff9073,glow:0xe54028,detail:'Push up to four rivals off their line and slow them down.',secs:0},
-  veil:{label:'Vanish',glyph:'◌',color:0xc0adff,glow:0x653aba,detail:'Slip through rivals and dodge attacks for 4 seconds.',secs:4},
+  veil:{label:'Vanish',glyph:'◌',color:0xc0adff,glow:0x653aba,detail:'Phase through obstacles and racers for 4 seconds. Jump gaps.',secs:4},
   giant:{label:'Giant',glyph:'✚',color:0xbbff65,glow:0x479900,detail:'Grow heavier and bump rivals aside for 5 seconds.',secs:5},
   freeze:{label:'Freeze',glyph:'❄',color:0x68f5ff,glow:0x087bb5,detail:'Freeze up to three nearby racers for 1.2 seconds.',secs:0},
   shatter:{label:'Shatter',glyph:'✹',color:0xff5160,glow:0xb41842,detail:'Break the nearest rival for 2 seconds. They rejoin the race.',secs:0},
@@ -4403,7 +4443,7 @@ function packEvent(m,event,kind){
   cue.classList.remove('visible');
   if(event==='blocked'){toast('Shield blocked '+POWERS[kind].label);Sfx.play('boing');}
   if(event==='hit'){
-    toast(kind==='shock'?'Shockwave · Push back!':ice?'Frozen · 1.2 s':'Shattered · 2 s');
+    toast(kind==='chain'?'Chained · 1.55 s':kind==='confusion'?'Reversing!':kind==='shock'?'Shockwave · Push back!':ice?'Frozen · 1.2 s':'Shattered · 2 s');
     Sfx.play(ice?'whoosh':'whack');
   }
 }
@@ -4414,21 +4454,21 @@ function attack(kind){
   const ice=kind==='freeze',hit=targets.filter(m=>RacePack.hit(G,m,kind,packEvent));
   Sfx.play(ice?'whoosh':'whack');
   Sfx.tone(ice?1340:166,.32,'triangle',.2,ice?.55:.26);
-  toast(!hit.length?'Blocked by shield':kind==='shock'?hit.length+' pushed back':ice ? hit.length+' frozen · 1.2s' : hit[0].name+' shattered · 2s');
+  toast(!hit.length?'Blocked by shield':kind==='chain'?'Chained '+hit[0].name:kind==='confusion'?hit[0].name+' reversed':kind==='shock'?hit.length+' pushed back':ice ? hit.length+' frozen · 1.2s' : hit[0].name+' shattered · 2s');
   return true;
 }
 function usePower(){
   if (G.mode !== 'solo' || !canControl() || !G.power || G.activePower) return false;
   const kind = G.power, spec = POWERS[kind], p = G.player;
-  if (kind==='shock' || kind==='freeze' || kind==='shatter'){
+  if (RacePack.offensive(kind)){
     if (!attack(kind)) return false;
-    G.power=null;renderPower();return true;
+    G.power=null;Missions.hit('power');renderPower();return true;
   }
-  G.power = null;
+  G.power = null; Missions.hit('power');
   if (spec.secs > 0) G.activePower = { kind, left:spec.secs };
   if (kind === 'shield') p.shield = 1;
   else if (spec.secs) p[kind] = spec.secs;
-  else { p.vs = Math.max(p.vs, Math.min(30, p.vs + 7)); p.glow = 1; playerJuice(.4, true); }
+  else { p.surgeType='nitro';p.surge=1; p.vs = Math.max(p.vs, Math.min(30, p.vs + 7)); p.glow = 1; playerJuice(.4, true); }
   toast(spec.detail); Sfx.play(kind === 'nitro' ? 'dash' : 'buy'); renderPower();
   return true;
 }
@@ -4447,6 +4487,7 @@ function placeOrbs(){
   if (G.trial || G.zen || G.mode !== 'solo' || !G.track || !trackGroup) return;
   const tr = G.track;
   G.orbs=orbLayout(tr,G.stage);
+  RaceAlbum.mount(tr,G.orbs,trackGroup,Missions.album);
   for (const o of G.orbs){
     spawnOrb(o);
   }
@@ -4460,6 +4501,12 @@ function orbLayout(tr,stage){
   if(stage>=2) kinds.push('freeze','shatter');
   if(stage===3) kinds.push('nitro','freeze');
   if(tr.events)kinds.push('giant','veil','shock');
+  if(tr.expedition){
+    kinds.splice(2,0,'chain');
+    kinds.splice(6,0,'confusion');
+    // Rotate pickup order between heats, retaining the easy opening freeze.
+    if(stage)kinds.push(...kinds.splice(0,stage*2));
+  }
   kinds.forEach((kind, i) => {
     const target=tr.startS+span*(i+.75)/(kinds.length+.5);
     // Search either side of the spacing point so pickups don't float in gaps or sit inside gates.
@@ -4492,12 +4539,18 @@ function spawnOrb(o){
     const spec = POWERS[kind];
     const mat = new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.glow, emissiveIntensity: .8, roughness: .34, metalness: .15 });
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.44,.035,6,16), mat);
-    const geo = kind==='freeze' ? new THREE.OctahedronGeometry(.34,0) :
+    const geo = kind==='chain'?new THREE.TorusGeometry(.2,.065,7,18):
+      kind==='confusion'?new THREE.TorusKnotGeometry(.17,.052,42,6,2,5):
+      kind==='freeze' ? new THREE.OctahedronGeometry(.34,0) :
       kind==='shock'?new THREE.TorusGeometry(.26,.065,8,22):kind==='veil'?new THREE.TorusKnotGeometry(.19,.05,32,5):kind==='giant'?new THREE.BoxGeometry(.47,.47,.47):
       kind==='shatter' ? new THREE.TetrahedronGeometry(.39,0) : kind === 'shield' ? new THREE.IcosahedronGeometry(.31,0) : kind === 'magnet' ? new THREE.TorusGeometry(.22,.09,7,14) : new THREE.OctahedronGeometry(.32,0);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.ownMat = true; mesh.castShadow = true;
     mesh.position.set(SA.x - Math.cos(SA.h) * d, SA.y + SA.bank*d + .72, SA.z + Math.sin(SA.h) * d);
+    if(kind==='chain'){
+      const link=new THREE.Mesh(geo,mat);
+      link.rotation.y=1.09;link.position.y=.21;mesh.add(link);mesh.scale.y=1.16;
+    }
     if (kind==='freeze') mesh.scale.y=1.28;
     if (kind==='shatter') rim.rotation.x=Math.PI*.36;
     mesh.add(rim); trackGroup.add(mesh);
@@ -5004,15 +5057,25 @@ const inRect = (m, p) => m.s >= p.s0 && m.s <= p.s1 && m.d >= p.d0 - .15 && m.d 
 
 function stepMarble(m, dt){
   const tr = G.track, st = m.stats;
+  if(m.surge>0)m.surge=Math.max(0,m.surge-dt);
   if (m.stun>0){
+    // Never reverse over a lip, out of a fork, or behind the grid.
+    if(m.effect==='confusion'){
+      const next=m.s-6.3*Math.min(dt,m.stun);
+      tr.get(next,SA,m.d,G.simT);
+      const safe=next>tr.startS && SA.floor && Math.abs(m.d)<SA.hw-R &&
+        (!tr.split || (next>=tr.split.s0 && next<=tr.split.s1)===!!m.branch);
+      m.vs=safe?-6.3:0;
+      if(safe){m.s=next;m.y=SA.y+SA.bank*m.d;}
+    }
     m.stun = Math.max(0,m.stun-dt);
-    if (!m.stun){ m.broken=false; m.vs=6; m.ghost=.45; }
+    if (!m.stun){ m.effect=null;m.broken=false; m.vs=6; m.ghost=.45; }
     return;
   }
   if (m.ghost > 0) m.ghost -= dt;
   if (m.dashT > 0) m.dashT -= dt;
   if (m.giant>0)m.giant-=dt;
-  if (m.veil>0)m.veil-=dt;
+  if (m.veil>0)m.veil=Math.max(0,m.veil-dt);
   if (m.magnet > 0) m.magnet -= dt;
   if (m.jumpBuf > 0) m.jumpBuf -= dt;
   if (m.glow > 0) m.glow -= dt * 1.6;
@@ -5020,6 +5083,8 @@ function stepMarble(m, dt){
 
   const active = !m.done && G.state === 'race';
   if (active && m.input.dash && m.dashT <= 0){
+    m.surge=.66;m.surgeType='dash';
+    if(m.isPlayer && !G.trial && !G.zen)Missions.hit('dash');
     m.vs += 6.5; m.dashT = st.dashCd; m.glow = 1;
     if (m.isPlayer){ Sfx.play('dash'); m.didDash = true; m.input.dash = false; playerJuice(.4, true); coachAdvance(); }
   }
@@ -5028,6 +5093,7 @@ function stepMarble(m, dt){
     else if (m.airLeft > 0 && m.vy < 3){ m.vy = 6.6 * st.jump; m.airLeft--; m.jumpBuf = 0; if (m.isPlayer){ m.fx = .24; Sfx.play('jump'); m.didJump = true; coachAdvance(); } }
   }
 
+  const phased=m.veil>0;
   const boosting = active && !!m.input.accel && !m.input.brake;
   const braking = active && !!m.input.brake;
   const steer = active ? m.input.steer : 0;
@@ -5047,13 +5113,13 @@ function stepMarble(m, dt){
         a+=Math.min(5,Math.max(0,19-m.vs))*.78;
       }
     }
-    if (m.branch && tr.split) a+=Detours.drive(tr.split,m,G.simT,dt);
+    if (!phased && m.branch && tr.split) a+=Detours.drive(tr.split,m,G.simT,dt);
     if (m.done) a -= 7;
     else {
       for (const p of tr.pads){
         if (m.s >= p.s0 && m.s <= p.s1 && m.d >= p.d0 - .15 && m.d <= p.d1 + .15){ a += 28 * st.boost; onPad = true; break; }
       }
-      for (const p of tr.honey) if (inRect(m, p)){ if (tr.ice){ a += .6; iceK = .3; } else a -= 1 + .015 * m.vs * m.vs; break; }
+      if(!phased)for (const p of tr.honey) if (inRect(m, p)){ if (tr.ice){ a += .6; iceK = .3; } else a -= 1 + .015 * m.vs * m.vs; break; }
       if (st.draft){
         for (const o of G.racers){
           if (o === m) continue; const ds = o.s - m.s;
@@ -5069,7 +5135,7 @@ function stepMarble(m, dt){
       if (gap < -22) a += .55;
     }
     m.vs += a * dt;
-    const tide = tr.currents.find(p => inRect(m, p));
+    const tide = !phased && tr.currents.find(p => inRect(m, p));
     m.vd += ((tide ? tide.flow * 8.6 : 0) + ad * iceK - SA.bank*GRAV + SA.curv * m.vs * m.vs * .55 * st.curve * tr.curveK * curveK) * dt;
     m.vd *= Math.exp(-(iceK < 1 ? .6 : 3.2) * dt);
   } else {
@@ -5134,14 +5200,14 @@ function stepMarble(m, dt){
   if(tr.events && active && !m.falling){
     const o=Mayhem.at(tr,m.s);
     if(m.isPlayer && o && !o.heard){o.heard=true;soundSection(o);}
-    const result=o && Mayhem.step(o,m,G.simT,SA.y,R);
+    const result=o && (!phased || o.type!==1) && Mayhem.step(o,m,G.simT,SA.y,R);
     if(result && m.isPlayer){
       Sfx.play(result==='hit'?'whack':result==='block'?'boing':'boost');
       if(result==='bridge'||result==='loop')styleHit(result==='bridge'?'Breakaway':'Wall boost');
       playerJuice(.26,true);
     }
   }
-  if(m.branch && !m.falling && !m.done){
+  if(!phased && m.branch && !m.falling && !m.done){
     const effect=Detours.step(fork,m,G.simT,R,SA.y);
     if(effect && m.isPlayer){
       Sfx.play(effect==='hit'?'whack':effect==='lift'?'boing':'boost');
@@ -5150,13 +5216,13 @@ function stepMarble(m, dt){
       playerJuice(.24,true);
     }
   }
-  if (!m.falling && !m.done && tr.paddles) for(const o of tr.paddles){
+  if (!phased && !m.falling && !m.done && tr.paddles) for(const o of tr.paddles){
     if(!paddleHit(o,m,G.simT)) continue;
     m.lastPaddle=o; m.grounded=false; m.vy=7.6; m.vs+=4.5; m.airLeft=st.airJumps;
     if(m.isPlayer){ Sfx.play('boing'); playerJuice(.3,true); }
   }
   if (!m.falling && !m.done && tr.machines?.length){
-    const hit=WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
+    const hit=!phased && WorldObstacles.step(tr.machines,m,G.simT,SA.y,R,dt);
     if(hit && m.isPlayer && !['gumdrop','fan'].includes(hit))react(m,'hit',.68);
     if(m.isPlayer && active && !G.zen && !G.trial && G.mode==='solo'){
       const run=G.run;
@@ -5170,10 +5236,10 @@ function stepMarble(m, dt){
       playerJuice(.32);
     }
   }
-  if (!m.falling && !m.done && tr.hazards.length && RaceHazards.collide(tr.hazards,m,G.simT,SA.y,R)){
+  if (!phased && !m.falling && !m.done && tr.hazards.length && RaceHazards.collide(tr.hazards,m,G.simT,SA.y,R)){
     if (m.isPlayer){ Sfx.play('whack'); playerJuice(.5); }
   }
-  if (!m.falling && (m.grounded || m.y < SA.y + .9)){ collidePegs(m, dt); collideObstacles(m, dt, prevD); }
+  if (!phased && !m.falling && (m.grounded || m.y < SA.y + .9)){ collidePegs(m, dt); collideObstacles(m, dt, prevD); }
 
   // anti-jam: a marble wedged in a pile for too long briefly phases through rivals
   if (m.grounded && !m.done && G.state === 'race' && m.vs < 1.2){ m.slowT = (m.slowT || 0) + dt; if (m.slowT > 1.5){ m.slowT = 0; m.ghost = .8; } }
@@ -6010,7 +6076,7 @@ function doDash(){
   const p = G.player;
   if (G.mode === 'client'){
     if (p.dashT > 0) return;
-    p.dashT = p.stats.dashCd; Net.send(inputPacket({ d: 1 })); Sfx.play('dash');
+    p.surge=.66;p.surgeType='dash';p.dashT = p.stats.dashCd; Net.send(inputPacket({ d: 1 })); Sfx.play('dash');
   } else p.input.dash = true;
 }
 
@@ -6705,6 +6771,8 @@ function showResult(){
 
 /* ---------- Daily missions: three per day, the same for everyone on that date ---------- */
 const MISSION_POOL = [
+  { id:'dash',icon:'»',n:[3,5,8],txt:n=>'Dash '+n+' times' },
+  { id:'power',icon:'◎',n:[2,3,5],txt:n=>'Use '+n+' solo power-ups' },
   { id: 'coin', icon: '🪙', n: [12, 18, 25], txt: n => `Grab ${n} coins on the track` },
   { id: 'heat', icon: '🏁', n: [3, 4, 6], txt: n => `Get through ${n} heats` },
   { id: 'Overtake', icon: '💨', n: [5, 8, 12], txt: n => `Make ${n} overtakes` },
@@ -6716,10 +6784,12 @@ const MISSION_POOL = [
 ];
 const MISSION_COINS = [40, 60, 90], MISSION_XP = 25;
 const Missions = {
+  album:RaceAlbum.fresh(),
   day: '', list: [],
   load(raw){
     try {
       const o = JSON.parse(raw);
+      this.album=RaceAlbum.load(o?.album,WORLDS);
       if (!o || !/^\d{4}-\d{2}-\d{2}$/.test(o.day || '') || !Array.isArray(o.list) || o.list.length !== 3) return;
       const list = [];
       for (const m of o.list){
@@ -6731,7 +6801,7 @@ const Missions = {
       this.day = o.day; this.list = list;
     } catch (e) {}
   },
-  save(){ CG.save('rollout_missions', JSON.stringify({ day: this.day, list: this.list })); },
+  save(){ CG.save('rollout_missions', JSON.stringify({ day: this.day, list: this.list,album:this.album })); },
   ensure(){
     const today = dayKey();
     if (this.day === today && this.list.length === 3 && this.list.every(m => this.def(m.id) && m.n > 0)) return;
@@ -6785,8 +6855,10 @@ const Missions = {
 };
 function renderMissionChip(){
   const n = Missions.doneCount(), chip = $('btnMissions');
-  if ($('missionCount')) $('missionCount').textContent = `${n}/3`;
-  if (chip) chip.classList.toggle('all', n === 3);
+  const gift=n===3 && Missions.album.gift!==Missions.day;
+  const puzzle=Object.values(Missions.album.pages).includes(4);
+  if ($('missionCount')) $('missionCount').textContent = gift?'Gift':puzzle?'Puzzle':`${n}/3`;
+  if (chip) chip.classList.toggle('all', gift||puzzle);
   const daily = $('dailyChip');
   if (daily){
     if (Daily.ready()) daily.textContent = `Day ${Daily.next()}`;
@@ -6800,8 +6872,73 @@ function renderMissionChip(){
     line.innerHTML = Week.done ? `This week: <b>done</b>` : `This week: <b>${esc(w.txt)}</b>`;
   }
 }
+let pageIndex=0;
+function rewardBook(amount){
+  if(!amount)return;
+  Missions.save();
+  G.coins+=amount;
+  CG.save('rollout_coins',String(G.coins));
+  Sfx.play('buy');renderStats();
+  toast('Gift opened · +'+amount+' coins');
+}
+function bookTabs(album){
+  $('dailyPage').hidden=album;
+  $('albumPage').hidden=!album;
+  $('tabAlbum').setAttribute('aria-pressed',String(album));
+  $('tabMissions').setAttribute('aria-pressed',String(!album));
+  $('albumTotal').textContent=Object.values(Missions.album.pages).filter(n=>n===5).length+'/'+WORLDS.length;
+}
+function picturePage(delta=0){
+  pageIndex=(pageIndex+delta+WORLDS.length)%WORLDS.length;
+  const w=WORLDS[pageIndex],id=w.id,data=Missions.album,n=data.pages[id]||0;
+  const solved=n===5,ready=n===4,angles=ready?RaceAlbum.turns(data,id):[0,0,0,0];
+  bookTabs(true);
+  $('pageNo').textContent='PICTURE '+(pageIndex+1)+' / '+WORLDS.length;
+  $('pictureName').textContent=w.name;
+  $('tiles').dataset.world=id;
+  $('tiles').classList.toggle('complete',solved);
+  $('tiles').innerHTML=angles.map((a,i)=>'<button aria-label="Piece '+(i+1)+', '+(i>=n?'missing':a*90+' degrees')+'" data-tile="'+i+'" '+(ready?'':'disabled')+'>'+
+    (i<n?'<i style="background-position:'+(i%2*100)+'% '+(i>1?100:0)+'%;transform:rotate('+a*90+'deg)"></i>':String(i+1))+'</button>').join('');
+  $('pictureHint').textContent=solved?'Picture complete · 120 coins earned':ready?'Tap each piece to turn it upright. Complete the picture for 120 coins.':
+    (!isUnlocked(id)?'Reach level '+w.level+' to race here.':n+'/4 · Collect gold puzzle pieces in '+w.name+' solo races.');
+  $('indexMarks').innerHTML=WORLDS.map((world,i)=>'<button aria-label="'+esc(world.name)+'" data-page="'+i+'" aria-pressed="'+(i===pageIndex)+'" class="'+
+    (data.pages[world.id]===5?'solved':data.pages[world.id]===4?'ready':'')+'">'+(data.pages[world.id]===5?'✓':i+1)+'</button>').join('');
+  $('btnMissionsPlay').textContent=isUnlocked(id)?'Race here':'Worlds';
+}
+$('tabAlbum').onclick=()=>{
+  const ready=WORLDS.findIndex(w=>Missions.album.pages[w.id]===4);
+  pageIndex=ready>=0?ready:WORLDS.indexOf(WORLD_BY[playableWorld()]);
+  picturePage();
+};
+$('pagePrev').onclick=()=>picturePage(-1);
+$('pageNext').onclick=()=>picturePage(1);
+$('indexMarks').onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  pageIndex=+btn.dataset.page;picturePage();
+};
+$('tiles').onclick=e=>{
+  const btn=e.target.closest('button');if(!btn||btn.disabled)return;
+  const i=+btn.dataset.tile;
+  const pay=RaceAlbum.rotate(Missions.album,WORLDS[pageIndex].id,i);
+  if(pay)rewardBook(pay);
+  else {Missions.save();Sfx.play('click');}
+  picturePage();
+  if(!pay)$('tiles').children[i].focus({preventScroll:true});
+};
+$('missionGift').onclick=()=>{
+  const done=Missions.doneCount();
+  rewardBook(RaceAlbum.gift(Missions.album,Missions.day,done));
+  openMissions();
+};
+$('tabMissions').onclick=()=>openMissions();
 function openMissions(){
   Missions.ensure(); Week.ensure();
+  bookTabs(false);
+  $('btnMissionsPlay').textContent='Play';
+  const done=Missions.doneCount(),claimed=Missions.album.gift===Missions.day;
+  $('missionGift').disabled=claimed||done!==3;
+  $('giftText').textContent=claimed?'Daily gift opened':done===3?'Open daily gift':'Daily gift · '+done+' / 3';
+  $('giftPay').textContent=claimed?'✓':'+100 coins';
   $('missionList').innerHTML = Missions.list.map(m => {
     const d = Missions.def(m.id), f = Math.min(1, m.p / m.n);
     return `<li class="mission${m.done ? ' done' : ''}"><span aria-hidden="true">${d.icon}</span><div><b>${esc(d.txt(m.n))}</b>`
@@ -6817,7 +6954,14 @@ function openMissions(){
 }
 $('btnMissions').addEventListener('click', () => { Sfx.ensure(); Sfx.play('click'); openMissions(); });
 $('btnMissionsBack').addEventListener('click', () => { Sfx.play('click'); showScreen('scrMenu'); });
-$('btnMissionsPlay').addEventListener('click', () => $('btnPlay').click());
+$('btnMissionsPlay').onclick=()=>{
+  if(!$('albumPage').hidden){
+    const id=WORLDS[pageIndex].id;
+    if(!isUnlocked(id)){$('btnWorlds').click();return;}
+    G.world=id;CG.save('rollout_world',id);renderWorldPick();
+  }
+  $('btnPlay').click();
+};
 
 /* ---------- Daily reward: a 7-day cycle. Day 7 pays 150, then the next day is day 1. ---------- */
 const DAILY_COINS = [20, 30, 40, 50, 70, 90, 150];
@@ -7202,6 +7346,7 @@ function openSettings(fromPause = false){
 }
 function resetProgress(){
   Championship.clear();
+  Missions.album=RaceAlbum.fresh();Missions.day='';Missions.ensure();
   $('bestToggle').checked=false;
   for(const key of ['rollout_trial','rollout_festive','rollout_board_key'])CG.save(key,'');
   G.coins = 0;
@@ -7471,6 +7616,16 @@ function checkGems(){
     if (g.taken || Math.abs(g.s - p.s) > rs) continue;
     if (Math.abs(g.d - p.d) < rd && Math.abs(p.y + R - g.y) < ry){ g.taken = true; if(pull || p.stats.collector) p.dashT=Math.max(0,p.dashT-.32); G.run.gems++; Missions.hit('coin'); Sfx.play('coin'); p.fx = Math.max(p.fx || 0, .55); styleHit('Coin'); bumpCoins(); }
   }
+  for(const item of tr.fragments||[]){
+    if(item.taken || Math.abs(p.s-item.s)>1.3 || Math.abs(p.d-item.d)>1 || Math.abs(p.y+R-item.y)>1.2)continue;
+    const n=RaceAlbum.collect(Missions.album,tr.world);
+    if(!n)break;
+    item.taken=true;
+    Missions.save();
+    Sfx.play('buy');
+    toast(n===4?'Puzzle ready · Missions → Collection':WORLD_BY[tr.world].name+' · Piece '+n+'/4');
+    break;
+  }
   if (G.mode !== 'solo' || !G.orbs || G.power || G.activePower) return;
   for (const o of G.orbs){
     if (o.taken || Math.abs(o.s - p.s) > 1.15 || Math.abs(o.d - p.d) > .9 || Math.abs(p.y - o.y) > 1.5) continue;
@@ -7508,6 +7663,15 @@ function syncMeshes(dt){
   const tr = G.track; if (!tr) return;
   const t = G.simT, now = performance.now();
   const focusS=G.camTarget?.s??0;
+  for(const item of tr.fragments||[]){
+    const mesh=item.mesh;
+    mesh.visible=!item.taken && !G.lesson && !(Missions.album.pages[tr.world]>=4) &&
+      item.s>focusS-.35 && item.s<focusS+68;
+    if(mesh.visible && !REDUCE_MOTION){
+      mesh.rotation.y=item.heading+.46*Math.sin(t*3);
+      mesh.position.y=item.y+.12*Math.sin(t*4);
+    }
+  }
   if(tr.events)MayhemModels.animate(tr,t,focusS);
   RaceHazards.animate(tr.hazards,t,focusS,Quality.low);
   if(tr.split) SplitModels.update(tr.split,t,G.camTarget?.s??0,Quality.low);
@@ -7591,20 +7755,12 @@ function syncMeshes(dt){
       if(t>=icon.userData.until){trackGroup.remove(icon);m.powerIcon=null;}
       else {icon.position.copy(mesh.position); icon.position.y+=.83;}
     }
-    if (m.stun && !m.broken){
-      if (!m.ice){
-        const mat = new THREE.MeshStandardMaterial({color:0x8befff,emissive:0x126b94,transparent:true,opacity:.66,roughness:.2,flatShading:true});
-        m.ice=new THREE.Mesh(new THREE.IcosahedronGeometry(.54,0),mat);
-        m.ice.userData.ownMat=true;
-        trackGroup.add(m.ice);
-      }
-      m.ice.position.copy(mesh.position); m.ice.visible=true;
-    } else if (m.ice) m.ice.visible=false;
     mesh.visible = m.broken && !m.isPlayer ? false : m.ghost > 0 ? Math.floor(now / 80) % 2 === 0 : true;
     // Keep the camera corridor open when a rival jumps from behind.
     if(m!==G.camTarget && (G.lesson || m.s<focusS-5 ||
       (m.s<focusS-.32 && Math.abs(m.d-G.camTarget.d)<.7 && m.y>G.camTarget.y+.24)))mesh.visible=false;
-    if(!mesh.visible){if(m.ice)m.ice.visible=false;if(m.powerIcon)m.powerIcon.visible=false;}
+    RaceEffects.status(m,trackGroup,t,REDUCE_MOTION);
+    if(!mesh.visible){if(m.powerIcon)m.powerIcon.visible=false;}
     else if(m.powerIcon)m.powerIcon.visible=true;
     let glow = (mesh.material.userData.base || 0) + Math.max(0, m.glow) * .34 + (m.onPad ? .14 : 0);
     if (m.isPlayer && G.mode !== 'attract') glow += .06;
@@ -7725,7 +7881,8 @@ function updateCamera(dt){
   const ease = camSnap || m.frame ? 1 : 1 - Math.exp(-15 * dt);
   camPos.lerp(tmpV,ease); camLook.lerp(tmpL,ease);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  const fov = (G.portrait ? 64 : 55) + (REDUCE_MOTION?0:Math.min(3,air*1.75)) + (REDUCE_MOTION ? 0 : clamp((m.vs-14)*.38,0,4));
+  const kick=REDUCE_MOTION || m.stun ? 0 : Math.min(1,(m.surge||0)*3)*(m.surgeType==='nitro'?7:4.5);
+  const fov = (G.portrait ? 64 : 55) + kick + (REDUCE_MOTION?0:Math.min(3,air*1.75)) + (REDUCE_MOTION ? 0 : clamp((m.vs-14)*.38,0,4));
   if (Math.abs(camera.fov-fov)>.05){
     camera.fov += (fov-camera.fov)*(camSnap?1:1-Math.exp(-4*dt));
     camera.updateProjectionMatrix();
@@ -7832,6 +7989,8 @@ function clientTick(dt){
   if (G.state === 'race' || G.state === 'stageEnd'){ const rt = performance.now() - 110; for (const m of G.racers) interp(m, rt); }
   const p = G.player;
   if (p && p.dashT > 0) p.dashT -= dt;
+  // A guest interpolates snapshots instead of running stepMarble locally.
+  if (p && p.surge > 0) p.surge=Math.max(0,p.surge-dt);
   if (canControl()){
     const s = Input.steer(), a = Input.accel() ? 1 : 0, b = Input.brake() ? 1 : 0, now = performance.now();
     if (Math.abs(s - Net.lastS) > .05 || a !== Net.lastA || b !== Net.lastB || now - Net.lastT > 150){
@@ -7925,6 +8084,7 @@ function frame(now){
   syncMeshes(dt); updateCamera(dt); updateHUD(dt);
   Roll.update(); Music.update(); updateSnow(dt); FX.update(dt);
 
+  showWake(G.camTarget,camera,Quality.low,REDUCE_MOTION,G.simT);
   renderer.render(scene, camera);
   if (Opts.fps){
     fpsAcc.n++;
@@ -8089,7 +8249,7 @@ function tickLesson(dt){
     if(l.playing)p.vs=speed*airTime/duration;
   }else if(l.index===2){
     p.s=l.at+half+u*duration*(speed+6.5);
-    if(l.playing){p.vs=speed+6.5;p.glow=1-u*.6;}
+    if(l.playing){p.vs=speed+6.5;p.glow=1-u*.6;p.surgeType='dash';p.surge=(1-u)*.66;}
   }else{
     const v=speed+6.5;
     p.s=l.at+half+v*(drillTiming[2]+duration*u*(1-u*.5));
@@ -8113,7 +8273,7 @@ function endLesson(){
   const l=G.lesson;
   if(!l)return;
   removeGuide(l);
-  Object.assign(G.player,l.pose);
+  Object.assign(G.player,l.pose);G.player.surge=0;
   G.player.mesh.quaternion.copy(l.orientation);
   G.player.rollS=G.player.s;G.player.rollD=G.player.d;
   G.player.reactUntil=0;

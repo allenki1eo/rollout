@@ -7,6 +7,17 @@ A 3D Three.js 30-marble downhill knockout racing game packaged with Capacitor fo
 - **Tactile 3D Visuals**: ACES Filmic sunlit lighting, procedural wood-plank & carved-stone tracks, segmented wooden-block guardrails, glossy glass marbles, a close chase camera, and swipe controls.
 - **Native Android Polish**: Fullscreen immersive status bar, hardware Back button navigation, tactile haptics (jump, dash, win/knockout), background pause/resume lifecycle, and ergonomic portrait + landscape touch controls.
 
+## Collection and solo powers
+
+New solo heats use a turn sequence and width profile for each of the 15 venues. Toy Box adds a crossing sports car. Pool Hall uses a sliding maple cue, rolling numbered balls and diamond sights on walnut rails. Snowfall has a moving snowplow. Existing ghost records retain their original course generation. Friend races and daily time trials keep their previous layouts.
+
+- Steer through four gold puzzle pieces with purple rims in the same world. Pieces carry over across races. In **Missions → Collection**, tap tiles to turn the picture upright. Each of the 15 solved pictures pays 120 coins once.
+- Complete all three daily goals and open a 100-coin gift in **Missions** before local midnight. The existing `rollout_missions` record also holds collection progress and the last gift date. No account or spending is required.
+- Chains holds a target for 1.55 seconds. Confusion sends it backward for up to 0.95 seconds, stopping at gaps and fork boundaries. Jump a rival's warning or use a shield. Vanish phases through racers and obstacles for four seconds. You still need to jump gaps.
+- Dash leaves cyan streaks and Nitro leaves amber streaks. Reduced motion removes the burst and its field-of-view change.
+
+Run `node scripts/test-showcase.mjs`, `node scripts/test-pack.mjs` and `node scripts/test-field.mjs` for layouts, powers and simulated fields. After building the standalone preview, run `python scripts/test-expedition.py /tmp/rollout.html` with Playwright for the offline touch checks. The test uses a temporary copy to stage pickups, incoming attacks and completed daily goals.
+
 ## Friend rooms
 
 Five-character rooms use PeerJS with the existing host ID and game protocol. The client reserves a guest ID locally, keeps the bundled TURN options, retries a broker failure once and waits for the room host to acknowledge the guest. No runtime credentials or separately provisioned service are required for this path.

@@ -2,7 +2,8 @@
 // A warning reserves its targets: jumping dodges the shot, it never retargets.
 const RacePack=(()=>{
   function reset(m){
-    m.giant=m.veil=m.pulse=0; m.waveMesh=null;
+    m.giant=m.veil=m.pulse=m.surge=0;
+    m.surgeType=m.effect=m.prison=null; m.waveMesh=null;
     m.held=m.shot=m.incoming=m.dodged=m.powerIcon=null;
     m.claimed=m.protectedUntil=m.shieldUntil=m.coinIndex=m.usedPowers=0;
   }
@@ -24,8 +25,9 @@ const RacePack=(()=>{
       m.vs*=.6;m.vd+=m.d<0?-4:4;m.fx=.35;
       notify(m,'hit',kind);return true;
     }
+    m.effect=kind;
     m.broken=kind==='shatter';
-    m.stun=m.broken?2:1.2;
+    m.stun=m.broken?2:kind==='chain'?1.55:kind==='confusion'?.95:1.2;
     m.vs=m.vd=m.vy=m.jumpBuf=0;
     m.input.dash=false;
     notify(m,'hit',kind);
@@ -52,9 +54,10 @@ const RacePack=(()=>{
       break;
     }
   }
+  const offensive=kind=>['shock','freeze','shatter','chain','confusion'].includes(kind);
   function use(g,m,specs,notify){
     const kind=m.held;
-    if(kind==='shock'||kind==='freeze'||kind==='shatter'){
+    if(offensive(kind)){
       const victims=targets(g,m,kind);
       if(!victims.length)return;
       m.shot={victims,kind,at:g.simT+.95};
@@ -62,7 +65,7 @@ const RacePack=(()=>{
     }else if(kind==='shield'){
       m.shield=1; m.shieldUntil=g.simT+specs.shield.secs;
     }else if(kind==='magnet'||kind==='giant'||kind==='veil')m[kind]=specs[kind].secs;
-    else m.vs=Math.max(m.vs,Math.min(30,m.vs+7));
+    else {m.vs=Math.max(m.vs,Math.min(30,m.vs+7));m.surge=1;m.surgeType='nitro';}
     m.held=null; m.usedPowers++; m.glow=1;
     notify(m,'use',kind);
   }
@@ -91,5 +94,5 @@ const RacePack=(()=>{
       if(m.magnet>0 || m.stats.collector)coins(g,m,r);
     }
   }
-  return {tick,targets,hit,reset};
+  return {tick,targets,hit,reset,offensive};
 })();

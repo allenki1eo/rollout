@@ -47,12 +47,21 @@ const WorldObstacles = (() => {
     plow:['Snowplow','Pass behind the snowplow as it clears the road.'],
     parcel:['Gift carousel','Cut inside the turning pair of presents.']
   };
+  // [metres, turn in radians, passing width, successive turn multipliers]
+  const profiles={
+    toy:[25,.55,.72,[1,-1,.5]],savanna:[42,.62,.9,[-1,.5,.8]],candy:[22,.43,.48,[1,.7,-1]],
+    frost:[45,.36,1.05,[-1,1,-.7]],neon:[24,.67,.82,[1,-.8,-1]],coast:[36,.44,.8,[-1,.85,1]],
+    copper:[30,.61,.64,[1,.55,-1]],observatory:[48,.73,1,[1,-1,.65]],rooftops:[26,.47,.31,[-1,.7,-1]],
+    zen:[44,.45,.72,[1,-.55,-1]],foundry:[28,.58,.51,[-1,-.85,1]],pool:[32,.32,1.12,[1,-1,-.6]],
+    desk:[23,.48,.62,[-1,.55,1]],rack:[27,.45,.34,[1,-1,.9]],snowfall:[38,.5,1.15,[-1,.6,-1]]
+  };
   const specials={
     toy:'dice',savanna:'totem',candy:'pinwheel',frost:'floes',neon:'pulse',
     coast:'buoy',copper:'press',observatory:'comet',rooftops:'cargo',zen:'drum',
     foundry:'hammer',pool:'rackshot',desk:'keys',rack:'brush',snowfall:'snowmen'
   };
   Object.assign(notes,{
+    roadster:['Wind-up racer','Slip behind the moving sports car.'],
     dice:['Dice bounce','Pass under the high die or follow the arrows.'],
     totem:['Stone steps','Cross behind the last sinking stone.'],
     pinwheel:['Candy wheel','Pass below the rising sweets.'],
@@ -197,6 +206,7 @@ const WorldObstacles = (() => {
       }
       case 'rocker': return [box(.9,.96,0,3.88,.27,.42,.44*f)];
       case 'crossfire': return pair(k=>ball(.78+k*1.36*f,.57,k*1.83*c,.57,k*p*2));
+      case 'roadster':return [box(1.51+1.23*f,.46,0,2.64,.92,1.15,0,-1.23*f/.27)];
       case 'train': return [box(1.43+1.23*f,.64,0,2.38,1.26,.98)];
       case 'domino': return [hinged(1.85,.17,2.55,.32,1.14,1.57*up)];
       case 'idol': return [box(.72,1.09+2.35*up**2,0,3.55,2.16,1.1)];
@@ -271,7 +281,7 @@ const WorldObstacles = (() => {
       if(d)coins(s-8,s-2,-side*width*.68,4);
     }
   }
-  function section(kind,start,width,heat,rnd,straight,coins,list,special){
+  function section(kind,start,width,heat,rnd,straight,coins,list,special,expedition=false){
     const count=heat<2?2:3, spacing=25-heat*1.7+rnd()*2;
     const first=rnd()<.5?-1:1, beat=rnd()*Math.PI*2;
     straight(26+(count-1)*spacing);
@@ -284,7 +294,10 @@ const WorldObstacles = (() => {
         coins(o.s-7,o.s+3,-side*width*.68,5);
         // A shorter inside line offers a bonus for timing a jump or duck.
         const low=['cue','lace','pencil','laser','breaker','fan','bank','curling'].includes(kind);
-        coins(o.s-2,o.s+2,side*.44,3,low ? .42 : 0,low ? .85 : 0);
+        // Keep balls, shafts and the snowplow in clear view as they cross.
+        if(expedition && ['rackshot','cue','bank','plow'].includes(o.kind))
+          coins(o.s+4,o.s+8,side*.44,3);
+        else coins(o.s-2,o.s+2,side*.44,3,low ? .42 : 0,low ? .85 : 0);
       }
     }
   }
@@ -354,5 +367,5 @@ const WorldObstacles = (() => {
     }
     return null;
   }
-  return {specials,finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
+  return {profiles,specials,finals,encounter,showdown,worlds,notes,challenge,challengeFor,kindFor,bodies,section,safe,steer,contact,step};
 })();

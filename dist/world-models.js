@@ -132,12 +132,6 @@ const WorldModels = (() => {
         for(let j=-3;j<=3;j++)box(ink,w*j/8,0,-.6,.22,h*.65,.06,0,0,-.5);
         for(const sign of [-1,1])disk(steel,sign*(w*.5-.24),0,-.62,.27,.06);
         break;
-      case 'rackshot':
-        ball([red,ink,blue][i],0,0,0,w);
-        disk(cream,0,0,-.49,.44,.09);
-        if(i===1)for(const y of [-.069,.069])part('ring',ink,0,y,-.54,.162,.162,.16);
-        else for(let j=0;j<=i;j++)disk(ink,0,(j-i/2)*.105,-.54,.077,.026);
-        break;
       case 'keys':
         box(ink,0,0,0,w,h,l);
         box(i===1?gold:cream,0,h*.39,0,w*.94,h*.22,l*.96);
@@ -172,6 +166,35 @@ const WorldModels = (() => {
         for(let j=-3;j<=3;j++)box(cream,j*.5,0,0,.21,h+.035,l+.035,0,0,-.22);
         for(const side of [-1,1])disk(gold,side*(w/2-.13),0,-l*.52,.2,.06);
         break;
+      case 'roadster':{
+        // A shaped rocker panel, hood and greenhouse, all batched with the trim.
+        const profile=(color,coords,depth)=>{
+          const path=new THREE.Shape(coords.map(([x,y])=>new THREE.Vector2(x,y)));
+          const shell=new THREE.ExtrudeGeometry(path,{depth:depth-.06,bevelThickness:.03,bevelSize:.026,bevelSegments:2});
+          part(shell,color,0,0,-depth/2+.03,1,1,1);
+          shell.dispose();
+        };
+        profile(0xd92514,[[-1.27,-.24],[-1.24,.008],[-1,.107],[-.51,.155],[.55,.15],[1.22,.106],[1.27,-.19],[.99,-.25]],1);
+        profile(0x152e45,[[-.64,.13],[-.18,.41],[.39,.41],[.93,.115]],.84);
+        box(red,.11,.434,0,.67,.056,.89);
+        box(red,.222,.26,0,.066,.35,.9,0,0,.08);
+        box(0xa6e5ff,-.38,.29,-.449,.31,.026,.016,0,0,.49);
+        box(ink,0,-.25,0,2.61,.076,1.04);
+        box(cream,0,-.155,-.507,2.46,.044,.024);
+        box(cream,-1.145,.032,0,.235,.09,1.01,0,0,.31);
+        box(ink,-1.294,-.118,0,.052,.127,.58);
+        box(red,1.115,.263,0,.34,.058,1.11);
+        box(ink,1.095,.177,0,.065,.158,.66);
+        box(gold,1.211,.029,0,.104,.107,1.04);
+        box(0x8d130c,.32,.001,-.52,.28,.039,.026);
+        disk(cream,0,-.014,-.527,.287,.025);
+        // A symmetric 8 stays legible on both mirrored lanes.
+        for(const y of [.034,-.057]){
+          disk(ink,0,y,-.549,.122,.014);
+          disk(cream,0,y,-.559,.052,.009);
+        }
+        break;
+      }
       case 'train':
         box(red,0,-.25,0,2.34,.32,.94);axle(teal,-.41,.05,0,1.43,.67);
         box(blue,.64,.15,0,.81,.82,.86);box(gold,.64,.58,0,.95,.12,.98);
@@ -302,14 +325,16 @@ const WorldModels = (() => {
       case 'flame':
         part('cone',orange,0,0,0,w,h,l);part('cone',gold,0,-h*.13,-.25,w*.6,h*.74,l*.6);
         part('cone',cream,0,-h*.26,-.41,w*.3,h*.48,l*.32);break;
-      case 'cue':
-        axle(0xe4ae66,0,0,0,w,.28);axle(cream,-w*.44,0,0,w*.12,.3);
-        axle(blue,-w*.49,0,0,w*.035,.32);axle(wood,w*.34,0,0,w*.32,.31);break;
-      case 'bank':
-        ball(cream,0,0,0,w);cyl(0xef5620,0,0,0,1.31,.53,1.31);
-        disk(cream,0,0,-.653,.57,.054);
-        for(const y of [-.09,.09])part('ring',ink,0,y,-.69,.23,.23,.5);
+      case 'cue':{
+        // The entire maple shaft slides across the cushion. The collision
+        // interval covers only its on-table length.
+        const maple=new THREE.CylinderGeometry(.086,.14,3.24,16);
+        part(maple,0xffcf84,1.84,0,0,1,1,1,0,0,half);maple.dispose();
+        axle(cream,.14,0,0,.18,.186);axle(blue,.03,0,0,.064,.178);
+        axle(wood,3.97,0,0,1.05,.29);axle(ink,4.84,0,0,.85,.295);
+        for(const x of [3.5,3.61,4.32,4.45,5.18])axle(gold,x,0,0,.045,.30);
         break;
+      }
       case 'stapler':
         box(red,0,0,0,w,h,l);box(0xa41f32,0,-.2,0,w,.12,l+.02);
         box(steel,-.22,-.315,0,w-.48,.16,.71);disk(steel,w*.5-.34,0,-.56,.28,.05);
@@ -332,8 +357,15 @@ const WorldModels = (() => {
       case 'plow':
         box(0xe02c30,.21,-.08,0,1.78,.65,1.02);
         box(teal,.52,.39,0,.86,.54,.91);box(cream,.52,.65,0,1.02,.12,1.06);
-        box(ice,.52,.38,-.47,.65,.31,.05);box(gold,-.81,-.18,0,.17,.81,1.25,0,0,.42);
-        ball(cream,-.94,-.44,0,.53,.48,1.29);wheels(-.39,.56);break;
+        box(0x133551,.52,.38,-.47,.73,.39,.05);box(ice,.43,.4,-.5,.4,.28,.035);
+        box(0x87c9dd,.78,.4,-.5,.17,.28,.035);
+        box(ink,-.36,.19,-.4,.54,.11,.26);
+        box(ink,.07,.34,0,.088,.41,.88);
+        box(gold,.64,.76,0,.22,.19,.21);
+        for(const offset of [-.43,-.21,.01])box(ink,offset,-.02,-.518,.08,.19,.037,0,0,.1);
+        box(ink,-.82,-.18,0,.18,.81,1.25,0,0,.42);
+        box(gold,-.86,-.18,0,.17,.7,1.27,0,0,.42);
+        box(cream,-.99,-.52,0,.24,.16,1.29);break;
       case 'parcel':
         box(i?red:teal,0,-.04,0,1.05,1,1.05);box(i?0xff5353:0x239880,0,.32,0,w,.21,l);
         box(gold,0,-.03,0,.157,1.04,1.12);box(gold,0,-.03,0,1.12,1.04,.157);
@@ -392,11 +424,6 @@ const WorldModels = (() => {
         box(0x413d4d,0,0,0,w,h,l);
         for(const j of [-1,1])stripe(orange,j*.61,.16);
         for(let j=-3;j<=3;j++)box(gold,j*.44,0,-.75,.21,.86,.08,0,0,-.46);break;
-      case 'pool':
-        ball([0xf7b327,ink,red][i],0,0,0,w);
-        disk(cream,0,0,-.619,.53,.086);
-        if(i===1)for(const y of [-.094,.094])part('ring',ink,0,y,-.68,.22,.22,.58);
-        else box(ink,0,0,-.68,.078,.32,.05);break;
       case 'desk':
         box(i===1?red:ink,0,0,0,w,h,l);stripe(steel,-.4,.16);
         box(cream,0,0,-.63,.68,.09,.05);
@@ -531,6 +558,13 @@ const WorldModels = (() => {
         if(k==='rocker')disk(gold,.9,.96,-.26,.39,.13);
         if(k==='iris')box(ink,0,.012,0,2*w,.03,.5);
         break;
+      case 'roadster':
+        for(const sign of [-1,1]){
+          post(sign*(w+.34),1.46,.24,red);
+          for(let r=0;r<2;r++)for(let c=0;c<4;c++)
+            box((r+c)%2?ink:cream,sign*(w+.23+c*.193),1.27+r*.2,-.22,.195,.2,.036);
+        }
+        break;
       case 'train':
         for(const z of [-.34,.34])box(steel,0,.024,z,w*2,.044,.09);
         for(const x of [-w-.4,w+.4]){
@@ -589,9 +623,13 @@ const WorldModels = (() => {
         cyl(orange,.79+i*1.16,.088,1.24*i,1.08,.04,1.08);
       }break;
       case 'cue':case 'bank':for(const x of [-w-.48,w+.48]){
+        if(k==='cue'&&x>0){
+          part('ring',gold,w+.23,.53,0,.44,.44,.44,0,half);
+          box(wood,x,.26,1,.88,.52,.88);box(blue,x,.76,1,.52,.48,.52);box(ice,x,1.01,1,.53,.06,.53);
+          continue;
+        }
         cyl(wood,x,.25,0,1.22,.55,1.22);cyl(gold,x,.54,0,1.16,.05,1.16);
         cyl(ink,x,.58,0,.99,.04,.99);
-        if(k==='cue'&&x>0){box(blue,x,.77,0,.52,.48,.52);box(ice,x,1.03,0,.53,.08,.53);}
       }break;
       case 'stapler':box(steel,.72,.039,0,3.75,.076,1.03);box(ink,2.47,.24,0,.51,.49,1.14);break;
       case 'pencil':for(const x of [-w-.33,w+.33]){box(red,x,.36,0,1,.74,1.29);box(cream,x,.42,0,1.03,.22,1.31);}break;
@@ -695,6 +733,33 @@ const WorldModels = (() => {
     mesh.frustumCulled=false;mesh.receiveShadow=true;parent.add(mesh);
   }
 
+  function billiardBall(base,b,number,low,materials){
+    let mat=materials.get(number);
+    const owner=!mat;
+    if(owner){
+      const face=document.createElement('canvas');face.width=512;face.height=256;
+      const g=face.getContext('2d');
+      const color={1:'#ffc21f',2:'#1753ca',3:'#ec281f',8:'#10101a',10:'#1655ad',13:'#fa6b13'}[number];
+      g.fillStyle=number>8?'#fff9e6':color;g.fillRect(0,0,512,256);
+      if(number>8){g.fillStyle=color;g.fillRect(0,76,512,104);}
+      g.textAlign='center';g.textBaseline='middle';g.font='900 42px sans-serif';
+      for(const x of [128,384]){
+        g.fillStyle='#fffbed';g.beginPath();g.arc(x,128,33,0,7);g.fill();
+        g.fillStyle='#10121e';g.fillText(String(number),x,129);
+      }
+      const map=new THREE.CanvasTexture(face);map.encoding=THREE.sRGBEncoding;
+      mat=new THREE.MeshStandardMaterial({map,roughness:.16,metalness:.025,envMapIntensity:1.28});
+      materials.set(number,mat);
+    }
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(b.r,low?16:32,low?12:22),mat);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    mesh.userData.ownMat=owner;
+    // Correct the reflected UVs of mirrored assemblies.
+    const uv=mesh.geometry.attributes.uv;
+    if(base.scale.x<0)for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+    base.add(mesh);
+    return mesh;
+  }
   function build(tr,parent,low,deck){
     const {model}=kit(low,true);
     landmarks(tr,parent,low,model);
@@ -705,7 +770,7 @@ const WorldModels = (() => {
     g.addColorStop(0,'rgba(9,12,24,.58)');g.addColorStop(.54,'rgba(13,15,30,.32)');g.addColorStop(1,'rgba(13,15,30,0)');
     ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
     const shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),depthWrite:false,transparent:true});
-    const shadowGeo=new THREE.PlaneGeometry(1,1);
+    const shadowGeo=new THREE.PlaneGeometry(1,1),balls=new Map();
     for(const o of tr.machines){
       const at=tr.get(o.s,{}),base=o.base=new THREE.Group();
       base.position.set(at.x,at.y,at.z);
@@ -714,9 +779,24 @@ const WorldModels = (() => {
       parent.add(base);
       o.fixture=model(base,d=>fixture(o,tr.world,d),false);
       o.parts=WorldObstacles.bodies(o,0).map((b,i)=>{
-        const mesh=model(base,d=>o.boss?champion(o.boss,b,i,d):sculpt(o.kind,b,i,d,colors[tr.world][0]));
+        const number=o.kind==='rackshot'?[3,8,10][i]:o.kind==='bank'?13:o.boss==='pool'?[1,8,2][i]:0;
+        const mesh=number?billiardBall(base,b,number,low,balls):model(base,d=>o.boss?champion(o.boss,b,i,d):sculpt(o.kind,b,i,d,colors[tr.world][0]));
         const shade=new THREE.Mesh(shadowGeo,shadow);
         shade.rotation.x=-half;base.add(shade);
+        if(o.kind==='roadster'||o.kind==='plow'){
+          const car=o.kind==='roadster',r=car?.27:.28;
+          o.tires=[-1,1].map(sign=>{
+            const tire=model(mesh,({disk,box})=>{
+              disk(0x0e1015,0,0,0,r*2,1.078);
+              disk(steel,0,0,-.54,r*1.48,.042);
+              disk(ink,0,0,-.566,r*1.14,.023);
+              for(let j=0;j<4;j++)box(cream,0,0,-.585,r*1.29,.037,.023,0,0,j*.7854);
+              disk(car?red:gold,0,0,-.6,.111,.052);
+            });
+            tire.position.set(car?sign*.829:.204+sign*.597,car?-.19:-.37,0);
+            return tire;
+          });
+        }
         if(o.kind==='fan'||o.kind==='drone'){
           const fan=o.kind==='fan';
           o.rotors=[-1,1].map(side=>{
@@ -735,7 +815,7 @@ const WorldModels = (() => {
     }
     // One owner per shared material. Track teardown also disposes the canvas.
     const first=tr.machines[0].parts[0];
-    first.mesh.userData.ownMat=first.shade.userData.ownMat=true;
+    tr.machines[0].fixture.userData.ownMat=first.shade.userData.ownMat=true;
     animate(tr.machines,0,tr.startS,low);
   }
 
@@ -757,7 +837,14 @@ const WorldModels = (() => {
         mesh.position.set(b.x,b.y,b.z);
         mesh.scale.set(b.w/initial.w,b.h/initial.h,b.l/initial.l);
         mesh.rotation.set(0,0,b.a);
+        if(o.kind==='cue'){
+          mesh.scale.x=1;
+          mesh.position.x=b.x-b.w*.5;
+        }
+        if(o.tires)for(const tire of o.tires)tire.rotation.z=o.kind==='plow'?-b.x/.28:b.spin;
         if(o.kind==='crossfire'||o.kind==='gear'||o.kind==='bank'||o.kind==='gravity')mesh.rotation.z=b.spin;
+        if(o.kind==='bank')mesh.rotation.x=b.z/b.r;
+        if(o.kind==='rackshot')mesh.rotation.z=-(b.x-.97)/b.r;
         if(b.wheel)mesh.rotation.z=b.spin;
         if(o.boss==='frost'||o.boss==='pool')mesh.rotation.x=b.spin;
         if(o.kind==='boulder'||o.kind==='pencil'||o.kind==='rackshot'||o.kind==='brush')mesh.rotation.x=b.spin;
