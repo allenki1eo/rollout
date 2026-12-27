@@ -56,8 +56,13 @@ async def run(pw):
     async def wait(expr):
         await page.wait_for_function("() => {const s=__rollout.snap();return "+expr+"}")
 
+    await page.wait_for_selector('#scrMenu.on #watchDemo')
+    await page.wait_for_selector('.demonstrating.watching #coach')
+    assert not await page.evaluate("localStorage.rollout_coach")
+    await shot('watch')
+
     async def practice_step(action):
-        await page.wait_for_selector(f".demonstrating #coach[data-action={action}]:not(.passed)")
+        await page.wait_for_selector(f".demonstrating:not(.watching) #coach[data-action={action}]:not(.passed)")
         snap = await state()
         assert snap['state']=='countdown' and snap['coins']==0 and snap['dashT']==0
         assert snap['coach']==action and snap['jumps']==0
@@ -125,7 +130,7 @@ async def run(pw):
             last=snap["s"]//25
         if snap["state"]=="race":
             # Stay off the divider, then centre for the jump. Read the actual HUD.
-            target=1.6 if 123<snap["s"]<194 else 0
+            target=1.6 if 183<snap["s"]<254 else 0
             cue=snap["cue"]
             if "←" in cue: target=-1.95
             if "→" in cue: target=1.95

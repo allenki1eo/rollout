@@ -22,6 +22,22 @@ const {RacePack,POWERS,orbLayout,R,routes,track,G,botThink,stepMarble,collideMar
     '({RacePack,POWERS,orbLayout,R,routes:SOLO_ROUTES,track:buildTrack,G,botThink,stepMarble,collideMarbles,baseStats,tuneBots,random:Math.random,STEP,STAGES})'
   ].join('\n'));
 
+// The same line at the same instant should only hit an unprotected marble.
+{
+  const tr=G.track=track(4242,0,'coast',true,false,false,true,true,true,true);
+  G.simT=0; G.stage=0;
+  const o=tr.machines[0], s=o.s-1.60;
+  assert.equal(o.kind,'hurdles');
+  for(const veil of [0,1]){
+    const m={s,d:o.side,y:tr.get(s,{}).y,vs:15,vd:0,vy:0,grounded:true,input:{steer:0},human:true,
+      stats:baseStats(),dashT:0,jumpBuf:0,glow:0,ghost:0,fx:0};
+    RacePack.reset(m);
+    m.veil=veil;
+    stepMarble(m,STEP);
+    assert.equal(m.lastMachine===o,!veil);
+    if(veil)assert(m.vs>14.9);
+  }
+}
 const used={},hits={};
 function signal(m,event,kind){
   if(event==='use')used[kind]=(used[kind]||0)+1;
@@ -29,7 +45,7 @@ function signal(m,event,kind){
 }
 const cutTimes=[[],[],[],[]];
 for(const world in routes) for(let heat=0;heat<4;heat++){
-  const tr=G.track=track(5057+heat,heat,world,true,false,false,true);
+  const tr=G.track=track(5057+heat,heat,world,true,false,false,true,true,true,true);
   G.simT=0; G.stage=heat; G.finish=[]; G.q=STAGES[heat];
   G.racers=G.marbles=Array.from({length:heat ? STAGES[heat-1] : 30},(_,id)=>{
     const s=tr.startS-1.2-Math.floor(id/5)*1.25;
@@ -41,7 +57,7 @@ for(const world in routes) for(let heat=0;heat<4;heat++){
   });
   tuneBots();
   G.orbs=orbLayout(tr,heat);
-  assert.equal(G.orbs.length,[8,8,10,12][heat]);
+  assert.equal(G.orbs.length,[10,10,12,14][heat]);
   for(const m of G.racers)RacePack.reset(m);
   while(G.simT<[160,160,210,270][heat] && G.finish.length<G.q){
     for(const m of G.racers) if(!m.stun)botThink(m);
