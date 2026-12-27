@@ -192,3 +192,16 @@
 .new-award{display:block;color:var(--mint);font-size:15px;margin-top:4px}
 #skinBig{touch-action:none;cursor:grab}
 #skinBig:active{cursor:grabbing}
+
+/* Friend rooms */
+#scrFriends .panel,#scrLobby .panel{max-width:450px}
+#scrFriends .actions,#scrLobby .actions{margin-top:14px}
+#scrFriends .field,#scrFriends .or{margin-top:12px}
+#scrFriends .field input,#scrFriends .joinrow input{border-radius:5px;padding:11px 10px}
+#scrFriends .set-quiet{font-size:13px;color:var(--muted)}
+#netStatus{color:var(--mint)}
+#netStatus:empty,#netErr:empty{display:none}
+#lobbyCode.display{font-size:clamp(36px,10vw,56px);user-select:text;-webkit-user-select:text}
+#lobbyCode.relay{letter-spacing:.08em}
+#roster li{border-radius:5px}
+#roster li span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
