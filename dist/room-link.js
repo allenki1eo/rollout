@@ -55,12 +55,14 @@ const RoomLink = (() => {
   }
 
   // Relay codes use six characters. Five-character invites always use PeerJS.
-  function relay(code,signal,accept,lost){
+  function relay(code,signal,accept,lost,status=()=>{}){
     const hosting=!code;
     const channels=new Map();
-    let socket,ready=false,closed=false;
+    let socket,ready=false,closed=false,token,attempt=0,retry,heartbeat;
     function destroy(){
       closed=true;
+      clearTimeout(retry);clearInterval(heartbeat);
+      if(token && socket?.readyState===WebSocket.OPEN)send({op:'leave'});
       for(const channel of channels.values())channel.remoteClose();
       socket?.close();
     }
@@ -96,10 +98,16 @@ const RoomLink = (() => {
       if(url.protocol==='http:' && url.origin===location.origin)url.protocol='ws:';
       if(url.protocol!=='wss:' && !(url.protocol==='ws:' && location.protocol==='http:' && url.host===location.host))
         return finish(new Error('Invalid room service address.'));
+      function open(){
+      if(closed || signal.aborted)return;
       socket=new WebSocket(url);
-      socket.onopen=()=>send({op:hosting?'create':'join',code});
+      socket.onopen=()=>send(token?{op:'resume',token}:{op:hosting?'create':'join',code});
       socket.onclose=()=>{
         if(closed)return;
+        clearInterval(heartbeat);
+        if(ready && token && attempt<3){
+          status('Reconnecting…');retry=setTimeout(open,400*++attempt);return;
+        }
         if(ready)lost();else finish(new Error('Room relay unavailable. Check your connection and retry.'));
       };
       socket.onmessage=e=>{
@@ -107,6 +115,17 @@ const RoomLink = (() => {
         let packet;
         try{packet=JSON.parse(e.data);}catch{return;}
         const {op,id,data}=packet;
+        if(op==='pong'){
+          if(performance.now()-packet.at>450)status('Slow connection');
+          return;
+        }
+        if(ready && (op==='deny'||op==='end')){token=null;lost();return;}
+        if(op==='ready' && packet.token){
+          token=packet.token;
+          clearInterval(heartbeat);
+          heartbeat=setInterval(()=>send({op:'ping',at:performance.now()}),10000);
+          if(ready){attempt=0;status('Reconnected');return;}
+        }
         if(!ready){
           if(op==='deny')return finish(new Error(packet.full?'This room is full.':missing));
           if(op!=='ready' || !/^[A-Z2-9]{6}$/.test(packet.code))return;
@@ -118,6 +137,8 @@ const RoomLink = (() => {
         if(op==='drop')channels.get(id)?.remoteClose();
         if(op==='data')channels.get(id)?.emit('data',data);
       };
+      }
+      open();
     }).catch(err=>{destroy();throw err;});
   }
 

@@ -595,6 +595,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text;touch-action:manipu
         <div><b id="pfLevel">1</b><span>Level</span></div>
         <div><b id="pfCoins">0</b><span>Coins</span></div>
       </div>
+      <section id="career" aria-label="Career"><strong id="league"></strong><small id="careerNext"></small><progress id="leagueProgress"></progress><p id="weeklyRace"></p></section>
       <div id="pfProg"></div>
       <section class="cupShelf"><h3 id="cupTitle"></h3>
         <div id="tourProgress"></div>
@@ -1482,12 +1483,14 @@ const FX = {
     });
     this.pos = new Float32Array(this.N * 3);
     this.vel = new Float32Array(this.N * 3);
+    this.tint = new Float32Array(this.N*3).fill(1);
     this.life = new Float32Array(this.N);
     for (let i = 0; i < this.N; i++) this.pos[i * 3 + 1] = -999;
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.geo.setAttribute('color',new THREE.BufferAttribute(this.tint,3));
     this.pts = new THREE.Points(this.geo, new THREE.PointsMaterial({
-      map:spark, blending:THREE.AdditiveBlending, color: 0xfff6df, size: Quality.tier === 'low' ? .14 : Quality.tier === 'medium' ? .17 : .2, transparent: true, opacity: .95, depthWrite: false, sizeAttenuation: true,
+      map:spark, blending:THREE.AdditiveBlending, vertexColors:true,color:0xffffff, size: Quality.tier === 'low' ? .14 : Quality.tier === 'medium' ? .17 : .2, transparent: true, opacity: .95, depthWrite: false, sizeAttenuation: true,
     }));
     this.pts.frustumCulled = false; scene.add(this.pts);
     this.tpos = new Float32Array(this.TN * 3);
@@ -1500,7 +1503,9 @@ const FX = {
     this.trail.frustumCulled = false; scene.add(this.trail);
     this.ribbon=makeRibbon(10,.64);
   },
-  burst(x, y, z, n, speed, up){
+  burst(x, y, z, n, speed, up, tint=0xfff6df){
+    const shade=lin(tint);
+    this.geo.attributes.color.needsUpdate=true;
     n = Math.min(n, Quality.tier === 'low' ? 6 : Quality.tier === 'medium' ? 12 : 18);
     for (let i = 0; i < n; i++){
       let slot = -1;
@@ -1509,6 +1514,7 @@ const FX = {
       const a = Math.random() * 6.2832, b = speed * (.4 + Math.random() * .6);
       this.pos[slot * 3] = x; this.pos[slot * 3 + 1] = y; this.pos[slot * 3 + 2] = z;
       this.vel[slot * 3] = Math.cos(a) * b; this.vel[slot * 3 + 1] = (up || 2) * (.35 + Math.random()); this.vel[slot * 3 + 2] = Math.sin(a) * b;
+      shade.toArray(this.tint,slot*3);
       this.life[slot] = .28 + Math.random() * .32;
     }
   },
@@ -2636,7 +2642,7 @@ function rotateZenHazards(tr){
   }
 }
 
-function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false, crafted = false, expedition = false){
+function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false, trial = false, wild = false, tour = false, crafted = false, expedition = false, sprint = expedition){
   const W = WORLD_BY[worldId] || WORLDS[0];
   const rnd = mulberry32(seed);
   const banks = authored && W.id==='coast' ? [] : null, paddles=[];
@@ -3017,6 +3023,12 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   }
   push(0, 0, 1);
 
+  if(sprint){
+    for(const o of machines){
+      if(o.boss==='pool' && o.heat===3 && o.round===2)o.breakShot=true;
+      if(o.boss && o.heat===3)o.speed*=.91+rnd()*.18;
+    }
+  }
   const n = X.length;
   const pegB = {};
   for (const p of pegs){ const b = Math.floor(p.s); (pegB[b] = pegB[b] || []).push(p); }
@@ -3025,7 +3037,7 @@ function buildTrack(seed, stage, worldId = 'toy', authored = false, zen = false,
   for (const p of bumpers){ const b = Math.floor(p.s); (bumpB[b] = bumpB[b] || []).push(p); }
 
   return {
-    tour, crafted, expedition, ...(events.length ? {events} : {}),
+    tour, crafted, expedition, sprint, ...(events.length ? {events} : {}),
     ...(banks ? {banks,paddles} : {}), ...(split ? {split} : {}),
     X, Y, Z, H, C, HW, F, SL, n, pegs, pegB, pads, gaps, currents, hazards, startS,
     spinners, sliders, bumpers, bumpB, honey, launch, dividers, forks, gems, gemIM: null, dyn: [],
@@ -4223,7 +4235,8 @@ function setupStage(i, grid){
     G.mode==='solo' && (!record || !!record.wild),
     G.mode==='solo' && !G.zen && !G.trial && !G.sudden && (!record || !!record.tour),
     G.mode==='solo' && !G.trial && (!record || !!record.crafted),
-    G.mode==='solo' && !G.trial && !G.zen && (!record || !!record.expedition));
+    G.mode==='solo' && !G.trial && !G.zen && (!record || !!record.expedition),
+    G.mode==='solo' && !G.trial && !G.zen && (!record || !!record.sprint));
   buildTrackMeshes(G.track);
   const tr = G.track;
   refreshWarnings(tr);
@@ -4267,6 +4280,7 @@ function setupStage(i, grid){
     if(sk && !sk.lens)m.mesh.material.map=skinAsset(m.skin).t;
     m.ranBridge=false;m.stormHits=m.loopBits=0;
     m.branch=0; m.sprint=false; m.launched=m.clipped=m.express=false;
+    m.lastCage=null;m.scrapeAt=m.sprayAt=m.perfectUntil=m.draftingUntil=0;
     m.lastPaddle = null; m.lastMachine = null; m.lastHazard = null; m.ice = null; RacePack.reset(m); m.stun = 0; m.broken = false;
     m.vs = 0; m.vd = 0; m.vy = 0; m.grounded = true; m.falling = false; m.ghost = 0; m.out = false;
     m.done = false; m.landUntil = 0; m.dashT = 0; m.jumpBuf = 0; m.glow = 0; m.airLeft = m.stats.airJumps; m.onPad = false;
@@ -4435,6 +4449,9 @@ function packEvent(m,event,kind){
   if(!m.isPlayer)return;
   const cue=$('raceCue');
   if(event==='warn'){
+    if(!G.stats.evadeTip && !m.shield && document.body.classList.contains('touch')){
+      G.stats.evadeTip=true;toast('Swipe up now to dodge the attack');
+    }
     cue.textContent=m.shield?'Shield ready':POWERS[kind].label+' · Jump!';
     cue.classList.add('visible');
     Sfx.tone(740,.14,'triangle',.18,.7);
@@ -4664,7 +4681,9 @@ function personalBest(){
   return r.course===2 && r.date===Winter.day() && Array.isArray(r.codes) && r.codes.length ? r : null;
 }
 let boardSeq=0;
+let timeTarget=null;
 async function loadBoard(submit=false){
+  timeTarget=null;
   const request=++boardSeq,best=personalBest();
   const note=$('boardNote'),button=$('submitRun');
   button.hidden=true; $('timeList').replaceChildren();
@@ -4703,6 +4722,17 @@ async function loadBoard(submit=false){
     note.textContent=board.me?'Verified · '+board.me.name+' · #'+board.me.place:
       best?.alias?'Shared as '+best.alias:best?'Sharing sends your controls and publishes your time under a daily alias.':
       board.rows.length?'Finish a run to share your time.':'No times yet. Set the first one.';
+    if(best){
+      const own=board.me?.name||best.alias;
+      const pool=board.rows.filter(r=>r.name!==own && Number.isInteger(r.ticks) && r.ticks>0 && r.ticks<=Winter.limit);
+      const faster=pool.filter(r=>r.ticks<best.codes.length);
+      const rival=(faster.length?faster:pool).sort((a,b)=>Math.abs(a.ticks-best.codes.length)-Math.abs(b.ticks-best.codes.length))[0];
+      if(rival){
+        timeTarget={date:board.date,ticks:rival.ticks};
+        $('trialBest').textContent='Best '+Winter.time(best.codes.length)+' · Rival '+Winter.time(rival.ticks);
+        $('winterGo').textContent='Beat '+rival.name;
+      }
+    }
     for(const row of board.rows){
       const li=document.createElement('li');
       for(const [tag,value] of [['span','#'+row.place],['b',row.name+(row.name===best?.alias?' · You':'')],['em',Winter.time(row.ticks)]]){
@@ -4733,7 +4763,7 @@ function openWinter(board=false,last=''){
 function startTrial(){
   Sfx.ensure();resetRun('solo');
   const date=Winter.day(),best=personalBest();
-  G.trial={date,codes:[],line:[],best:best?.line};
+  G.trial={date,target:timeTarget?.date===date?timeTarget.ticks:0,codes:[],line:[],best:best?.line};
   $('hud').classList.add('trial');
   G.trackWorld='snowfall';applyWorld(G.trackWorld);
   G.marbles=createMarbles([{slot:0,name:'You',skin:G.skin,isMe:true}]);
@@ -4768,7 +4798,7 @@ function trialStep(){
   const best=personalBest(), improved=win && (!best || t.codes.length<best.codes.length);
   if(improved)CG.save('rollout_trial',JSON.stringify({course:2,date:t.date,codes:t.codes,line:t.line}));
   const stars=win?earnStars(10):0;
-  const label=win?(improved?'Best · ':'Time · ')+Winter.time(t.codes.length)+(stars?' +'+stars+' ★':''):
+  const label=win && t.target?(t.codes.length<t.target?'Rival beaten · ':t.codes.length===t.target?'Tied · ':'Try again · ')+Winter.time(t.codes.length):win?(improved?'Best · ':'Time · ')+Winter.time(t.codes.length)+(stars?' +'+stars+' ★':''):
     p.done?'New course available':'Time limit reached';
   if(win)Sfx.jingle(G.skin,true);
   CG.gameplayStop();startAttract();renderStats();openWinter(true,label);
@@ -5030,6 +5060,15 @@ function finishRun(place, cleared){
   const bonus = place === 1 ? 80 : place === 2 ? 40 : place === 3 ? 25 : 0;
   const styleBonus = Math.min(48, (G.run.bestChain || 0) * 2 + Math.floor((G.run.score || 0) / 5));
   G.run.earned = G.run.gems + cleared * 10 + bonus + styleBonus;
+  if(place===1 && G.mode==='solo' && !G.sudden && !G.trial && !G.zen && weeklyCup().includes(G.trackWorld)){
+    const week=weekId();
+    if(G.stats.circuit?.week!==week)G.stats.circuit={week,wins:[]};
+    const wins=G.stats.circuit.wins;
+    if(!wins.includes(G.trackWorld)){
+      wins.push(G.trackWorld);
+      if(wins.length===3){G.run.earned+=300;G.run.weeklyCup=true;}
+    }
+  }
   G.coins += G.run.earned;
   // XP, level-ups, world unlocks and stars
   const before = levelOf(G.xp);
@@ -5120,6 +5159,16 @@ function stepMarble(m, dt){
         if (m.s >= p.s0 && m.s <= p.s1 && m.d >= p.d0 - .15 && m.d <= p.d1 + .15){ a += 28 * st.boost; onPad = true; break; }
       }
       if(!phased)for (const p of tr.honey) if (inRect(m, p)){ if (tr.ice){ a += .6; iceK = .3; } else a -= 1 + .015 * m.vs * m.vs; break; }
+      if(tr.sprint && !braking && !phased && m.vs>6 && G.racers){
+        for(const o of G.racers){
+          const ds=o.s-m.s;
+          if(ds<1 || ds>4.6 || Math.abs(o.d-m.d)>.68 || o.done || o.stun || o.veil>0 ||
+             !o.grounded || o.branch!==m.branch || Math.abs(m.y-o.y)>1.3)continue;
+          a+=1.75;
+          m.draftingUntil=G.simT+.18;
+          break;
+        }
+      }
       if (st.draft){
         for (const o of G.racers){
           if (o === m) continue; const ds = o.s - m.s;
@@ -5183,6 +5232,9 @@ function stepMarble(m, dt){
         const offEdge = Math.abs(m.d) > SA.hw - R * .3;
         if (m.y > SA.y - .45 && !offEdge){
           if (m.isPlayer && m.vy < -5){ m.landUntil = G.simT + .27; Sfx.play('land'); playerJuice(.32, true); }
+          if(tr.sprint && m.overGap && Math.abs(m.vd)<2.1 && Math.abs(m.d)<SA.hw*.58 && !braking){
+            m.vs=Math.min(32,m.vs+2.2);m.glow=1;m.perfectUntil=G.simT+.85;
+          }
           if (m.isPlayer && m.overGap) styleHit('Clean jump');
           m.overGap = false;
           m.y = SA.y; m.vy = 0; m.grounded = true; m.airLeft = st.airJumps;
@@ -5255,6 +5307,11 @@ function stepMarble(m, dt){
 
 function wallHit(m){
   const imp = Math.abs(m.vd);
+  if(m.isPlayer && imp>3 && !REDUCE_MOTION && G.simT>(m.scrapeAt||0)){
+    m.scrapeAt=G.simT+.35;
+    const p=m.mesh.position;
+    FX.burst(p.x,p.y,p.z,8,2,2,0xffb339);
+  }
   if (m.shield > 0 && G.mode === 'solo' && imp > 1){
     m.shield--; m.vd = -m.vd * .2;
     if(m.isPlayer){ toast('Shield popped'); Sfx.play('boing'); }
@@ -5556,7 +5613,7 @@ const Net = {
       if(signal.aborted)return;
       this.leave();toMenu();showFriends(code);
       $('netErr').textContent=code?'Room closed or connection lost. Ask the host to reopen it.':'Room connection lost. Create a new room.';
-    });
+    },msg=>{if(!signal.aborted)toast(msg);});
     if(signal.aborted){relay.destroy();throw new DOMException('Cancelled','AbortError');}
     this.relay=relay; this.code=relay.code;
     return relay.client;
@@ -6618,6 +6675,7 @@ async function joinRoom(){
 function showLobby(){ renderLobby(); showScreen('scrLobby'); }
 function renderLobby(){
   $('lobbyCode').textContent = Net.code;
+  $('lobbyCode').title='Room code';
   $('btnCopyLink').hidden=!CG.inviteLink(Net.code);
   $('lobbyCode').classList.toggle('relay',Net.code.length===6);
   $('roster').innerHTML = Net.roster.map(r =>
@@ -6749,6 +6807,8 @@ function showResult(){
     $('resText').textContent=p.place===1?title+' · Gold cup   /   '+Championship.time(G.line.ticks):
       title+' · Silver cup   /   '+p.place+ord(p.place)+' place';
   }
+  if(G.run.weeklyCup)$('resText').textContent='Weekly cup complete · +300 coins';
+  $('podium').classList.toggle('victory',p.place===1 && !REDUCE_MOTION);
   const pod = $('podium'); pod.innerHTML = '';
   [ranked[1], ranked[0], ranked[2]].forEach((m, k) => {
     if (!m) return;
@@ -7260,6 +7320,9 @@ function showCups(){
       '<path d="M12 10H5q0 13 13 13m18-13h7q0 13-13 13" fill="none" stroke="currentColor" stroke-width="3"/>'+
       '<path d="M24 9l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z" fill="#0b2034"/></svg>'+
       '<span>'+esc(w.id==='copper'?'Copper':w.name.split(' ')[0])+'</span>';
+    if(level===3 && Missions.album.pages[w.id]===5){
+      cup.classList.add('mastered');cup.setAttribute('aria-label',w.name+' · Mastered');
+    }
     cup.dataset.world=w.id;
     cup.onclick=()=>selectCup(w);
     shelf.append(cup);
@@ -7365,7 +7428,27 @@ function resetProgress(){
   if (G.mode === 'attract') startAttract();
   toast('Progress reset');
 }
+// Permanent rank comes from trophies and solved pictures. No grind for repeat wins.
+function career(){
+  const tiers=['Bronze','Silver','Gold','Platinum','Diamond','Master','RollOut Champion'];
+  const limits=[0,4,10,20,32,45,60];
+  const points=WORLDS.reduce((n,w)=>n+clamp(G.stars[w.id]|0,0,3)+(Missions.album.pages[w.id]===5?1:0),0);
+  const level=limits.filter(x=>points>=x).length-1;
+  $('league').textContent=tiers[level]+' · '+points+'/60';
+  $('leagueProgress').max=limits[level+1]||60;
+  $('leagueProgress').value=points;
+  $('careerNext').textContent=level===6?'All 15 worlds mastered':(limits[level+1]-points)+' more for '+tiers[level+1]+' · Earn cup stars and solve pictures';
+  const event=weeklyCup(),record=G.stats.circuit;
+  $('weeklyRace').textContent='Weekly cup · '+event.map(id=>WORLD_BY[id].name).join(' / ')+
+    ' · '+(record?.week===weekId()?record.wins.length:0)+'/3 wins · 300 coins';
+}
+function weekId(){return Math.floor((Date.now()/86400000+3)/7);}
+function weeklyCup(){
+  const ids=WORLDS.filter(w=>w.level===1).map(w=>w.id);
+  return [0,1,2].map(i=>ids[(weekId()*3+i)%ids.length]);
+}
 function renderStats(){
+  career();
   syncSeason();
   const wins = $('pfWins'); if (wins) wins.textContent = G.stats.wins;
   const played = $('pfPlayed'); if (played) played.textContent = G.stats.played || 0;
@@ -7538,6 +7621,13 @@ function updateHUD(dt){
       'Ghost · '+Math.round(Math.abs(lead))+' m '+(lead>0?'ahead':'behind');
   }
   if(!message && G.sudden && G.stageT<8)message='Last racer out every 4s';
+  if(!message && focus && !focus.done && G.state==='race' && tr.expedition){
+    const left=tr.finishS-focus.s;
+    if(left<100 && pos===G.q+1)message='Pass one to '+(G.stage===3?'win':'qualify');
+    else if(left<100 && pos===G.q)message='Hold your place';
+    else if(focus.perfectUntil>G.simT)message='Perfect landing · Boost';
+    else if(focus.draftingUntil>G.simT)message='Slipstream';
+  }
   if (cue.textContent !== message) cue.textContent = message;
   $('stripBar').style.setProperty('--distance',clamp((focus.s-tr.startS)/(tr.finishS-tr.startS),0,1));
   // rank chip shows which side of the cut you are on
@@ -7583,7 +7673,7 @@ function updateHUD(dt){
     }
   }
   if(G.trial){
-    $('stageLbl').textContent='Daily run';
+    $('stageLbl').textContent=G.trial.target?'Beat '+Winter.time(G.trial.target):'Daily run';
     $('thruLbl').textContent=Winter.time(G.trial.codes.length);
   }
   if (G.zen){
@@ -7623,14 +7713,18 @@ function checkGems(){
     item.taken=true;
     Missions.save();
     Sfx.play('buy');
-    toast(n===4?'Puzzle ready · Missions → Collection':WORLD_BY[tr.world].name+' · Piece '+n+'/4');
+    if(n===1)toast('Gold piece · Collect four for a picture in Missions');
+    else toast(n===4?'Puzzle ready · Missions → Collection':WORLD_BY[tr.world].name+' · Piece '+n+'/4');
     break;
   }
   if (G.mode !== 'solo' || !G.orbs || G.power || G.activePower) return;
   for (const o of G.orbs){
     if (o.taken || Math.abs(o.s - p.s) > 1.15 || Math.abs(o.d - p.d) > .9 || Math.abs(p.y - o.y) > 1.5) continue;
     o.taken = true; if (o.mesh) o.mesh.visible = false;
-    G.power = o.kind; renderPower(); Sfx.play('buy'); break;
+    G.power = o.kind; renderPower();
+    if(!G.stats.powerTip && document.body.classList.contains('touch')){
+      G.stats.powerTip=true;toast('Tap once to use '+POWERS[o.kind].label+' · Double-tap to dash');
+    } Sfx.play('buy'); break;
   }
 }
 function forkHints(){
@@ -7759,6 +7853,17 @@ function syncMeshes(dt){
     // Keep the camera corridor open when a rival jumps from behind.
     if(m!==G.camTarget && (G.lesson || m.s<focusS-5 ||
       (m.s<focusS-.32 && Math.abs(m.d-G.camTarget.d)<.7 && m.y>G.camTarget.y+.24)))mesh.visible=false;
+    if(!REDUCE_MOTION && m.lastCage && !m.effect && mesh.visible){
+      FX.burst(px,py,pz,12,3,3,m.lastCage==='chain'?0xffb11c:0x68e7ff);
+    }
+    m.lastCage=m.effect==='chain'||m.effect==='freeze'?m.effect:null;
+    if(m.isPlayer && !REDUCE_MOTION && m.grounded && !m.done && m.vs>9 && t>(m.sprayAt||0)){
+      const wet=tr.currents.some(c=>inRect(m,c));
+      if(wet || tr.world==='snowfall' || tr.world==='savanna'){
+        m.sprayAt=t+(Quality.low?.19:.095);
+        FX.burst(px,py-.33,pz,3,1.32,wet?2:.85,wet?0x63deff:tr.world==='snowfall'?0xe5fbff:0xe7ae66);
+      }
+    }
     RaceEffects.status(m,trackGroup,t,REDUCE_MOTION);
     if(!mesh.visible){if(m.powerIcon)m.powerIcon.visible=false;}
     else if(m.powerIcon)m.powerIcon.visible=true;
@@ -7869,7 +7974,8 @@ function updateCamera(dt){
   }else if(!REDUCE_MOTION && !G.lesson && G.mode==='solo' && !G.trial && !G.zen){
     if(G.state==='countdown'){
       const intro=clamp((G.cd-.55)/1.4,0,1)**2;
-      tmpV.y+=1.64*intro;tmpV.x+=tz*intro*2.4;tmpV.z-=tx*intro*2.4;
+      tmpV.y+=4.6*intro;tmpV.x+=(tz*3.1+tx*6)*intro;tmpV.z+=(tx*(-3.1)+tz*6)*intro;
+      tmpL.x+=tx*intro*10;tmpL.z+=tz*intro*10;
     }
     if(G.state==='stageEnd' && m.isPlayer && m.place===1 && !G.sudden){
       const sweep=clamp((G.simT-G.winTime)/1.72,0,1)*1.15;

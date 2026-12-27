@@ -158,6 +158,20 @@ const WorldObstacles = (() => {
       height+len*.5*Math.sin(a),0,len,h,l,-a);
     switch(o.kind){
       case 'chief': {
+        if(o.breakShot){
+          // The cue strikes across the felt. Each ball has a separate travelling hitbox.
+          const strike=Math.max(0,Math.min(1,(f+.35)*2));
+          const fan=Math.max(0,(f-.15)/.85);
+          const tip=2.92-strike*1.11;
+          const rack=[];
+          for(let row=0;row<3;row++)for(let j=0;j<=row;j++){
+            const lane=j-row*.5;
+            rack.push(ball(1.43-row*.70-fan*(row===0?.86:.37),.39,
+              lane*(.81+fan*1.97)+fan*(row===0?-1.68:row===2?.22:0),.39,lane*fan*5));
+          }
+          rack.push({...box((w+tip)/2,.47,0,Math.max(.16,w-tip),.28,.32),shaft:true});
+          return rack;
+        }
         if(!o.beats)return chief(o,p);
         // First read the regular rhythm, then a hesitation, then a reverse sweep.
         // The visible mesh, collision and driving line all use these same bodies.

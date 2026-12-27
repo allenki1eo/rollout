@@ -248,3 +248,14 @@ body:not(.touch) #hud:has(.hint:not([hidden])) #telemetry{bottom:76px}
  #raceBook .mission>div{gap:3px}
  #raceBook .actions,.book-tabs{margin:6px 0}
 }
+
+#career{margin:10px 0;text-align:left;display:grid;gap:5px}
+#career strong{color:#ffcf35;font:22px Barlow,sans-serif;font-weight:800}
+#career small,#weeklyRace{color:#dceaf6;font:600 14px/1.32 Barlow,sans-serif;margin:0}
+#career progress{width:100%;accent-color:#ffcf35;height:7px}
+#cups button.mastered svg{filter:drop-shadow(0 0 5px #ffd441)}
+#cups button.mastered span:before{content:'★ ';color:#ffd441}
+@media(prefers-reduced-motion:no-preference){
+  #podium.victory .pod.me canvas{animation:champion-hop .85s ease-out 2}
+  @keyframes champion-hop{0%,100%{transform:translateY(0)}38%{transform:translateY(-15px) rotate(20deg)}70%{transform:translateY(0) scaleY(.94)}}
+}

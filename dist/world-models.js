@@ -779,8 +779,8 @@ const WorldModels = (() => {
       parent.add(base);
       o.fixture=model(base,d=>fixture(o,tr.world,d),false);
       o.parts=WorldObstacles.bodies(o,0).map((b,i)=>{
-        const number=o.kind==='rackshot'?[3,8,10][i]:o.kind==='bank'?13:o.boss==='pool'?[1,8,2][i]:0;
-        const mesh=number?billiardBall(base,b,number,low,balls):model(base,d=>o.boss?champion(o.boss,b,i,d):sculpt(o.kind,b,i,d,colors[tr.world][0]));
+        const number=o.breakShot?[1,3,10,8,2,13,0][i]:o.kind==='rackshot'?[3,8,10][i]:o.kind==='bank'?13:o.boss==='pool'?[1,8,2][i]:0;
+        const mesh=number?billiardBall(base,b,number,low,balls):model(base,d=>b.shaft?sculpt('cue',b,i,d,gold):o.boss?champion(o.boss,b,i,d):sculpt(o.kind,b,i,d,colors[tr.world][0]));
         const shade=new THREE.Mesh(shadowGeo,shadow);
         shade.rotation.x=-half;base.add(shade);
         if(o.kind==='roadster'||o.kind==='plow'){
@@ -837,7 +837,7 @@ const WorldModels = (() => {
         mesh.position.set(b.x,b.y,b.z);
         mesh.scale.set(b.w/initial.w,b.h/initial.h,b.l/initial.l);
         mesh.rotation.set(0,0,b.a);
-        if(o.kind==='cue'){
+        if(o.kind==='cue'||b.shaft){
           mesh.scale.x=1;
           mesh.position.x=b.x-b.w*.5;
         }
@@ -847,6 +847,7 @@ const WorldModels = (() => {
         if(o.kind==='rackshot')mesh.rotation.z=-(b.x-.97)/b.r;
         if(b.wheel)mesh.rotation.z=b.spin;
         if(o.boss==='frost'||o.boss==='pool')mesh.rotation.x=b.spin;
+        if(o.breakShot&&!b.shaft)mesh.rotation.z=-b.x/b.r;
         if(o.kind==='boulder'||o.kind==='pencil'||o.kind==='rackshot'||o.kind==='brush')mesh.rotation.x=b.spin;
         if(o.kind==='curling'||o.kind==='orbit'||o.kind==='comet')mesh.rotation.y=b.spin;
         if(o.rotors)for(const [j,rotor] of o.rotors.entries())rotor.rotation.y=j?b.spin:-b.spin;
