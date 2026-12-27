@@ -62,7 +62,8 @@ for(const world in routes) for(let heat=0;heat<4;heat++){
   while(G.simT<[160,160,210,270][heat] && G.finish.length<G.q){
     for(const m of G.racers) if(!m.stun)botThink(m);
     for(let i=0;i<2;i++){
-      for(const m of G.racers) stepMarble(m,STEP);
+      for(const m of G.racers){m.previousS=m.s;stepMarble(m,STEP);}
+      RacePack.claim(G,R,()=>{});
       collideMarbles();
       G.simT+=STEP;
     }

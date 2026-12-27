@@ -33,6 +33,24 @@ for(const id of Object.keys(routes)){
     assert(!build(42,false).machines.some(o=>o.kind===special),'legacy ghost changed');
     for(const seed of [42,139,4242]){
       const tr=build(seed,true);
+      const line=tr.machines.filter(o=>o.featured);
+      assert.equal(line.map(o=>o.kind).join(),obstacles.opening(id,heat).join());
+      for(const o of line.filter(o=>o.kind===obstacles.lead[id]||o.kind==='paper')){
+        let hit=false;
+        for(let j=0;j<96;j++){
+          const t=j*2*Math.PI/(96*o.speed);
+          for(const b of obstacles.bodies(o,t)){
+            assert(!obstacles.contact(b,obstacles.safe(o,t),R,b.z,R),o.kind+' bypass blocked');
+            const m={s:o.s+b.z,d:b.x*o.side,y:0,vs:15,vd:0,vy:0,grounded:true};
+            if(obstacles.step([o],m,t,0,R,1/120)===o.kind){
+              assert(m.vs<15 || m.vy>0);
+              if(o.kind==='glue')assert(m.glued>1 && !m.vs);
+              hit=true;
+            }
+          }
+        }
+        assert(hit,o.kind+' has no contact at road level');
+      }
       if(id==='pool' && heat===3){
         const finale=tr.machines.find(o=>o.breakShot);
         assert(finale);
