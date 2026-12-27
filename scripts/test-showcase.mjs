@@ -9,12 +9,19 @@ function extract(a,b){
   assert(start>=0 && end>start);
   return src.slice(start,end);
 }
-const {routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
+const {album,orbLayout,routes,track,rules,R,paddleHit,rotateZenHazards,obstacles}=vm.runInNewContext([
   read('mayhem.js'),read('hazards.js'),read('world-obstacles.js'),read('detours.js'),extract('const clamp =','const $ ='),extract('const WORLDS =','let curWorld'),
   extract('const DS =','/* ---------- Track meshes'),
-  '({routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
+  read('album.js'),extract('function orbLayout','function spawnOrb'),
+  '({album:RaceAlbum,orbLayout,routes:SOLO_ROUTES,track:buildTrack,rules:RaceHazards,R,paddleHit,rotateZenHazards,obstacles:WorldObstacles})'
 ].join('\n'));
 
+assert.equal(new Set(Object.values(obstacles.profiles).map(p=>JSON.stringify(p))).size,Object.keys(routes).length);
+const data=album.fresh();
+assert.equal(album.gift(data,'2026-12-26',2),0);
+assert.equal(album.gift(data,'2026-12-26',3),100);
+assert.equal(album.gift(data,'2026-12-26',3),0);
+assert.equal(album.gift(data,'2026-12-27',3),100);
 const seen=new Set();
 let cases=0;
 for(const id of Object.keys(routes)){
@@ -22,10 +29,15 @@ for(const id of Object.keys(routes)){
   assert(special && !seen.has(special) && obstacles.notes[special]);
   seen.add(special);
   for(const heat of [0,1,2,3]){
-    const build=(seed,crafted)=>track(seed,heat,id,true,false,false,true,true,crafted);
+    const build=(seed,crafted)=>track(seed,heat,id,true,false,false,true,true,crafted,crafted);
     assert(!build(42,false).machines.some(o=>o.kind===special),'legacy ghost changed');
     for(const seed of [42,139,4242]){
       const tr=build(seed,true);
+      const orbs=orbLayout(tr,heat), pieces=album.layout(tr,orbs);
+      assert.equal(orbs.length,[10,10,12,14][heat]);
+      assert.equal(pieces.length,4,id+' '+heat+' '+seed);
+      for(const p of pieces)assert(tr.get(p.s,{}).floor && orbs.every(o=>Math.abs(o.s-p.s)>=8));
+      if(id==='toy')assert(tr.machines.some(o=>o.kind==='roadster'));
       const gates=tr.machines.filter(o=>o.challenge);
       assert.equal(tr.machines.filter(o=>o.boss===id).length,[0,1,2,3][heat]);
       const count=heat===3?4:3;
